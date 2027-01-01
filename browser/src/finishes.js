@@ -1,114 +1,148 @@
 import {DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat} from 'three';
 
-// Two interleaved loops of yarn over a 24 mm repeat. Project in link-local
-// space, so fibres move with a limb and there is no cylindrical UV seam.
-// The mip chain averages the loops to a constant at match-view distances.
-function clothMap(renderer) {
-  const n=128, pixels=new Uint8Array(n*n*4);
-  const tau=2*Math.PI;
+// A single linear 128² tile shared by all links. RG encodes the slopes of
+// the yarn, B its height, A a separate rolled-metal grain. Every channel
+// tends to neutral as the stitches and tooling marks disappear into mips.
+function surfaceMap(renderer){
+  const n=128, pixels=new Uint8Array(n*n*4), tau=2*Math.PI/n;
+  const height=new Float32Array(n*n);
+  let state=2718;
+  const grain=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)>>>16)/65535-.5;
+  for(let y=0;y<n;y++){
+    const row=7*tau*y, shift=.8*Math.sin(row), loop=Math.sin(row);
+    const line=grain();
+    for(let x=0;x<n;x++){
+      const warp=8*tau*x+shift, k=y*n+x;
+      height[k]=.5+.24*Math.sin(warp)*loop+.092*Math.cos(2*warp+row)
+        +.065*Math.cos(2*warp-row)*Math.sin(3*row)+grain()*.046;
+      pixels[k*4+3]=Math.round(127.5+154*line+100*grain());
+    }
+  }
+  const at=(x,y)=>height[(x&127)+n*(y&127)];
+  const slope=d=>Math.round(127.5+Math.max(-127,Math.min(127,390*d)));
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-    const u=x*tau/n, v=y*tau/n;
-    const row=7*v, warp=8*u+0.8*Math.sin(row);
-    const knit=Math.sin(warp)*Math.sin(row)+0.46*Math.cos(2*warp+row);
-    const thread=Math.cos(2*warp-row)*Math.sin(3*row);
-    const luminance=Math.round(127.5+56*knit+33*thread+9*Math.cos(4*u));
-    pixels.set([luminance,luminance,luminance,255],4*(x+n*y));
+    const k=4*(y*n+x);
+    pixels[k]=slope(at(x-1,y)-at(x+1,y));
+    pixels[k+1]=slope(at(x,y-1)-at(x,y+1));
+    pixels[k+2]=Math.round(at(x,y)*255);
   }
   const map=new DataTexture(pixels,n,n,RGBAFormat);
   map.wrapS=map.wrapT=RepeatWrapping;
   map.magFilter=LinearFilter;
   map.minFilter=LinearMipmapLinearFilter;
-  map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  map.anisotropy=Math.min(2,renderer.capabilities.getMaxAnisotropy());
   map.generateMipmaps=true;
   map.needsUpdate=true;
   return map;
 }
 
+// The rigid glTF links have no UVs. Project in their own coordinate systems,
+// using the rotation columns to bring slopes into view space. The branch is
+// uniform across each draw, so texture gradients stay defined at the cutoff.
+const detail=/* glsl */`
+  uniform mat4 modelViewMatrix;
+  uniform sampler2D surfaceMap;
+  varying vec3 linkPos;
+`;
 const fibre=/* glsl */`
-  vec3 weaveCoords=linkPos*41.66667;
-  vec3 weight=linkNormal*linkNormal;
-  weight*=weight;
-  weight/=max(dot(weight,vec3(1.0)),0.001);
-  float loopLight=dot(weight,vec3(
-      texture2D(knitMap,weaveCoords.yz).r,
-      texture2D(knitMap,weaveCoords.xz).r,
-      texture2D(knitMap,weaveCoords.xy).r));
-  diffuseColor.rgb*=0.24+1.52*loopLight;
+  float yarn=0.;
+  float distanceToLink=-modelViewMatrix[3].z;
+  if(distanceToLink<3.2){
+    vec3 st=linkPos*26.;
+    vec3 a=texture2D(surfaceMap,st.yz).rgb-.5;
+    vec3 b=texture2D(surfaceMap,st.xz).rgb-.5;
+    float blend=dot(normal,modelViewMatrix[0].xyz);
+    blend=clamp(blend*blend,0.,1.);
+    float fade=1.-smoothstep(.85,3.2,distanceToLink);
+    vec3 gradient=vec3(b.r*(1.-blend),a.r*blend,mix(b.g,a.g,blend));
+    normal=normalize(normal+mat3(modelViewMatrix)*gradient*(.39*fade));
+    yarn=mix(b.b,a.b,blend)*fade;
+    diffuseColor.rgb*=1.+.95*yarn;
+    roughnessFactor-=.13*yarn;
+  }
+`;
+const grain=/* glsl */`
+  float distanceToLink=-modelViewMatrix[3].z;
+  if(distanceToLink<2.8){
+    vec2 st=vec2(linkPos.x+.69*linkPos.y,linkPos.z+.11*linkPos.y);
+    float grain=(texture2D(surfaceMap,st*vec2(2.8,7.5)).a-.5)
+       *(1.-smoothstep(.6,2.8,distanceToLink));
+    normal=normalize(normal+.061*grain*modelViewMatrix[2].xyz);
+    roughnessFactor+=grain*.094;
+    diffuseColor.rgb*=1.+grain*.039;
+  }
 `;
 
-// A compact analytic environment avoids six extra cubemap passes per player.
-// The reflection direction is in world space, including in the two head feeds.
-const finish=/* glsl */`
+// The same world-space environment is seen by all three cameras. The key
+// follows the actual park and outpost suns. No rendered reflection probes.
+const environment=/* glsl */`
   vec3 ref=transformDirectionByInverseViewMatrix(reflect(-geometryViewDir,normal),viewMatrix);
-  float edge=pow(1.0-clamp(dot(normal,geometryViewDir),0.0,1.0),4.0);
-  float altitude=ref.y;
-  float horizon=smoothstep(-0.12,0.30,altitude);
-  vec3 sky=mix(vec3(.48,.64,.82),vec3(.016,.022,.037),moonFinish);
-  vec3 ground=mix(vec3(.174,.145,.111),vec3(.29,.28,.272),moonFinish);
-  vec3 soft=mix(ground,sky,horizon);
-  vec3 keyDirection=mix(vec3(-4.5,9.,5.8),vec3(-17.,26.,20.),moonFinish);
-  float key=dot(ref,normalize(keyDirection));
+  float edge=1.-clamp(dot(normal,geometryViewDir),0.,1.);
+  edge*=edge;edge*=edge;
+  float y=ref.y;
+  vec3 sky=mix(vec3(.53,.69,.91),vec3(.022,.033,.059),moonFinish);
+  vec3 ground=mix(vec3(.095,.160,.081),vec3(.252,.251,.265),moonFinish);
+  vec3 env=mix(ground,sky,smoothstep(-.15,.23,y));
+  float key=dot(ref,mix(vec3(-.3874,.7748,.4993),vec3(-.4599,.7034,.5411),moonFinish));
 `;
 const mirror=/* glsl */`
-  float above=smoothstep(-.18,.20,altitude);
-  vec3 env=mix(ground*.38,sky*(.76-.48*max(altitude,0.)),above);
-  float glint=smoothstep(.993,1.,key);
-  float rimLight=pow(max(0.,1.-abs(ref.x*.32+ref.y-.81)),38.)
-                *smoothstep(.10,.94,-ref.z);
-  float brightEdge=pow(max(0.0,1.0-abs(altitude-.56)),13.0)
-                  *smoothstep(.48,.95,abs(ref.x));
-  env+=vec3(.78,.88,1.)*(.79*rimLight+.98*brightEdge+glint*3.);
-  outgoingLight*=.49;
-  outgoingLight+=env*(.054+.59*edge);
+  float horizon=1.-smoothstep(.01,.118,abs(y+.013));
+  float band=1.-smoothstep(.019,.094,abs(ref.x*.32+y-.81));
+  float side=(1.-smoothstep(.007,.085,abs(y-.56)))*smoothstep(.48,.95,abs(ref.x));
+  float accent=band*smoothstep(.10,.94,-ref.z)+.84*side;
+  vec3 reflection=env*(.44-.22*max(y,0.))+
+    vec3(.73,.88,1.)*(.30*horizon+accent)+vec3(1.,.94,.82)*smoothstep(.991,1.,key)*2.4;
+  outgoingLight=.50*outgoingLight+reflection*(.068+.60*edge);
 `;
 const satin=/* glsl */`
-  vec3 strip=vec3(1.,.97,.94)*(
-    .26*pow(max(0.,1.-abs(altitude-.47)),3.)+
-    .65*pow(max(key,0.),10.));
-  outgoingLight+=(strip+soft*.46)*diffuseColor.rgb*(.61+.65*edge);
-  outgoingLight+=.13*edge*soft;
+  float broad=max(0.,1.-abs(y-.47));broad*=broad*broad;
+  float spec=max(key,0.);spec*=spec;spec*=spec;spec*=spec;
+  vec3 strip=vec3(1.,.97,.94)*(.25*broad+.49*spec);
+  outgoingLight+=(strip+env*.47)*diffuseColor.rgb*(.67+.59*edge);
+  outgoingLight+=env*(.13*edge+.008);
 `;
 
-/** Apply finishes only to physical players. Returns the Moon/Park lighting switch. */
+/** Match the roughness tags in models/optimus.py, only on the 60 player links. */
 export function finishRobots(bodies,renderer){
-  const knitMap={value:clothMap(renderer)}, moonFinish={value:0};
-  const materials=new Map();
+  const tile={value:surfaceMap(renderer)}, moonFinish={value:0}, materials=new Map();
   for(let id=1;id<=60;id++)bodies[id]?.traverse(mesh=>{
     if(!mesh.isMesh)return;
     const original=mesh.material;
-    if(materials.has(original)){
-      mesh.material=materials.get(original);
-      return;
-    }
+    if(materials.has(original)){mesh.material=materials.get(original);return}
     const r=Math.round(1000*original.roughness);
-    const kind=r===55?'mirror':r===270||r===290?'satin':
-        r===740||r===760||r===510?'knit':null;
+    const kind=r===55?'mirror':r===740||r===760?'knit':
+      r===270||r===290||r===355||r===370?'satin':null;
+    // Gloves (510), gaskets (630) and team bands (320) use the original
+    // dielectric/painted glTF finishes, without an inappropriate cloth sheen.
     if(!kind)return;
-    // glTF may share a material with the ball or pitch. Keep those unchanged.
     const m=original.clone();
     materials.set(original,m);
     mesh.material=m;
-    if(kind==='satin'){m.metalness=.61;m.roughness=r===270 ? .33 : .28;}
-    if(kind==='mirror'){m.roughness=.11;m.metalness=.32;}
+    if(kind==='satin'){
+      m.metalness=r===270?.61:r===290?.69:r===355?.28:.47;
+      m.roughness=r===270?.33:r===290?.275:r===355?.39:.32;
+    }
+    if(kind==='mirror'){m.roughness=.105;m.metalness=.28}
     m.customProgramCacheKey=()=>'touchline-'+kind;
     m.onBeforeCompile=shader=>{
+      if(kind!=='mirror'){
+        shader.uniforms.surfaceMap=tile;
+        shader.vertexShader='varying vec3 linkPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nlinkPos=position;');
+        shader.fragmentShader=detail+shader.fragmentShader.replace('#include <normal_fragment_maps>',
+          '#include <normal_fragment_maps>\n'+(kind==='knit'?fibre:grain));
+      }
       if(kind==='knit'){
-        shader.uniforms.knitMap=knitMap;
-        const vary='varying vec3 linkPos; varying vec3 linkNormal;\n';
-        shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',
-          '#include <begin_vertex>\nlinkPos=position;linkNormal=normal;');
-        shader.fragmentShader=vary+'uniform sampler2D knitMap;\n'+shader.fragmentShader
-          .replace('#include <color_fragment>','#include <color_fragment>\n'+fibre)
-          .replace('#include <opaque_fragment>',`
-            float rim=1.0-clamp(dot(normal,geometryViewDir),0.0,1.0);
-            outgoingLight+=vec3(.017,.019,.023)*rim*rim*(.31+1.38*loopLight);
-            #include <opaque_fragment>`);
+        shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+          float rim=1.-clamp(dot(normal,geometryViewDir),0.,1.);
+          outgoingLight+=vec3(.014,.017,.023)*rim*rim*(.86+.65*yarn);
+          #include <opaque_fragment>`);
       }else{
         shader.uniforms.moonFinish=moonFinish;
-        shader.fragmentShader='uniform float moonFinish;\n'+shader.fragmentShader
-          .replace('#include <opaque_fragment>',finish+(kind==='mirror'?mirror:satin)+'\n#include <opaque_fragment>');
+        shader.fragmentShader='uniform float moonFinish;\n'+shader.fragmentShader.replace(
+          '#include <opaque_fragment>',environment+(kind==='mirror'?mirror:satin)+'\n#include <opaque_fragment>');
       }
     };
   });
-  return lunar=>{moonFinish.value=Number(Boolean(lunar));};
+  return lunar=>{moonFinish.value=Number(Boolean(lunar))};
 }

@@ -294,10 +294,18 @@ function show(f){
 }
 let last=performance.now();
 function animate(time){
+ try{paintFrame(time)}catch(e){
+   // A WebGL allocation can fail just before the browser delivers contextlost.
+   // Keep the frame loop alive only for that case. Surface all other failures.
+   if(!ground.renderer.getContext().isContextLost())throw e;
+ }
+ requestAnimationFrame(animate);
+}
+function paintFrame(time){
  const dt=Math.max(0,Math.min(.124,(time-last)/1000));last=time;
  if(inCage){
-   cageTime+=Math.min(dt,.06);cage.render(cageTime);
-   requestAnimationFrame(animate);return;
+   cageTime+=Math.min(dt,.06);if(!ground.contextLost)cage.render(cageTime);
+   return;
  }
  if((playing||!prev)&&frames.length){
    let limit=frames.at(-1).t;
@@ -311,7 +319,6 @@ function animate(time){
    ground.pose(prev.xyz,f?head.xyz:prev.xyz,f);
  }
  ground.plan(ground.ballControl.preview?null:plan);ground.render(dt,prev?.play||0,prev,!playing);
- requestAnimationFrame(animate);
 }
 paintGravity();
 function setScenery(name){
@@ -365,12 +372,17 @@ function settings(open){
 }
 $('engine').onclick=()=>settings($('settings').hidden);
 function prepareCage(){
- if(!cage)cage=buildCage(ground);
+ if(!cage&&!ground.contextLost){
+   try{cage=buildCage(ground)}catch(e){
+     if(!ground.renderer.getContext().isContextLost())throw e;
+   }
+ }
  return cage;
 }
 function enterCage(){
  if(inCage||!ready||pendingGravity!==null||pendingPlacement!==null||ground.ballControl.active)return;
- settings(false);prepareCage();
+ if(!prepareCage())return;
+ settings(false);
  resumeAfterCage=playing&&!done;
  if(resumeAfterCage)pause(false);
  cageTime=0;inCage=true;document.body.dataset.cage='true';$('fightHud').hidden=false;

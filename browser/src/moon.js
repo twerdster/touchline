@@ -157,15 +157,15 @@ function earth(small){
 
 export function buildMoon(small){
   const group=new T.Group(),base=buildHabitat(),sky=stars(),globe=earth(small);
-  const sun=new T.DirectionalLight(0xfff5e8,3.22);
+  const sun=new T.DirectionalLight(0xfff6eb,3.36);
   sun.castShadow=true;sun.shadow.mapSize.setScalar(small?1024:2048);
   Object.assign(sun.shadow.camera,{left:-20,right:20,bottom:-18,top:18,far:70});
-  sun.shadow.normalBias=.011;sun.shadow.bias=-.00020;
+  sun.shadow.normalBias=.007;sun.shadow.bias=-.00012;sun.shadow.radius=small?.89:1.5;
   sun.shadow.camera.updateProjectionMatrix();
   sun.position.set(-17,26,20);
-  const fill=new T.DirectionalLight(0xb2d6ff,1.07);
+  const fill=new T.DirectionalLight(0xb7d9ff,.88);
   fill.position.set(4,5,-6);
-  group.add(buildRegolith(small),deck(small),barriers(),sky,globe,base,sun,fill,new T.HemisphereLight(0xcddfff,0x93a7c4,.99));
+  group.add(buildRegolith(small),deck(small),barriers(),sky,globe,base,sun,fill,new T.HemisphereLight(0xb2cef6,0xaabed2,.85));
   const dir=new T.Vector3(),vehicles=buildVehicles();
   group.add(vehicles.truck,vehicles.car);
   let lastAngle, lastAspect;

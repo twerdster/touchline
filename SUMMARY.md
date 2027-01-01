@@ -12,6 +12,14 @@ Start with [README.md](README.md) to play, install the Python environment or ver
 
 The repository keeps source and tests on `main`. The standalone GitHub Pages site uses a subtree split of `browser/dist` on `gh-pages`. The [browser guide](browser/README.md) covers building, testing and publication. The Python host reads its bundled viewer from `browser/dist`.
 
+## Rendering in 1.2
+
+[Compare matched frames](https://github.com/twerdster/touchline/releases/download/v1.2.0/Touchline-Comparison.jpg) · [Download performance data](https://github.com/twerdster/touchline/releases/download/v1.2.0/Touchline-Rendering.json)
+
+The updated browser renderer adds turf fibres, contact shadows, leather grain, brushed metal, woven fabric and lunar panel detail. It keeps the original worker, camera motion, animation and geometry. The [browser guide](browser/README.md#rendering-in-12) includes the mobile performance results, reproduction commands and limitations.
+
+The rendering path starts in `browser/src/scene.js`. Surface shaders live in `pitchFinish.js`, `finishes.js` and `moonFinish.js`. See `lighting.js` for the park bake and contact decals and `resolution.js` for the display budget. Run `node browser/profile-render.mjs checks/current` to save CPU, GPU and FPS measurements. With the local server running, `node browser/check-recovery.mjs` tests graphics recovery. The match state and camera modules are unchanged.
+
 ## Faster mobile play and After Hours
 
 The on-device edition uses JavaScript and Three.js for presentation. MuJoCo and ONNX Runtime Web run as WebAssembly in a worker. Python drives the native simulation and optional streaming host. Neither edition requires an NVIDIA GPU. The tracker is pretrained.

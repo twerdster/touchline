@@ -1,3 +1,7 @@
+import {RenderBudget} from './resolution.js';
+import {makeContacts,placeContacts,bakePark} from './lighting.js';
+import {finishMoon} from './moonFinish.js';
+import {finishPitch} from './pitchFinish.js';
 import {BallControl,HeadCameras} from './cameras.js';
 import {finishRobots} from './finishes.js';
 import {buildSpectators} from './spectators.js';
@@ -25,8 +29,21 @@ function background(task){
 export class Ground{
   constructor(canvas){
     this.mobile=small()||(navigator.maxTouchPoints>0&&Math.min(innerWidth,innerHeight)<1024);
-    this.scale=1;this.frameTime=0;this.samples=0;this.shadowTime=0;
+    this.budget=new RenderBudget();this.shadowTime=0;
     const r=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+    // Safari may reclaim GPU resources while another tab is being suspended.
+    // Three.js rebuilds programs and buffers. Refill the cached images as well.
+    this.contextLost=false;
+    canvas.addEventListener('webglcontextlost',e=>{
+      e.preventDefault();this.contextLost=true;
+    });
+    canvas.addEventListener('webglcontextrestored',()=>{
+      this.contextLost=false;
+      r.shadowMap.needsUpdate=true;
+      this.headsets.previous=-1;
+      this.idle=0;
+      if(this.root)this.queueViews();
+    });
     r.localClippingEnabled=true;
     this.treePlane=new T.Plane(v(0,0,-1),6.4);
     r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
@@ -34,14 +51,14 @@ export class Ground{
     const s=this.world=new T.Scene();
     s.background=new T.Color(0xb5d5df);s.fog=new T.FogExp2(0xc6d8e0,.022);
     this.camera=new T.PerspectiveCamera(44,1,.06,115);
-    s.add(new T.HemisphereLight(0xf0f6ff,0xcbdebc,1.65));
-    const sun=new T.DirectionalLight(0xffeed1,2.26);
+    s.add(new T.HemisphereLight(0xe2efff,0xb2cc99,1.44));
+    const sun=new T.DirectionalLight(0xffebcf,2.69);
     sun.position.set(-4.5,9,5.8);sun.castShadow=true;
     sun.shadow.mapSize.setScalar(this.mobile?1024:2048);
     Object.assign(sun.shadow.camera,{left:-7.7,right:7.7,top:7.1,bottom:-7.1,near:.1,far:28});
-    sun.shadow.normalBias=.009;sun.shadow.bias=-.00024;sun.shadow.radius=2;
+    sun.shadow.normalBias=.005;sun.shadow.bias=-.00012;sun.shadow.radius=this.mobile?1.25:2.2;
     s.add(sun);
-    const fill=new T.DirectionalLight(0xe2edff,.64);fill.position.set(3,2,-4);s.add(fill);
+    const fill=new T.DirectionalLight(0xcadfff,.64);fill.position.set(3,2,-4);s.add(fill);
     this.parkLights=[...s.children];
     this.parkSky=s.background;this.parkFog=s.fog;
     this.space=new T.Color(0x030610);
@@ -73,21 +90,17 @@ export class Ground{
     const w=innerWidth,h=innerHeight;
     const budget=this.mobile?620000:2640000;
     const ratio=Math.min(devicePixelRatio,this.mobile?1.32:1.55,Math.sqrt(budget/(w*h)));
-    this.renderer.setDrawingBufferSize(w,h,ratio*this.scale);
+    this.pixelRatio=ratio;
+    this.renderer.setDrawingBufferSize(w,h,ratio*this.budget.scale);
     this.camera.aspect=w/h;this.camera.updateProjectionMatrix();
     this.lines.forEach(l=>l.material.resolution.set(w,h));
     this.cut=true;
   }
   adapt(dt){
-    // Hysteresis keeps near-threshold phones from repeatedly reallocating the
-    // drawing buffer. The physics step and the viewport's CSS size never vary.
-    if(!this.mobile||dt<=0||dt>.1)return;
-    this.samples++;this.frameTime+=dt;
-    if(this.frameTime<1.5)return;
-    const fps=this.samples/this.frameTime;
-    this.samples=this.frameTime=0;
-    const next=clamp(this.scale+(fps<32?-.125:fps>52?.125:0),.625,1);
-    if(next!==this.scale){this.scale=next;this.resize()}
+    if(!this.mobile)return;
+    const previous=this.budget.scale,scale=this.budget.sample(dt);
+    // A buffer resize must not signal a cut to the camera interpolator.
+    if(scale!==previous)this.renderer.setDrawingBufferSize(innerWidth,innerHeight,this.pixelRatio*scale);
   }
   async load(bytes){
     const {scene}=await new GLTFLoader().parseAsync(bytes,'');
@@ -106,6 +119,8 @@ export class Ground{
       }
     });
     if(!this.root||this.bodies.length!==62)throw Error('Incomplete stadium geometry');
+    finishPitch(this);
+    bakePark(scene,this.parkLights);
     this.setFinish=finishRobots(this.bodies,this.renderer);
     this.crowd=buildSpectators(this.bodies,this.mobile);this.world.add(this.crowd.group);
     this.thrusters=buildThrusters(this.bodies);
@@ -153,26 +168,19 @@ export class Ground{
       transparent:true,opacity:.96,depthTest:false,depthWrite:false});
     this.shotArrow=new T.Mesh(new T.ShapeGeometry(shape),material);
     this.shotArrow.renderOrder=15;this.shotArrow.visible=false;this.guides.add(this.shotArrow);
-    // Compact contact shadows stay legible even on a low resolution phone shadow map.
-    const disc=document.createElement('canvas');disc.width=disc.height=96;
-    const c=disc.getContext('2d'),grad=c.createRadialGradient(48,48,1,48,48,48);
-    grad.addColorStop(0,'rgba(7,19,14,.55)');grad.addColorStop(1,'rgba(7,19,14,0)');
-    c.fillStyle=grad;c.fillRect(0,0,96,96);
-    const map=new T.CanvasTexture(disc);
-    this.contacts=[7,13,37,43,61].map(i=>{
-      const blob=new T.Mesh(new T.PlaneGeometry(i===61?.33:.44,i===61?.33:.31),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
-      this.root.add(blob);return [i,blob];
-    });
+    this.contacts=makeContacts(this.root);
   }
   setScenery(name){
     if(!this.preparing){
       this.preparing=true;
-      background(()=>this.prepareViews());
+      this.queueViews();
     }
     const lunar=this.lunar=name==='moon';
     this.setFinish?.(lunar);
     if(lunar&&!this.moon){
-      this.moon=buildMoon(this.mobile);this.world.add(this.moon.group);
+      this.moon=buildMoon(this.mobile);
+      finishMoon(this.moon,this.renderer,this.mobile);
+      this.world.add(this.moon.group);
     }
     if(this.moon)this.moon.group.visible=lunar;
     for(const o of [...this.park,...this.parkLights])o.visible=!lunar;
@@ -180,6 +188,14 @@ export class Ground{
     this.world.background=lunar?this.space:this.parkSky;
     this.camera.far=lunar?310:115;
     this.cut=true;
+  }
+  queueViews(){
+    background(()=>{
+      if(this.contextLost)return;
+      try{this.prepareViews()}catch(e){
+        if(!this.renderer.getContext().isContextLost())throw e;
+      }
+    });
   }
   prepareViews(){
     // Temporarily select the other lights and fog. The renderer reads these
@@ -209,6 +225,7 @@ export class Ground{
     // Prime image uploads separately so the playing surface is already in
     // GPU memory at the first switch. Leave the active framebuffer untouched.
     const upload=()=>{
+      if(this.contextLost)return;
       const map=maps.values().next().value;
       if(!map){this.prepared=true;return}
       maps.delete(map);
@@ -250,7 +267,7 @@ export class Ground{
     }
   }
   render(dt,play=0,packet,paused=false){
-    if(!this.root)return;
+    if(!this.root||this.contextLost)return;
     const feeds=this.headsets.mask();
     const changed=this.cut||feeds!==this.feeds||this.packet!==packet||this.guides.visible!==this.pathState||
       this.drag||this.zoom!==this.lastZoom||this.ballControl.preview||this.previewing;
@@ -265,10 +282,7 @@ export class Ground{
     }else this.idle=0;
     if(!paused&&packet)this.adapt(dt);
     if(this.ballControl.preview)this.bodies[61].position.copy(this.ballControl.preview);
-    for(const [i,blob] of this.contacts){
-      const p=this.bodies[i].position;
-      blob.position.set(p.x,p.y,.007);blob.material.opacity=clamp(1.45-4.5*p.z,.02,1);
-    }
+    placeContacts(this.contacts,this.bodies);
     const pts=[1,31,61].map(i=>this.bodies[i].position),ball=pts[2];
     const targetShot=packet?.shotTarget;
     this.shotArrow.visible=!!(this.guides.visible&&targetShot);
