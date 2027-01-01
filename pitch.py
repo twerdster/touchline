@@ -7,6 +7,7 @@ roughness for the renderer. All geometry is deterministic and generated here.
 from __future__ import annotations
 
 from collections import defaultdict
+import math
 
 import numpy as np
 
@@ -26,6 +27,25 @@ def _unit(v):
 
 def _color(s):
     return np.array(list(bytes.fromhex(s)), float) / 255.0
+
+
+BANK_WIDTH = .38
+BANK_ANGLE = math.radians(12)
+
+
+def banks():
+    """A 12-degree kickboard foot, open across the goal mouth."""
+    a, w = BANK_ANGLE, BANK_WIDTH
+    z = w * .5 * math.tan(a) - .024
+    h = w / (2 * math.cos(a))
+    for sign in (-1, 1):
+        c, r = math.cos(a / 2), sign * math.sin(a / 2)
+        yield (f"bank_side_{sign}", (0, sign*(WALL_Y-w/2), z),
+               (WALL_X, h, .025), (c, r, 0, 0))
+        for end in (-1, 1):
+            y = (WALL_Y + POST_Y) / 2
+            yield (f"bank_end_{sign}_{end}", (sign*(WALL_X-w/2), end*y, z),
+                   (h, (WALL_Y-POST_Y)/2, .025), (c, 0, -r, 0))
 
 
 class _Ground:
@@ -140,6 +160,27 @@ class _Ground:
                     for v in joists:
                         for offset in (-0.028, 0.028):
                             pins.append([point(v, -0.0006, z + offset), point(v, -0.0018, z + offset)])
+                # Continue the painted touchline across the sloped rubber apron.
+                normal = np.zeros(3)
+                normal[axis] = -s * math.sin(BANK_ANGLE)
+                normal[2] = math.cos(BANK_ANGLE)
+                def edge(t, depth):
+                    return point(t, -depth, .0016 + (BANK_WIDTH-depth)*math.tan(BANK_ANGLE))
+                def stripe(inner, outer, color):
+                    a, b = edge(start, inner), edge(end, inner)
+                    c, d = edge(end, outer), edge(start, outer)
+                    vertices = [a,b,c,a,c,d]
+                    if np.dot(np.cross(b-a,c-a), normal) < 0:
+                        vertices.reverse()
+                    self.tris("trim", vertices, normal, color, .87)
+                stripe(BANK_WIDTH, .29, "43773e")
+                stripe(.29, .23, "e1ead6")
+                stripe(.23, 0, "355750")
+                # Slim edge caps and retainers mark the clear upper safety panels.
+                # Keep the sight line through the panels open from every camera.
+                panel("trim", mid, 0.038, 1.631, width, 0.028, 0.018, "9eadb0", 0.35)
+                for t in np.linspace(start + 0.015, end - 0.015, max(2, round(width / 2.6) + 1)):
+                    panel("trim", t, 0.051, 1.054, 0.017, 0.021, 1.156, "73888f", 0.38)
                 panel("wood", mid, 0.031, 0.471, width + 0.005, 0.078, 0.018, "d19259")
         self.tubes("trim", *np.transpose(pins, (1, 0, 2)), 0.0042, "695748", n=6, rough=0.47)
 

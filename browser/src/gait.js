@@ -56,6 +56,7 @@ function orient(frame, yaw, pitch, roll, lx, ly) {
 export class Gait {
   constructor(index, homeQpos, cfg, ort, session) {
     this.index=index;
+    this.rate=1;
     this.cfg=cfg;
     this.ort=ort;
     this.session=session;
@@ -103,8 +104,8 @@ export class Gait {
     const {clips,rates,speeds}=this.cfg;
     const {heading, count, frames, weights, desired, w, nextWeights, home}=this;
     const vx=vel[0], vy=vel[1];
-    this.mx += .16 * (qvel[v0]   - this.mx);
-    this.my += .16 * (qvel[v0+1] - this.my);
+    this.mx += .16 * (qvel[v0]/this.rate - this.mx);
+    this.my += .16 * (qvel[v0+1]/this.rate - this.my);
     const speed=hypot(vx,vy);
     let target=atan2(face[1],face[0]);
     if (speed > .1) target += clip((speed-.38)/1.02,0,.94)*wrap(atan2(vy,vx)-target);
@@ -170,9 +171,9 @@ export class Gait {
     anchor(x.current_anchor_rot,0,qpos,q0+3,qpos,qadr[12]);
     for (let j=0;j<29;j++) {
       x.current_dof_pos[j]=qpos[qadr[j]];
-      x.current_dof_vel[j]=qvel[vadr[j]];
+      x.current_dof_vel[j]=qvel[vadr[j]]/this.rate;
     }
-    for (let j=0;j<3;j++) x.current_root_local_ang_vel[j]=qvel[v0+3+j];
+    for (let j=0;j<3;j++) x.current_root_local_ang_vel[j]=qvel[v0+3+j]/this.rate;
     for (let j=0;j<4;j++) {
       const k=offset+FUTURE[j], row=frames[k], prev=frames[k-1], next=frames[k+1];
       anchor(x.mimic_future_anchor_rot,4*j,row,3,row,19);

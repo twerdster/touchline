@@ -65,7 +65,7 @@ def play(
     frames, velocities, commands, states, targets, toes, ctrls = [], [], [], [], [], [], []
     contacts, goals = [], []
     jet_log = []
-    ball = m.geom("ball").id
+    ball, floor = m.geom("ball").id, m.geom("floor").id
     prev = {}
     peak_start = time.perf_counter()
     n = round(duration / DT)
@@ -126,7 +126,7 @@ def play(
                 if g1 != ball and g2 != ball:
                     continue
                 other = int(g1 if g2 == ball else g2)
-                if other == 0:
+                if other == floor:
                     continue
                 name = m.geom(other).name
                 body = m.body(m.geom_bodyid[other]).name

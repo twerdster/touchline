@@ -62,7 +62,7 @@ async function chooseCarry(i,gait,window,a,nominal){
  this.recheck[i]=now+.06;
  const n=i*36,q=d.qpos,v=d.qvel,b=[q[72],q[73]],u=[v[70],v[71]],r=a.carry.ray;
  if(dist(b,[q[n],q[n+1]])>.91||q[74]>.25)return;
- if(this.mobile&&this.lastSearch===now){this.priority=i;this.recheck[i]=now+.02;return}
+ if(this.lastSearch===now){this.priority=i;this.recheck[i]=now+.02;return}
  this.lastSearch=now;
  await this.forecast(i,gait,window,nominal);
  this.searches++;
@@ -172,7 +172,24 @@ export class Play {
    const open=lane.clearance>.48&&lane.alignment>.45;
    // Defer to the existing shot, pressure release and anti-stall logic.
    const stuck=brain.tick>145&&brain.tick-brain.lastMove>45;
-   if(stuck||range<2.15||od<.82||open&&range<(repeat?3.8:5.4)||s*u[0]<-1.5){
+   // The shot planner already checked the predicted contact point. Keep a
+   // committed finish through its last step, including a return touch. A
+   // defender well outside the lane should not force a dribble.
+   const finish=a.intent==='shoot'&&(range<5.4||open&&range<6.8&&lane.alignment>.78);
+   if(finish||stuck||range<2.15||od<.82||open&&range<5.4||s*u[0]<-1.5){
+    if(finish&&open&&lane.alignment>.55&&d<1.55){
+      // Leave the ball off the centreline so the inside of the approaching
+      // boot, rather than the outside edge, can meet it. Redirect only some
+      // of the commanded velocity to retain the planner’s braking limits.
+      const ray=lane.ray,left=[-ray[1],ray[0]];
+      const side=dot(delta(b,p),left)>=0?1:-1;
+      const spot=predict(b,u,clamp((d-.31)/1.9,.04,.5));
+      const through=add(add(spot,.18-.16*d,ray),-.10*side,left);
+      const direction=vec(p,through);
+      const speed=hypot(...a.vel);
+      if(!g.lunar)a.face=unit(.78*ray[0]+.22*direction[0],.78*ray[1]+.22*direction[1]);
+      a.vel=mix(a.vel,[speed*direction[0],speed*direction[1]],.38);
+    }
     this.mode(i,a.intent==='shoot'?'shoot':'challenge');continue
    }
    if(s*(b[0]-p[0])<-.05){this.mode(i,'turn');continue}

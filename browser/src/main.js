@@ -50,9 +50,11 @@ $('style').value=style;
 $('style').onchange=describeStyle;
 $('policyMenu').hidden=mode==='host';
 describeStyle();
-let seed=Number(params.get('seed'))||43;
+// Prefer an open run-up on a fresh visit. An explicit formation always wins.
+const opening=mode==='host'?43:scenery==='park'?99:2027;
+let seed=Number(params.get('seed'))||opening;
 if(mode==='host')for(const item of $('seed').querySelectorAll('[data-skill]'))item.remove();
-if(![...$('seed').options].some(item=>Number(item.value)===seed))seed=43;
+if(![...$('seed').options].some(item=>Number(item.value)===seed))seed=opening;
 let ground,engine,ready=false,playing=true,done=false,hasFrame=false,sound=false,ac,noticeTimer;
 let speed=1,gen=0,plan,prev,head,frames=[],displayTime=0,arrival=0,pausedByTab=false,period=180;
 const setText=(el,txt)=>{if(el.textContent!==String(txt))el.textContent=txt};
@@ -305,7 +307,7 @@ function show(f){
    const diff=Math.hypot(...f.ball.map((x,i)=>x-prev.ball[i]));
    if(f.event==='return')status('Kick-in',820);
    f.recovery?.forEach((stage,i)=>{
-     if(stage==='rising'&&prev.recovery?.[i]!==stage)status(teamNames[i]+' · Stand-up assist',1100);
+     if(stage==='rising'&&prev.recovery?.[i]!=='rising'&&!(seed===703&&f.t<2))status(teamNames[i]+' · Getting up',900);
    });
    if(!f.event&&f.placement===undefined&&diff>.72)sfx(126+Math.min(diff,8)*13,.15,Math.min(.28,.065*diff));
  }
@@ -426,7 +428,7 @@ $('about').onclick=()=>{settings(false);$('info').showModal()};
 $('dismiss').onclick=()=>$('info').close();
 $('kickoff').onclick=()=>{
  const newMode=$('mode').value;seed=Number($('seed').value);
- if(newMode==='host'&&(seed===701||seed===702))seed=43;
+ if(newMode==='host'&&[701,702,703].includes(seed))seed=43;
  style=$('style').value;
  const next=new URL(location.href);
  next.searchParams.set('seed',seed);
@@ -478,7 +480,7 @@ async function boot(){
  // Start transfers and decoding before GPU initialization. The worker can
  // compile physics, load the policy and warm inference as the field builds.
  const assets={};
- for(const name of (mode==='host'?['arena']:['worker','mujoco','ort','tracker','arena','match','ball','pitch','gait'])){
+ for(const name of (mode==='host'?['arena']:['worker','mujoco','ort','tracker','getup','arena','match','ball','pitch','gait'])){
    assets[name]=asset(name);
  }
  ground=new Ground($('pitch'));bindBall();
@@ -507,7 +509,7 @@ async function boot(){
        }else handle(e.data);
      };
      engine.onerror=e=>fail(Error(e.message||'The simulation worker could not start.'));
-     await Promise.all(['match','ball','pitch','gait','mujoco','tracker','ort'].map(async name=>data[name]=await assets[name]));
+     await Promise.all(['match','ball','pitch','gait','mujoco','tracker','getup','ort'].map(async name=>data[name]=await assets[name]));
      const transfer=Object.values(data);data.mobile=mobile;
      engine.postMessage({type:'boot',data},transfer);
    };

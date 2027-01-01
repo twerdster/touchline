@@ -31,7 +31,7 @@ try{
  await p.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname.slice(1);
    if(name==='poses')return route.fulfill({path:trace});
-   if(/^(arena|gait|pitch|mujoco|ort|worker|ball|match|tracker)$/.test(name))
+   if(/^(arena|gait|pitch|mujoco|ort|worker|ball|match|tracker|getup)$/.test(name))
      return route.fulfill({body:gunzipSync(fs.readFileSync(path.join(dist,name+'.bin')))});
    return route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;overflow:hidden"><canvas style="position:fixed;width:100vw;height:100vh"></canvas><div class="feed" style="position:fixed;left:10px;bottom:120px;width:160px;height:95px" id="orangeView" hidden></div><div class="feed" style="position:fixed;right:10px;bottom:120px;width:160px;height:95px" id="blueView" hidden></div><div style="position:fixed;width:1px;height:1px" id="ballTarget" hidden></div></body>'});
  });
@@ -39,7 +39,7 @@ try{
  if(!fs.existsSync(trace)){
    const samples=await p.evaluate(async()=>{
      const data={};
-     await Promise.all(['gait','pitch','mujoco','ort','ball','match','tracker'].map(async k=>data[k]=await(await fetch(k)).arrayBuffer()));
+     await Promise.all(['gait','pitch','mujoco','ort','ball','match','tracker','getup'].map(async k=>data[k]=await(await fetch(k)).arrayBuffer()));
      const worker=new Worker(URL.createObjectURL(new Blob([await(await fetch('worker')).arrayBuffer()],{type:'text/javascript'})));
      return new Promise((accept,reject)=>{
        const buf=new Float32Array(460*434);

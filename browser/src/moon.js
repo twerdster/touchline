@@ -71,6 +71,18 @@ function barriers(){
     }
     const step=(b-a)/n;
     panel(dark,(a+b)/2,.238,0,b-a,.476,.06);
+    // Clear safety panel edges and the 12° bank share the existing batches.
+    panel(metal,(a+b)/2,1.631,.01,b-a,.018,.02);
+    for(let i=0;i<=n;i+=2)panel(metal,a+step*i,1.054,.02,.015,1.156,.019);
+    const angle=PI/15,center=(a+b)/2,plane=(side?5.36:7.76);
+    function bank(batch,lo,hi){
+      const depth=(lo+hi)/2,h=.0016+(.38-depth)*Math.tan(angle),w=(hi-lo)/Math.cos(angle);
+      const part=side?new T.BoxGeometry(b-a,.002,w):new T.BoxGeometry(w,.002,b-a);
+      if(side)part.rotateX(-s*angle).translate(center,h,s*(plane-depth));
+      else part.rotateZ(s*angle).translate(s*(plane-depth),h,center);
+      batch.push(part);
+    }
+    bank(dark,0,.23);bank(light,.23,.29);bank(dark,.29,.38);
     for(let i=0;i<n;i++){
       const m=a+step*(i+.5);
       panel(metal,m,.264,0,step-.018,.392,.069);

@@ -6,7 +6,7 @@ import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
 process.chdir(path.dirname(fileURLToPath(import.meta.url)));
 fs.mkdirSync('dist',{recursive:true});
-const assets={mujoco:'node_modules/@mujoco/mujoco/mujoco.wasm',ort:'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm',tracker:'public/tracker.onnx',gait:'public/gait.json',pitch:'public/pitch.json',match:'public/match.xml',ball:'public/ball.xml',arena:'public/arena.glb'};
+const assets={mujoco:'node_modules/@mujoco/mujoco/mujoco.wasm',ort:'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm',tracker:'public/tracker.onnx',getup:'../assets/getup/policy.onnx',gait:'public/gait.json',pitch:'public/pitch.json',match:'public/match.xml',ball:'public/ball.xml',arena:'public/arena.glb'};
 const opts={absWorkingDir:process.cwd(),loader:{'.jpg':'dataurl'},bundle:true,minify:true,legalComments:'inline',format:'iife',define:{'import.meta.url':'self.location.href'},target:'es2022',platform:'browser',write:false,external:['module','node:*','fs','path','url','worker_threads']};
 const worker=(await build({...opts,entryPoints:['src/worker.js']})).outputFiles[0].contents;
 const compressed={};
@@ -33,7 +33,7 @@ if(!process.argv.includes('--worker')){
  const preload=`<script>(()=>{const v=${JSON.stringify(versions)},a=window.touchlineAssets={};
  const h=location.hostname,local=/^(localhost|127[.]0[.]0[.]1|10[.]|192[.]168[.]|172[.](1[6-9]|2[0-9]|3[01])[.])/.test(h);
  const host=local&&new URLSearchParams(location.search).get('mode')==='host';
- for(const k of (host?['arena']:['tracker','arena','worker','mujoco','ort','match','ball','gait','pitch'])){
+ for(const k of (host?['arena']:['tracker','getup','arena','worker','mujoco','ort','match','ball','gait','pitch'])){
    a[k]=fetch('./'+k+'.bin?v='+v[k],{cache:'force-cache'});a[k].catch(()=>{});
  }
  })()</script>`;

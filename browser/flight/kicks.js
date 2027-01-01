@@ -78,10 +78,22 @@ function evaluate(d,s,near,m) {
   // A low trajectory can bounce, whereas a ball above the crossbar misses.
   const goalTime=(s.sign*7.5-q[72])/vx;
   const toGoal=goalTime>0 && goalTime<3 && s.sign*vx>.35;
-  if(toGoal && abs(q[73]+goalTime*vy)<1.24){
+  if(toGoal){
+    // A fast miss used to beat a slower finish. Estimate the whole ball
+    // crossing the line, with one radius of clearance to post and bar.
+    // Value accuracy once the ball has enough pace to roll all the way.
+    const wide=abs(q[73]+goalTime*vy);
     const h=z+goalTime*vz-.5*s.g*goalTime*goalTime;
-    if(h>1.59)result-=min(4,1.4+2*(h-1.59));
-    else if(s.shooting)result+=.62+.13*min(4,s.sign*vx);
+    if(wide<1.24 && h>1.59)result-=min(4,1.4+2*(h-1.59));
+    else if(s.shooting||s.sign*vx>1.55){
+      const pace=hypot(vx,vy);
+      // Rolling deceleration is 0.43 m/s², as in predict().
+      const reach=clamp((pace-2*.43*goalTime)/.85,0,1);
+      const margin=min(1.24-wide,1.59-h);
+      const firm=s.g>5&&s.shooting&&!s.blocked;
+      result-=(firm?.96:.72)*max(0,forward-(firm?3.1:4.2));
+      result+=reach*clamp(.94+margin*1.6,-.85,1.75)*(firm?4.5:2.65);
+    }
   }
   if(m?.kind==='chip'){
     // Require the trial to produce a forward, rising ball; don't reward the
@@ -119,7 +131,9 @@ async function chooseKick(i,gait,window,steering,nominal) {
   const rx=steering.filtered[0]-speed[0],ry=steering.filtered[1]-speed[1];
   const eta=clamp((dx*rx+dy*ry)/(rx*rx+ry*ry+1e-6),0,.22);
   if(hypot(dx-rx*eta,dy-ry*eta)>.66)return;
-  if(this.mobile && now===this.lastSearch){
+  // Stagger simultaneous searches on every device. The second player can
+  // react to the updated contact state one control tick later.
+  if(now===this.lastSearch){
     this.priority=i;this.recheck[i]=now+DT;return;
   }
   this.lastSearch=now;
@@ -133,7 +147,9 @@ async function chooseKick(i,gait,window,steering,nominal) {
   const contest=game.brain.attacker!==i &&
     (steering.challenge || hypot(ox,oy)<1.55 || speed[0]*ax+speed[1]*ay<-.3);
   const g=game.lunar?1.62:9.81;
-  const menu=escape?straight:contest?tackle:q[74]<.185 && len>1.0 && (blocked||shooting)?loft:straight;
+  // Keep the six-trial budget. Use lateral and timing variations on an
+  // open lane, reserving the four lofted alternatives for a real blocker.
+  const menu=escape?straight:contest?tackle:q[74]<.185 && len>1.0 && blocked?loft:straight;
   const context={q0,ax,ay,escape,shooting,sign:1-2*i,g,blocked,blockDistance:along,
     vx:v[70],vy:v[71],vz:v[72],incoming:v[70]*ax+v[71]*ay};
   await this.forecast(i,gait,window,nominal);

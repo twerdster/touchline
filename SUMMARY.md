@@ -12,9 +12,21 @@ Start with [README.md](README.md) to play, install the Python environment or ver
 
 The repository keeps source and tests on `main`. The standalone GitHub Pages site uses a subtree split of `browser/dist` on `gh-pages`. The [browser guide](browser/README.md) covers building, testing and publication. The Python host reads its bundled viewer from `browser/dist`.
 
+## Balance and finishing in 1.4
+
+Use [the browser guide](browser/README.md#balance-and-finishing-in-14) for paired matches and the Get up & play drill. Both solvers run the [MIT-licensed G1 policy](assets/getup/README.md) on the measured state. Keep the ONNX file and its notice together. The player must balance on a loaded foot. There is no in-play root correction for falls. Native replay reconstructs controller gains in `match_verify.py`.
+
+| Area | Native | On device |
+| --- | --- | --- |
+| Recovery | `recovery.py`, `continuity.py` | `browser/src/getup.js`, `match.js` |
+| Pace and finishing | `athletic.py`, `defense.py` | `browser/src/pace.js`, `cadence.js`, `browser/control/play.js`, `browser/flight/kicks.js` |
+| Boundaries | `pitch.py`, `engine.py` | Exported pitch, match and ball models plus `browser/src/moon.js` |
+
+Run the native unit suite, `node browser/test-getup.mjs`, `node browser/test-drag.mjs` and the JS tests including `browser/control/*.test.mjs`. Use `node browser/check-getup.mjs` with the served and offline builds. The bundled worker check reports upright speed and player-seconds in recovery. New browser games open with seed 99 in the park and 2027 on the Moon unless a link selects another formation. Seed 703 initializes the browser drill only at the first kickoff. The native host uses its regular starting formations.
+
 ## Code and training credits in 1.3.2
 
-The scoreboard and Match settings link directly to [GitHub](https://github.com/twerdster/touchline). The [credits page](https://twerdster.github.io/touchline/licenses/index.html?v=23) separates NVIDIA’s tracker training, Touchline’s fitted thrust coefficients and separate controller trials. The original project code uses [Apache 2.0](LICENSE). [NOTICE](NOTICE) and the existing third-party notices describe the scope. Other software, models and assets retain their own terms.
+The scoreboard and Match settings link directly to [GitHub](https://github.com/twerdster/touchline). The [credits page](https://twerdster.github.io/touchline/licenses/index.html?v=24) separates NVIDIA’s tracker training, Touchline’s fitted thrust coefficients and separate controller trials. The original project code uses [Apache 2.0](LICENSE). [NOTICE](NOTICE) and the existing third-party notices describe the scope. Other software, models and assets retain their own terms.
 
 Edit `browser/index.html`, `browser/style.css` and `browser/public/licenses/index.html`. The builder copies the canonical project terms into `browser/dist/licenses/` and localizes the two links. Follow the [browser build guide](browser/README.md#rebuild-and-test) to package both the offline HTML and its companion licenses. Run `browser/check-credits.mjs` against the hosted and extracted builds. Match physics, controller weights and the nine game binaries are unchanged from 1.3.1.
 
@@ -26,7 +38,7 @@ See the [browser guide](browser/README.md#sole-drag-back) for tests, links and l
 
 ## Playing the boards in 1.3
 
-The public worker runs `browser/control/football.js` over the shared match. See `control/play.js` for First Touch and Possession, `control/sole.js` for shoe contacts and `flight/` for shot selection, defensive motions and the fitted Sport booster controller. Switch boosters with the on-screen button or B in lunar gravity. Playing style applies at kickoff. The base tracker and assisted stand remain unchanged.
+The public worker runs `browser/control/football.js` over the shared match. See `control/play.js` for First Touch and Possession, `control/sole.js` for shoe contacts and `flight/` for shot selection, defensive motions and the fitted Sport booster controller. Switch boosters with the on-screen button or B in lunar gravity. Playing style applies at kickoff. Version 1.4 replaces the assisted stand used in 1.3.
 
 The 15 × 10.2 m pitch, physical goals and wall responsibilities live in `engine.py`, `defense.py`, `athletic.py` and the browser match and tactics modules. Keep forecast, scoring, camera and physical bounds aligned. The browser net is in `browser/src/net.js`. The native contact pocket uses `shaders/main.vert`. Export the model and meshes again after dimension changes. Rebuild both distributions using the [browser guide](browser/README.md#rebuild-and-test).
 

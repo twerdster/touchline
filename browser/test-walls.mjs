@@ -15,6 +15,7 @@ const load=file=>read(new URL('./public/'+file,import.meta.url),'utf8');
 const mj=await init({wasmBinary:read(new URL('./node_modules/@mujoco/mujoco/mujoco.wasm',import.meta.url))});
 ort.env.wasm.numThreads=1;
 const opt=process.env;
+const getup=await ort.InferenceSession.create(read(new URL('../assets/getup/policy.onnx',import.meta.url)),{executionProviders:['wasm']});
 const session=await ort.InferenceSession.create(read(new URL('./public/tracker.onnx',import.meta.url)),{executionProviders:['wasm']});
 const cfg=JSON.parse(load('gait.json')),pitch=JSON.parse(load('pitch.json'));
 const engine=opt.STOCK==='1'?Match:(await import('./control/football.js')).Football;
@@ -45,7 +46,7 @@ class Board extends engine {
   }
 }
 const rows=[];
-const game=new Board(mj,ort,session,cfg,pitch,load('match.xml'),load('ball.xml'),{mobile:true});
+const game=new Board(mj,ort,session,cfg,pitch,load('match.xml'),load('ball.xml'),{mobile:true,getup});
 async function drill(index,mirror,walls,lunar){
  const [name,ball,red,blue]=drills[index];
  const flip=p=>p.map(x=>-x);
@@ -97,5 +98,5 @@ try{
      stuck:total('stuck'),crowded:total('crowded'),returns:total('returns'),falls:total('falls')}));
  }
 }finally{
- await session.release();game.strikes.dispose();game.forecast.dispose();game.fk.delete();game.live.delete();game.model.delete();
+ await getup.release();await session.release();game.strikes.dispose();game.forecast.dispose();game.fk.delete();game.live.delete();game.model.delete();
 }

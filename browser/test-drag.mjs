@@ -10,9 +10,10 @@ const asset=path=>readFileSync(new URL(path,import.meta.url));
 const read=name=>asset('./public/'+name).toString();
 const mj=await init({wasmBinary:asset('./node_modules/@mujoco/mujoco/mujoco.wasm')});
 ort.env.wasm.numThreads=1;
+const getup=await ort.InferenceSession.create(asset('../assets/getup/policy.onnx'),{executionProviders:['wasm']});
 const session=await ort.InferenceSession.create(asset('./public/tracker.onnx'),{executionProviders:['wasm']});
 const game=new Football(mj,ort,session,JSON.parse(read('gait.json')),JSON.parse(read('pitch.json')),
-  read('match.xml'),read('ball.xml'),{mobile:true});
+  read('match.xml'),read('ball.xml'),{mobile:true,getup});
 const state=()=>[...game.live.qpos,...game.live.qvel,...game.live.ctrl,...game.live.qfrc_applied,game.live.time];
 try{
   const results=[];
@@ -78,6 +79,6 @@ try{
   assert.equal(option(game),undefined);
   console.log(JSON.stringify(results,null,2));
 }finally{
-  await session.release();
+  await getup.release();await session.release();
   game.strikes.dispose();game.forecast.dispose();game.fk.delete();game.live.delete();game.model.delete();
 }

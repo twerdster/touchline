@@ -229,7 +229,7 @@ export class Tactics {
 
   finish(i,aim){
     const b=this.ball,pos=this.pos[i],distance=length(pos,b),sign=1-2*i;
-    if(distance>1.65||this.height>.42||sign*b[0]>7.49){
+    if(distance>2.1||this.height>.42||sign*b[0]>7.49){
       this.clearShot();return;
     }
     const point=predict(b,this.velocity,clamp((distance-.23)/2.35,.04,.38));
@@ -239,7 +239,7 @@ export class Tactics {
     else{
       const option=shootingLane(i,point,pos,this.pos[1-i],this.filtered[1-i],this.lane,this.goalY);
       this.goalY=aim[1]=option.y;ray=option.ray;
-      if(option.clearance<.38||option.alignment<.42)return;
+      if(option.clearance<.31||option.alignment<.40)return;
       const cross=dot(sub(point,pos),normal(ray));
       if(abs(cross)>.39&&distance<1.1)return;
       this.strikeSide=abs(cross)>.045?Math.sign(cross):this.sides[i];
@@ -249,7 +249,8 @@ export class Tactics {
       }
     }
     aim[1]=this.goalY;
-    const lead=clamp(.30-.21*distance,.01,.23);
+    // Approach behind the ball at range. Step through it only within reach.
+    const lead=this.lunar?clamp(.34-.36*distance,-.35,.22):clamp(.42-.42*distance,-.28,.24);
     const dest=add(add(point,lead,ray),-.075*this.strikeSide,normal(ray));
     const face=blend(ray,.6,unit(sub(point,pos)),.4);
     return {dest,face,intent:'shoot',limit:min(this.pace,2.5)};

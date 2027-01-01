@@ -1,4 +1,4 @@
-"""Continuous match rules and isolated, explicitly assisted recoveries."""
+"""Continuous match and measured, motor-only recovery handoffs."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,7 +7,7 @@ import unittest
 import mujoco as mj
 import numpy as np
 
-from continuity import Continuity, DOWN, RISE
+from continuity import Continuity
 from defense import MatchBrain, live_paths
 from engine import create
 from full_match import game
@@ -68,22 +68,23 @@ class ContinuousMatch(unittest.TestCase):
             court.advance(False)
         self.assertEqual(court.stage, ["down", None])
 
-    def test_assisted_stand_cannot_reset_other_player_ball_or_clock(self):
+    def test_learned_stand_cannot_edit_poses_velocities_or_clock(self):
         m, d, players = create(match=True)
         brain = MatchBrain(m, d, players, pace=3.15, press=0.58)
         old_stream, untouched = brain.streams
-        for _ in range(150):
+        for _ in range(600):
             brain.control()
             if not brain.recovery[0]:
                 # Trigger a real loss of support by folding the knees.
                 d.ctrl[players[0].aids[[3, 9]]] = 2
             mj.mj_step(m, d, nstep=4)
             t = d.time
-            other, speed = d.qpos[36:].copy(), d.qvel[35:].copy()
+            pose, speed = d.qpos.copy(), d.qvel.copy()
             brain.post_step()
             self.assertEqual(d.time, t)
-            np.testing.assert_array_equal(d.qpos[36:], other)
-            np.testing.assert_array_equal(d.qvel[35:], speed)
+            np.testing.assert_array_equal(d.qpos, pose)
+            np.testing.assert_array_equal(d.qvel, speed)
+            self.assertFalse(d.qfrc_applied.any() or d.xfrc_applied.any())
             if brain.streams[0] is not old_stream:
                 break
         self.assertIs(brain.streams[1], untouched)
@@ -91,10 +92,10 @@ class ContinuousMatch(unittest.TestCase):
         events = brain.continuity.events
         self.assertEqual([e["event"] for e in events], ["down", "rising", "up"])
         fall, rise, up = [e["t"] for e in events]
-        self.assertAlmostEqual(rise - fall, DOWN * 0.02)
-        self.assertAlmostEqual(up - rise, RISE * 0.02)
+        self.assertLess(fall, rise)
+        self.assertGreater(up - rise, 0.25)
         self.assertEqual(brain.recovery, [None, None])
-        self.assertGreater(d.qpos[2], 0.75)
+        self.assertGreater(d.qpos[2], 0.69)
         self.assertFalse(any(w.number for w in d.warning))
         for _ in range(30):
             brain.control()

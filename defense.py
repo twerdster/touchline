@@ -279,7 +279,7 @@ class MatchBrain(Athletic):
     def __init__(self, *args, adaptive=True, two_way=True, attacker=0, lunar=False, boosters=True, **kwargs):
         super().__init__(*args, online=False, **kwargs)
         self.two_way = bool(two_way and adaptive)
-        self.continuity = Continuity(self.m, self.d) if self.two_way else None
+        self.continuity = Continuity(self.m, self.d, self.players) if self.two_way else None
         self.recovery = self.continuity.stage if self.two_way else [None, None]
         self.attacker = attacker if self.two_way else 0
         if self.two_way:
@@ -311,6 +311,8 @@ class MatchBrain(Athletic):
     def _gravity(self, enabled):
         self.lunar = enabled
         select_gravity(self.m, enabled)
+        if self.continuity:
+            self.continuity.gravity_changed()
         select_gravity(self.arena, enabled)
         if self.defense:
             select_gravity(self.defense.world.model, enabled)
@@ -552,8 +554,7 @@ class MatchBrain(Athletic):
         for i, stage in enumerate(self.recovery):
             if stage:
                 self.intent[i] = stage
-                p = self.players[i]
-                p.apply(self.d.qpos[p.qadr])
+                self.continuity.getup[i].apply()
 
     def finish(self, i):
         """Commit the landing stride through an open shot, including follow-through."""
@@ -561,10 +562,14 @@ class MatchBrain(Athletic):
         pos = self.d.qpos[36 * i : 36 * i + 2]
         opp = self.d.qpos[36 * (1 - i) : 36 * (1 - i) + 2]
         distance = hypot(*(b - pos))
-        if distance > 1.65 or self.d.qpos[-5] > 0.42 or (1 - 2 * i) * b[0] > 7.49:
+        # Select the lane early enough to steer the final two Park strides.
+        radius = 1.65 if self.lunar else 2.10
+        if distance > radius or self.d.qpos[-5] > 0.42 or (1 - 2 * i) * b[0] > 7.49:
             self.finish_to[i] = -1
             self.shot_y[i] = None
             return None
+        # Re-aim at most 380 ms ahead. Longer projections oversteer a
+        # moving ball on the final stride.
         eta = clip((distance - 0.23) / 2.35, 0.04, 0.38)
         point = predict(b, speed, eta)
         locked = self.nframe < self.finish_to[i] and hypot(*(b - self.finish_from[i])) < 0.40
@@ -576,7 +581,8 @@ class MatchBrain(Athletic):
             )
             self.shot_y[i] = y
             self.aim[i] = [7.5 * (1 - 2 * i), y]
-            if free < 0.38 or aligned < 0.42:
+            clearance, facing = (0.38, 0.42) if self.lunar else (0.31, 0.40)
+            if free < clearance or aligned < facing:
                 return None
             cross = (point - pos) @ np.array([-shot[1], shot[0]])
             if abs(cross) > 0.39 and distance < 1.1:
@@ -587,9 +593,15 @@ class MatchBrain(Athletic):
                 self.finish_from[i] = b
         self.aim[i] = [7.5 * (1 - 2 * i), self.shot_y[i]]
         lateral = np.array([-shot[1], shot[0]])
-        lead = clip(0.30 - 0.21 * distance, 0.01, 0.23)
-        target = point + lead * shot - 0.075 * self.finish_side[i] * lateral
-        face = unit(0.6 * shot + 0.4 * unit(point - pos))
+        # Line up behind the ball, then move the target through it in the
+        # final metre. Longer lunar flight needs an earlier commitment.
+        width, align = 0.075, 0.60
+        if self.lunar:
+            lead = clip(0.30 - 0.21 * distance, 0.01, 0.23)
+        else:
+            lead = clip(0.42 - 0.42 * distance, -0.28, 0.24)
+        target = point + lead * shot - width * self.finish_side[i] * lateral
+        face = unit(align * shot + (1 - align) * unit(point - pos))
         return target, face, "shoot", min(self.pace, 2.5)
 
     def tactics(self, i, dest, face, mode, limit):

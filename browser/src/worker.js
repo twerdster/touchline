@@ -9,8 +9,9 @@ async function boot(data){
   ort.env.wasm.numThreads=1; ort.env.wasm.proxy=false;
   ort.env.wasm.wasmBinary=data.ort;
   const tracker=ort.InferenceSession.create(new Uint8Array(data.tracker),{executionProviders:['wasm'],graphOptimizationLevel:'all'});
-  const [mj,session]=await Promise.all([physics,tracker]);
-  match=new Match(mj,ort,session,JSON.parse(read(data.gait)),JSON.parse(read(data.pitch)),read(data.match),read(data.ball),{mobile:!!data.mobile});
+  const recovery=ort.InferenceSession.create(new Uint8Array(data.getup),{executionProviders:['wasm']});
+  const [mj,session,getup]=await Promise.all([physics,tracker,recovery]);
+  match=new Match(mj,ort,session,JSON.parse(read(data.gait)),JSON.parse(read(data.pitch)),read(data.match),read(data.ball),{mobile:!!data.mobile,getup});
   postMessage({type:'ready',duration:180});
 }
 const edits=[];

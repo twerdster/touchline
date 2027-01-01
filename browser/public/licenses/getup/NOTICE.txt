@@ -1,0 +1,10 @@
+Unitree G1 getup_v8 policy
+Copyright (c) 2026 ovc24
+MIT License, included in this folder
+
+Source and training
+https://github.com/ovc24/g1-getup-rl/tree/8f820f0c6b7d6b6ce35c8c27c06b248582e6c6ed/policy/getup_v8
+
+Touchline uses the exported ONNX policy from checkpoint 5996. It drives 23
+joints from the fallen robot’s measured state. The simulator stabilizes the
+six additional waist and wrist axes and adjusts control timing on the Moon.

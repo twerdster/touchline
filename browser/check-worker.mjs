@@ -14,12 +14,12 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/Ap
 try{
  const page=await browser.newPage();page.on('console',s=>console.log(s.text().slice(0,550)));page.on('pageerror',console.error);
  await page.goto('http://127.0.0.1:'+app.address().port);
- const result=await page.evaluate(async({seed,lunar,mobile})=>{
+ const result=await page.evaluate(async({seed,lunar,mobile,boosters})=>{
   const get=async k=>new Response((await fetch(k+'.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const data={};await Promise.all(['gait','ort','mujoco','match','ball','tracker','pitch'].map(async k=>data[k]=await get(k)));
+  const data={};await Promise.all(['gait','ort','mujoco','match','ball','tracker','getup','pitch'].map(async k=>data[k]=await get(k)));
   const worker=new Worker(URL.createObjectURL(new Blob([await get('worker')],{type:'text/javascript'})));
   return new Promise((ok,fail)=>{
-    const activity=[],events=[];let still=0,quiet=0,last=[0,0];
+    const activity=[],events=[],speedSamples=[];let prior=null,downtime=0,still=0,quiet=0,last=[0,0];
     const closeSpells=[], approach=[0,0],intentTicks=[{},{}];
     const observedJets=[0,0],jetBursts=[0,0],longestPulse=[0,0],streak=[0,0],highestPelvis=[0,0];
     const firstBurn=[null,null];
@@ -33,15 +33,24 @@ try{
     worker.onerror=e=>fail(Error(e.message||'worker load error'));
     worker.onmessage=e=>{
       const f=e.data;
-      if(f.type==='ready'){start=performance.now();worker.postMessage({type:'speed',speed:1000});worker.postMessage({type:'start',seed,lunar});return}
+      if(f.type==='ready'){start=performance.now();worker.postMessage({type:'speed',speed:1000});worker.postMessage({type:'start',seed,lunar,boosters});return}
       if(f.type!=='frame')return fail(Error(f.message+' '+f.trace));
       if(f.xyz.length!==434||!f.xyz.every(Number.isFinite)||Math.round(f.t*50)!==prev+1||Math.abs(f.xyz[429])>20)return fail(Error('Discontinuous / bad pose '+f.t));
       if(f.lunar!==lunar||f.jets?.length!==2||f.jets.some(u=>!Number.isFinite(u)||u<0||u>1))
         return fail(Error('Invalid gravity or thruster packet at '+f.t));
+      // Count player-seconds. Exclude falls and discontinuities at goal restarts
+      // from the distribution of horizontal pelvis speed (metres per second).
+      for(let i=0;i<2;i++){
+        const k=i*210+7;
+        if(prior&&prior.play===f.play&&!f.recovery[i]&&!prior.recovery[i]&&!f.reason)
+          speedSamples.push(Math.hypot(f.xyz[k]-prior.xyz[k],f.xyz[k+1]-prior.xyz[k+1])*50);
+        if(f.recovery[i])downtime++;
+      }
+      prior=f;
       for(let i=0;i<2;i++){
         highestPelvis[i]=Math.max(highestPelvis[i],f.xyz[9+210*i]);
         if(f.jets[i]===0){streak[i]=0;continue}
-        if(!lunar)return fail(Error('Unexpected thrust in Earth mode'));
+        if(!lunar||!boosters)return fail(Error('Unexpected thrust with assistance disabled'));
         if(!streak[i])jetBursts[i]++;
         firstBurn[i]??=f.t;
         observedJets[i]++;
@@ -84,11 +93,15 @@ try{
       else quiet=Math.max(quiet,++still);
       if(prev%50===0)activity.push([f.t,...p,...f.recovery]);
       if(prev%500===0||f.reason||[50,100,150].includes(prev))console.log(f.t,f.play,f.reason||'',f.score.join('-'),f.xyz[9].toFixed(2),f.xyz[219].toFixed(2),'wall',Math.round(performance.now()-start));
-      if(f.done){clearTimeout(timeout);ok({boardIdle:boardIdle/50,longestBoard:longestBoard/50,boardCrowded:boardCrowded/50,activity,events,closeSpells,approach,intentTicks,observedJets,jetBursts,longestPulse,firstBurn,highestPelvis,maxStationary:quiet/50,frames,plans,changes,peak,ball,touch,wall:(performance.now()-start)/1000,...f.stats});worker.terminate();}
+      if(f.done){
+        clearTimeout(timeout);
+        speedSamples.sort((a,b)=>a-b);
+        ok({p95:speedSamples[Math.floor(speedSamples.length*.95)],p50:speedSamples[Math.floor(speedSamples.length*.5)],
+          downtime:downtime/50,boardIdle:boardIdle/50,longestBoard:longestBoard/50,boardCrowded:boardCrowded/50,activity,events,closeSpells,approach,intentTicks,observedJets,jetBursts,longestPulse,firstBurn,highestPelvis,maxStationary:quiet/50,frames,plans,changes,peak,ball,touch,wall:(performance.now()-start)/1000,...f.stats});worker.terminate();}
     };
     worker.postMessage({type:'boot',data:{...data,mobile}},Object.values(data));
   });
- },{seed:Number(process.argv[3]||2027),lunar:process.env.MOON==='1',mobile:process.env.MOBILE==='1'});
+ },{seed:Number(process.argv[3]||2027),lunar:process.env.MOON==='1',mobile:process.env.MOBILE==='1',boosters:process.env.BOOSTERS!=='0'});
  result.nearIdleSeconds=Number(result.closeSpells.reduce((sum,c)=>sum+c.seconds,0).toFixed(2));
  result.longestNearIdle=Math.max(0,...result.closeSpells.map(c=>c.seconds));
  // Read actual impulses, counting consecutive contacts from one swing only once.
@@ -104,7 +117,7 @@ try{
  result.forwardContacts=efforts.map(c=>[c.t,c.player]);
  result.goalDirected=onFrame.map(c=>[c.t,c.player]);
  if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(result,null,2));
- if(![0,1].every(i=>result.longestPulse[i]<=4 && (result.lunar?result.observedJets[i]>0:result.observedJets[i]===0)
+ if(![0,1].every(i=>result.longestPulse[i]<=4 && (result.lunar&&result.boosters?result.observedJets[i]>0:result.observedJets[i]===0)
       && result.jetTicks[i]>=result.observedJets[i] && result.jetTicks[i]-result.observedJets[i]<=result.changes))
     throw Error('Thrust packets do not match bounded solver pulses');
  if(result.frames!==9001 || result.seconds!==180 || result.touch<=0||result.plans<880||result.kickTrials<=0||result.falls>20)throw Error('Match audit failed '+JSON.stringify({frames:result.frames,seconds:result.seconds,touch:result.touch,plans:result.plans,trials:result.kickTrials,falls:result.falls}));
@@ -114,4 +127,4 @@ try{
       result.ballImpacts.some(c=>c.player===i&&c.attacker===i&&(c.after[0]-c.before[0])*(1-2*i)>.24)))
     throw Error('Did not verify two-way play');
  console.log(JSON.stringify({...result,activity:undefined,closeSpells:undefined,ballImpacts:result.ballImpacts.length,forwardContacts:efforts.length,goalDirected:onFrame.length},null,2));
-}finally{await browser.close();app.close()}
+}finally{await browser.close();app.closeAllConnections();app.close()}

@@ -4,7 +4,7 @@
 
 ## Source and training credits
 
-Tap **GitHub** under the match clock for the [repository](https://github.com/twerdster/touchline). **Match settings → Training & licenses** opens the [controller credits](https://twerdster.github.io/touchline/licenses/index.html?v=23), including a separate section on experimental policies. The original Touchline code uses [Apache 2.0](../LICENSE). Third-party materials retain their own terms.
+Tap **GitHub** under the match clock for the [repository](https://github.com/twerdster/touchline). **Match settings → Training & licenses** opens the [controller credits](https://twerdster.github.io/touchline/licenses/index.html?v=24), including a separate section on experimental policies. The original Touchline code uses [Apache 2.0](../LICENSE). Third-party materials retain their own terms.
 
 The builder copies [LICENSE](../LICENSE) and [NOTICE](../NOTICE) to `dist/licenses/` and rewrites the two project links in the [credits page](public/licenses/index.html) to point to those local copies. Edit the source page and root notices, then rebuild. The offline player needs the complete `licenses/` folder beside the HTML file. The credits and license texts work offline. External project links require a connection.
 
@@ -27,7 +27,36 @@ The builder copies [LICENSE](../LICENSE) and [NOTICE](../NOTICE) to `dist/licens
 
 Choose **Wide** to see Earth, the outpost, sun-tracking panels and parked Cybertruck. The Roadster completes one orbit in 180 seconds of match time. The orbital speed and planet scale are artistic choices.
 
-A goal triggers a kickoff. Losing balance triggers a stand-up assist while the other player keeps going. Dragging a ball during a pause leaves play paused. Try [both visors](https://twerdster.github.io/touchline/?scene=moon&cams=both&seed=43) or tap the clock three times for an [offline message](GROK_REVIEW.md).
+A goal triggers a kickoff. After a fall the robot uses a learned motor policy to get back up while the other player keeps going. Dragging a ball during a pause leaves play paused. Try [both visors](https://twerdster.github.io/touchline/?scene=moon&cams=both&seed=43) or tap the clock three times for an [offline message](GROK_REVIEW.md).
+
+## Balance and finishing in 1.4
+
+New on-device games open with **Open field** in the park or **Season opener** on the Moon. These are standard starting positions, with the ball at midfield. Pick any formation in Match settings or set the seed in a link. Switching venues during play keeps the current match.
+
+[Get up & play](https://twerdster.github.io/touchline/?v=24&scene=park&seed=703) starts two tilted players close to the ground. It uses the same fall detector and controller as open play. The first kickoff sets the starting poses. The rest of the game runs for the usual three minutes. The optional Python host has its own drop tests.
+
+After impact the [get-up controller](src/getup.js) reads five samples of joint motion, body angular velocity, gravity direction and previous actions. [ovc24’s frozen PPO actor](../assets/getup/README.md) commands 23 of the 29 joints. The extra waist and wrist axes hold neutral targets. MuJoCo applies torque limits every 5 ms. The controller checks for a planted foot, height, upright posture and low speeds for 12 successive control ticks. If a push fails, the robot can try the other arm. There is no timed lift, base reset or booster force during recovery. A sustained collision can still prevent a stand.
+
+The [pace controller](src/pace.js) limits requested horizontal speed to 1.92 m/s on Earth and 1.60 m/s with lunar assistance. With the boosters off on the Moon, the request is capped at 0.77 m/s and [cadence](src/cadence.js) slows the walking reference, network and motor response together. Momentum can carry the robot faster. The clock and ball physics run at their usual rates. A shallow 12° bank at the foot of the boards returns slow balls to play. Clear panels extend the collision surface to 1.64 m so a runner cannot easily straddle a rail.
+
+The planner keeps a clear shot through the final step, values shots inside the posts and below the bar, and reserves lofted attempts for a blocker. Simultaneous shot searches are staggered by one control tick. Goals still require the ball to cross the line.
+
+### Full-match comparison
+
+Desktop Chrome ran all six regular formations (43, 318, 2027, 99, 22 and 2028) with the mobile planner in both venues. Each game lasted 180 seconds. Auto chose Possession in the park and First Touch on the Moon, with lunar boosters on. [Download the 24 game records](https://github.com/twerdster/touchline/releases/download/v1.4.0/Touchline-Results.csv).
+
+| Venue and build | Goals | Falls | Stands | Mean of match p95 speeds | Recovery time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Park 1.3.2 | 19 | 63 | 63 | 2.60 m/s | 113.4 s |
+| Park 1.4 | 19 | 10 | 9 | 2.14 m/s | 33.4 s |
+| Moon 1.3.2 | 10 | 88 | 86 | 2.69 m/s | 156.0 s |
+| Moon 1.4 | 16 | 5 | 5 | 1.73 m/s | 29.9 s |
+
+The old build used an assisted stand. With the new controller one player fell 0.38 s before full time and was still down at the whistle. Both teams scored across the set. Every new match had at least one goal, although the first one sometimes took over two minutes. Time with a slow ball and a nearby player at the boards fell from 191 to 53 seconds in the park and rose from 112 to 124 seconds on the Moon.
+
+These are tuning runs. The formations informed the controller choices. This small comparison does not predict results on unseen starts or measure hardware phone performance. The separate Python host played four matched games (43 and 318 in each venue). Falls dropped from 30 to six, while goals dropped from 14 to 11. One player was still recovering at full time. The two solvers use different planners and can produce different plays.
+
+Reproduce one game with `MOBILE=1 MOON=1 node browser/check-worker.mjs moon.json 43` at the project root. Use `MOON=0` for the park or add `BOOSTERS=0` for unassisted lunar play. The audit computes horizontal pelvis speed from adjacent upright frames in the same play, excluding restarts. Recovery time sums both players. For fall tests run `node browser/test-getup.mjs`. To check the drill in a 390 × 844 touch viewport, run `node browser/check-getup.mjs` with `HOST_ORIGIN` set to the served game URL and `OFFLINE_PATH` set to the extracted HTML path.
 
 ## Sole drag-back
 
@@ -47,7 +76,7 @@ The touchlines now span 15 × 10.2 m in both venues. The boards sit 26 cm beyond
 
 For a low, slow ball near the wall, the nearer player usually takes the first touch. The planner keeps that assignment through the approach and rebound. The other robot moves inside to protect the lane to its own goal. After a failed touch the taker backs up, changes the angle when there is room and tries again. A corner calls for an exit along the open flank. Ordinary play resumes once the ball rolls free. Existing kick-ins remain a last resort.
 
-In the on-device worker, **Auto** chooses **Possession** in Earth gravity and **First Touch** in lunar gravity. Possession plans a follow-up after a controlled touch. First Touch takes earlier opportunities to attack. Select a style under **Match settings** and start a new match, or use `?style=first` or `?style=possession`. Both use the bundled BONES-SEED tracker, the existing assisted stand, 28 shoe contact pairs with torsional friction and 50 Hz motor commands over 200 Hz physics. **Boosters** enables the fitted nine-coefficient Sport controller only under lunar gravity. Switching it off clears thrust in live play and shot forecasts. The optional Python host has its own motor and booster controllers. It shares the expanded field and board tactics.
+In the on-device worker, **Auto** chooses **Possession** in Earth gravity and **First Touch** in lunar gravity. Possession plans a follow-up after a controlled touch. First Touch takes earlier opportunities to attack. Select a style under **Match settings** and start a new match, or use `?style=first` or `?style=possession`. Both use the bundled BONES-SEED tracker, the get-up policy, 28 shoe contact pairs with torsional friction and 50 Hz motor commands over 200 Hz physics. **Boosters** enables the fitted nine-coefficient Sport controller only under lunar gravity. Switching it off clears thrust in live play and shot forecasts. The optional Python host has its own motor and booster controllers. It shares the expanded field and board tactics.
 
 ### Paired contact trials
 
@@ -68,7 +97,7 @@ For each layout the harness reverses the teams and runs both gravities with boar
 
 Time with both players within 1.05 m of a ball near the boards totaled 111.22 seconds with the feature off and 7.90 with it on. Successful clearances shorten the observation period. Referee returns fell from ten to four and falls rose from zero to one. These short drills measure a particular failure mode. They do not establish a change in whole-match scoring or eliminate deadlocks.
 
-For a three-minute worker check, run `MOBILE=1 MOON=0 node browser/check-worker.mjs park.json 43` and repeat with `MOON=1` and `moon.json`. The two checks recorded 9,001 states each, scores of 2–0 and 1–3, and seven and fourteen falls respectively. Every fall reached an assisted stand. These are desktop Chrome runs with mobile planning limits.
+For a three-minute worker check, run `MOBILE=1 MOON=0 node browser/check-worker.mjs park.json 43` and repeat with `MOON=1` and `moon.json`. In version 1.3 the two checks recorded 9,001 states each, scores of 2–0 and 1–3, and seven and fourteen falls respectively. Every fall reached an assisted stand. These are desktop Chrome runs with mobile planning limits.
 
 ## Faster mobile play and After Hours
 
@@ -149,7 +178,7 @@ mkdir -p checks/offline
 node build.mjs --offline checks/offline/Touchline.html
 cp -R dist/licenses checks/offline/
 (cd checks/offline && zip -qr ../Touchline-Offline.zip Touchline.html licenses -x '*/.*')
-node --test test-gait.mjs test-gravity.mjs test-grok.mjs test-tactics.mjs test-worker.mjs src/*.test.mjs
+node --test test-gait.mjs test-gravity.mjs test-grok.mjs test-tactics.mjs test-worker.mjs src/*.test.mjs control/*.test.mjs
 ```
 
 The exporters regenerate the field, meshes, model definitions, tracker and gait data. The builder writes `dist/` and optionally a portable `Touchline.html`. Keep the `licenses/` directory with each distribution. Use an HTTP server for the multi-file build. Mobile file preview apps may restrict the standalone page.

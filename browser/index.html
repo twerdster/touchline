@@ -32,7 +32,7 @@
     <div class="panelTitle"><h3>Match settings</h3><button id="cage" aria-label="Enter the hidden arena" title="After hours · 3 vs 1 (X)" aria-keyshortcuts="X" disabled><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path d="m13 5-6 8h4l-1 6 7-9h-5z" fill="currentColor" stroke="none"/></svg></button></div>
     <nav class="projectLinks" aria-label="Project">
       <a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-      <a id="projectCredits" href="licenses/index.html?v=23" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a>
+      <a id="projectCredits" href="licenses/index.html?v=24" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a>
     </nav>
     <button id="boosters" aria-keyshortcuts="B" role="switch" aria-checked="true" disabled hidden><span>Descent boosters</span><i aria-hidden="true"></i></button>
     <label for="mode">Simulation</label><select id="mode"><option value="local">On this device</option><option value="host">Stream from Mac</option></select>
@@ -43,7 +43,7 @@
       <p id="styleNote"></p>
     </div>
     <label for="seed">Starting formation</label>
-    <select id="seed"><option value="43">Close contest</option><option value="2027">Season opener</option><option value="318">Deep defense</option><option value="22">Left channel</option><option value="2028">Right channel</option><option value="99">Open field</option><option data-skill value="701">Drag-back · Red</option><option data-skill value="702">Drag-back · Blue</option></select>
+    <select id="seed"><option value="43">Close contest</option><option value="2027">Season opener</option><option value="318">Deep defense</option><option value="22">Left channel</option><option value="2028">Right channel</option><option value="99">Open field</option><option data-skill value="701">Drag-back · Red</option><option data-skill value="702">Drag-back · Blue</option><option data-skill value="703">Get up &amp; play</option></select>
     <button class="primary" id="kickoff">Start new match</button>
     <button id="about" class="plain">Controls &amp; credits</button>
   </div>
@@ -79,8 +79,8 @@
 <p>The Moon starts at 1.62 m/s². Tap Moon gravity or press G to toggle it. The ball and both robots feel the change immediately. Tap Boosters or press B to turn landing assistance on or off. A free jump can last longer and upset balance. Turn Moon gravity off for Earth gravity at 9.81 m/s².</p>
 <p>Tap Cams or press H for both head cameras. Tap a team name or press 1 or 2 to toggle its view. Drag the ball and release to place it. The clock pauses while you drag and both players replan from the new spot.</p>
 <p>Drag the pitch to orbit. Double tap to recenter. The camera button cycles through follow, wide and overhead views. Use the speed control to slow down a tackle.</p>
-<p>Only goals restart play at center. A fallen robot gets a short assisted stand while the opponent plays on. Balls that clear the boards come back near the sideline.</p>
-<p>MuJoCo physics · Unitree G1 mechanics · Community Optimus exterior by Russell Ambriz · NVIDIA MotionBricks and BONES-SEED · ONNX Runtime Web · Three.js</p><a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub source ↗</a> · <a id="licenses" href="licenses/index.html?v=23" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a><p>Touchline’s original code is licensed under Apache 2.0. Third-party code, models and assets retain their own terms.</p>
+<p>Only goals restart play at center. After a fall, a learned controller uses the robot’s joints to get back up. The opponent and clock keep going. Balls that clear the boards come back near the sideline.</p>
+<p>MuJoCo physics · Unitree G1 mechanics · Community Optimus exterior by Russell Ambriz · NVIDIA MotionBricks and BONES-SEED · ONNX Runtime Web · Three.js</p><a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub source ↗</a> · <a id="licenses" href="licenses/index.html?v=24" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a><p>Touchline’s original code is licensed under Apache 2.0. Third-party code, models and assets retain their own terms.</p>
 </dialog>
 <!--EMBED-->
 <script>/*APP*/</script>

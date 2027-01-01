@@ -1,6 +1,8 @@
-// Only goals reset the world. Explicit ball edits and assisted stands are
-// separated from ordinary motor control in continuity.js.
-import {recover,lost,place} from './continuity.js';
+// Only goals reset the match. Falls stay inside the live physics solver.
+import {lost,place} from './continuity.js';
+import {recover,getUp,driveRecovery} from './getup.js';
+import {Cadence} from './cadence.js';
+import {pace} from './pace.js';
 import {Gait,PairedTracker} from './gait.js';
 import {Tactics} from './tactics.js';
 import {Forecast} from './forecast.js';
@@ -8,16 +10,19 @@ import {Strikes} from './strike.js';
 import {gravity,Thrusters} from './gravity.js';
 
 export class Match {
-  constructor(mj, ort, session, cfg, pitch, scene, ball, {mobile=false}={}) {
-    Object.assign(this,{mj,ort,session,cfg,pitch});
+  constructor(mj, ort, session, cfg, pitch, scene, ball, {mobile=false,getup=null}={}) {
+    Object.assign(this,{mj,ort,session,cfg,pitch,getup});
     this.model=mj.MjModel.from_xml_string(scene);
     if(this.model.nq!==79 || this.model.nv!==76 || this.model.nu!==58 || this.model.nbody!==62)
       throw Error('Unexpected match model');
     this.live=new mj.MjData(this.model);
     this.forecast=new Forecast(mj,ball);
     this.mobile=mobile;
+    this.cadence=new Cadence(this.model);
     this.tracker=new PairedTracker(cfg,ort,session);
     this.fk=new mj.MjData(this.model);
+    const floor=this.model.geom('floor');
+    this.floor=floor.id;floor.delete();
   }
 
   setField(lunar,boosters=this.boosters??true){
@@ -42,6 +47,7 @@ export class Match {
     this.jetTicks=[0,0];
     this.seed=seed; this.direction=0;this.changed=null; this.tick=0; this.play=-1; this.score=[0,0];
     this.decisions=0; this.rollouts=0; this.falls=0; this.peak=0;
+    this.standTimes=[];this.retries=this.getupCalls=0;
     this.stands=this.returns=this.placements=0;this.event=null;this.restarts={}; this.goalTimes=[];
     this.attackTicks=[0,0];this.defenseByPlayer=[0,0];this.turnovers=0;
     this.swingsByPlayer=[0,0];this.trialsByPlayer=[0,0];
@@ -50,6 +56,8 @@ export class Match {
   }
   setup(reason){
     const {mj,model:m,live:d,cfg,pitch}=this;
+    this.cadence.release.fill(0);
+    for(let i=0;i<2;i++)this.cadence.set(this,i,1);
     this.play++;
     if(this.play)this.setField(this.lunar);
     if(reason) this.restarts[reason]=(this.restarts[reason]||0)+1;
@@ -72,14 +80,24 @@ export class Match {
     d.qpos.set(cfg.qpos); d.ctrl.set(cfg.ctrl);
     const q=d.qpos;
     q[0]=-form.start; q[1]=form.width; q[36]=form.defense; q[37]=form.cover;
+    // Two different initial tilts exercise the same recovery as open play.
+    // No target trajectory is supplied. Gravity takes over on the first step.
+    const drill=!this.play&&this.seed===703;
+    if(drill){
+      const h=Math.SQRT1_2;
+      q.set([-1.9,.26,.39,h,0,h,0],0);
+      q.set([ 1.9,-.26,.39,0,h,0,h],36);
+    }
     mj.mj_forward(m,d);
     this.brain=new Tactics(form,kicks=>this.forecast.project(d,kicks));
     this.gait=[0,1].map(i=>new Gait(i,q,cfg,this.ort,this.session));
     if(this.strikes) this.strikes.dispose();
     this.strikes=new Strikes(mj,m,d,pitch.toes,this.mobile);
+    for(const r of this.assists||[])r?.input.dispose?.();
     this.begin=this.tick;this.assists=[null,null];this.out=null;this.low=[0,0];
     this.pending=0; this.direction=0; this.scored=-1;
     this.reason=reason; this.latest=null;
+    if(drill)for(let i=0;i<2;i++)recover(this,i);
     this.prepare();
   }
   cancelStrike(i){
@@ -135,10 +153,11 @@ export class Match {
     const {mj,model:m,live:d,brain,gait,strikes}=this;
     const q=d.qpos,v=d.qvel;
     const decision=this.decision;
+    for(let i=0;i<2;i++)if(!this.assists[i])pace(this,i);
     strikes.thrusters=this.lunar&&this.boosters?this.thrusters:null;
     strikes.assists=this.assists;
     this.attackTicks[brain.attacker]++;
-    const windows=gait.map((g,i)=>this.assists[i]?null:g.advance(q,v,decision[i].vel,decision[i].face,decision[i].filtered));
+    const windows=gait.map((g,i)=>this.cadence.advance(this,i,decision[i]));
     // Do not apply motor commands until both sides have searched from the
     // same physical state. The first nominal forecast action is also the
     // live action, so compute it only once, before forking policy histories.
@@ -152,7 +171,7 @@ export class Match {
     const count=strikes.rollouts, first=strikes.priority;
     for(let turn=0;turn<2;turn++){
       const i=turn===0?first:1-first;
-      if(this.assists[i])continue;
+      if(!windows[i])continue;
       const trials=strikes.rollouts, swings=strikes.kicks;
       await strikes.choose(i,gait[i],windows[i],decision[i],nominal[i]);
       this.trialsByPlayer[i]+=strikes.rollouts-trials;
@@ -163,9 +182,10 @@ export class Match {
     for(let i=0;i<2;i++){
       if(this.assists[i]){
         this.intent[i]=this.assists[i].stage;
-        gait[i].apply(d.ctrl,q.subarray(36*i+7,36*i+36));continue;
+        await getUp(this,i);continue;
       }
       const angles=nominal[i];
+      if(!windows[i])angles.set(gait[i].last);
       this.intent[i]=strikes.apply(i,angles)||decision[i].intent;
       gait[i].apply(d.ctrl,angles);
     }
@@ -176,6 +196,8 @@ export class Match {
     for(let sub=1;sub<=4;sub++){
       const x=q[72], y=q[73], z=q[74];
       const vx=v[70],vy=v[71];
+      if(this.assists[0])driveRecovery(this,0);
+      if(this.assists[1])driveRecovery(this,1);
       mj.mj_step(m,d);
       if(!this.direction&&Math.hypot(v[70]-vx,v[71]-vy)>.24)this.logImpact(sub,vx,vy);
       if(!this.direction){
@@ -237,6 +259,6 @@ export class Match {
     return {lunar:this.lunar,boosters:this.boosters,jetTicks:this.jetTicks,turnovers:this.turnovers,attackSeconds:this.attackTicks.map(k=>k/50),defenseByPlayer:this.defenseByPlayer,
       trialsByPlayer:this.trialsByPlayer,swingsByPlayer:this.swingsByPlayer,
       attackSwings:this.attackSwings,defensiveSwings:this.defensiveSwings,ballImpacts:this.ballImpacts,
-      seconds:this.tick/50,score:this.score,plays:this.play+1,goalTimes:this.goalTimes,falls:this.falls,stands:this.stands,returns:this.returns,placements:this.placements,peak:this.peak,defense:this.decisions,routes:this.decisions*7,kickTrials:this.rollouts,restarts:this.restarts};
+      seconds:this.tick/50,score:this.score,plays:this.play+1,goalTimes:this.goalTimes,falls:this.falls,stands:this.stands,standTimes:this.standTimes,getupCalls:this.getupCalls,retries:this.retries,returns:this.returns,placements:this.placements,peak:this.peak,defense:this.decisions,routes:this.decisions*7,kickTrials:this.rollouts,restarts:this.restarts};
   }
 }

@@ -1,6 +1,6 @@
 """Audit a match by replaying motor targets and declared ball and gravity edits.
 
-Automatic stand assists, thrust pulses and ball returns are reconstructed from the evolving
+Recovery motor gains, thrust pulses and ball returns are reconstructed from the evolving
 world. Their event logs and every following measured state must match exactly.
 
 The state at a restart index is the new kickoff. The prior play's terminal
@@ -300,7 +300,7 @@ def verify(path, seconds=180.0):
             opening[-7:] = d.qpos[-7:]
         _kickoff(m, d, opening, v[start], start * dt)
         if continuous:
-            court = Continuity(m, d)
+            court = Continuity(m, d, players)
             apply_edits(start)
             require(np.array_equal(q[start], d.qpos), "incorrect edited kickoff")
         require(
@@ -324,6 +324,8 @@ def verify(path, seconds=180.0):
                 require((enabled, thrust_enabled) != (lunar, boosters), "redundant field change")
                 lunar, boosters = enabled, thrust_enabled
                 select_gravity(m, lunar)
+                if continuous:
+                    court.gravity_changed()
                 jets.reset()
             gravity = mass * h * m.opt.gravity
             d.ctrl[:] = u[tick - 1]

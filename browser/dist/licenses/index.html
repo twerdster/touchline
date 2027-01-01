@@ -57,6 +57,11 @@
       <nav aria-label="Tracker training"><a href="https://github.com/NVlabs/ProtoMotions">ProtoMotions</a><a href="https://github.com/NVlabs/ProtoMotions/tree/ad3be4df7d0841c30d2cb1e26d2a60262ce43b6d/data/pretrained_models/motion_tracker/g1-bones-deploy">G1 tracker</a><a href="https://github.com/isaac-sim/IsaacLab">Isaac Lab</a><a href="https://huggingface.co/datasets/bones-studio/seed">BONES-SEED data</a><a href="https://arxiv.org/abs/1707.06347">PPO paper</a><a href="https://xbpeng.github.io/projects/AMP/">AMP project</a></nav></div>
   </article>
   <article>
+    <div><h3>Getting back up</h3><small>ovc24 · getup_v8</small></div>
+    <div><p>After a fall, a separate policy reads the robot’s balance and joint motion to control 23 motors. The robot returns to play once it can stand steadily. ovc24 trained the policy with PPO in mjlab using rsl_rl and rewards inspired by HoST.</p>
+      <nav aria-label="Get-up policy"><a href="https://github.com/ovc24/g1-getup-rl/tree/8f820f0c6b7d6b6ce35c8c27c06b248582e6c6ed/policy/getup_v8">G1 getup_v8</a><a href="https://github.com/leggedrobotics/rsl_rl">rsl_rl</a><a href="https://github.com/mujocolab/mjlab">mjlab</a><a href="https://github.com/OpenRobotLab/HoST">HoST</a><a href="getup/NOTICE.txt">Model notice</a><a href="getup/LICENSE">MIT license</a></nav></div>
+  </article>
+  <article>
     <div><h3>Soccer decisions</h3><small>Real-time planning</small></div>
     <div><p>Touchline picks a route, blends eight reference clips prepared from MotionBricks and tests ball contacts in MuJoCo. The planner chooses when to shoot, tackle or pull the ball back. The learned tracker follows the resulting motion.</p>
       <nav aria-label="Match code"><a href="https://github.com/twerdster/touchline/blob/main/browser/src/tactics.js">Tactics</a><a href="https://github.com/twerdster/touchline/blob/main/browser/src/strike.js">Foot contacts</a><a href="https://github.com/NVlabs/motionbricks">MotionBricks</a></nav></div>
@@ -76,8 +81,8 @@
       <nav aria-label="Lunar trials"><a href="https://github.com/google-deepmind/mujoco">MuJoCo</a><a href="https://github.com/wangyenjen/MimicNow">MimicNow</a></nav></div>
   </article>
   <article>
-    <div><h3>Getting back up</h3><small>SuperMimic</small></div>
-    <div><p>A stand-up trial used RayZhao’s get-up checkpoint from an independent reproduction of SuperMimic. The trial used mjlab’s G1 actuator settings. PyTorch and ONNX enabled browser tests of recovery and motion tracking. The live game still assists fallen players.</p>
+    <div><h3>Earlier recovery trial</h3><small>SuperMimic</small></div>
+    <div><p>An earlier trial used RayZhao’s get-up checkpoint from an independent reproduction of SuperMimic and mjlab’s G1 actuator settings. PyTorch and ONNX enabled browser tests of recovery and motion tracking.</p>
       <nav aria-label="Recovery experiment"><a href="https://supermimic.github.io/">SuperMimic</a><a href="https://github.com/Mr-Zqr/SuperMimic-Reproduced">Reproduction</a><a href="https://huggingface.co/RayZhao/supermimic_getup">RayZhao’s checkpoint</a><a href="https://github.com/mujocolab/mjlab/blob/8bb2bc9e187797689ec82c78c35019afd2fd0376/src/mjlab/asset_zoo/robots/unitree_g1/g1_constants.py">mjlab</a><a href="https://pytorch.org/">PyTorch</a><a href="https://onnx.ai/">ONNX</a></nav></div>
   </article>
   <article>

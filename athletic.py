@@ -12,6 +12,25 @@ from tracker import Tracker
 from team_names import TEAMS
 
 
+def safe_stride(pos, vel, cmd, lunar, boosters):
+    """Limit requested strides while leaving momentum to the contact solver."""
+    cap = (1.55 if boosters else 1.2) if lunar else 1.92
+    out = cmd.copy()
+    for j, edge in enumerate((7.3, 4.92)):
+        sign = -1 if pos[j] < 0 else 1
+        toward = max(0.0, vel[j] * sign)
+        lead = (0.34 if lunar else 0.22) * toward + toward**2 / (4.4 if lunar else 8.0)
+        approach = max(-0.85, 1.86 * (edge - abs(pos[j]) - lead))
+        out[j] = sign * min(sign * out[j], approach)
+    speed = hypot(*out)
+    incoming = hypot(*vel)
+    if not lunar and incoming > 0.75 and speed > 0.6:
+        # A reversal needs a planted foot before a new run can begin.
+        alignment = (out @ vel) / (speed * incoming)
+        cap = min(cap, 1.15 + 1.07 * max(0.0, alignment))
+    return out * (cap / speed) if speed > cap else out
+
+
 class Athletic(Planner):
     def __init__(self, m, d, players, online=True, compensate=None, lean=True, **settings):
         super().__init__(m, d, players, **settings)
@@ -145,6 +164,8 @@ class Athletic(Planner):
             drift = max(0.0, min(1.0, (100 - self.nframe) / 38))
             cmd -= 0.42 * drift * perp
             face = unit(face - 0.125 * drift * perp)
+        if self.two_way:
+            cmd = safe_stride(pos, vel, cmd, self.lunar, self.boosters)
         if hypot(*face) < 0.1:
             face = self.faces[i]
         self.faces[i] = face
@@ -284,8 +305,16 @@ class Athletic(Planner):
                 if vx > 0.35:
                     dt = (self.aim[i, 0] - origin[0]) / vel[0]
                     miss = abs(origin[1] + dt * vel[1])
-                    if 0 <= dt < 3 and miss < 1.24:
-                        score += 0.62 + 0.13 * min(4.0, vx)
+                    if 0 <= dt < 3:
+                        # Prefer a reachable shot between the posts over a
+                        # harder deflection that will cross outside the net.
+                        speed = hypot(*vel)
+                        reach = clip((speed - 0.86 * dt) / 0.85, 0, 1)
+                        z = states[j, -1, 75] + dt * states[j, -1, -4]
+                        z += 0.5 * self.m.opt.gravity[2] * dt**2
+                        margin = min(1.24 - miss, 1.59 - z)
+                        score -= 0.72 * max(0.0, vel @ aim - 4.2)
+                        score += 1.85 * reach * clip(0.94 + 1.6 * margin, -0.85, 1.75)
             self.rollouts += 1
             if not power:
                 baseline = score
@@ -347,6 +376,9 @@ class Athletic(Planner):
         for i in range(2):
             self.choose(i)
         for i, p in enumerate(self.players):
+            if self.two_way and self.recovery[i]:
+                # MatchBrain applies the get-up actor to this robot instead.
+                continue
             angles = self.streams[i].action(self.window[i])
             swing = self.swing[i]
             if swing:

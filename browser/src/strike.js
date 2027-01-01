@@ -107,11 +107,16 @@ export class Strikes {
     this.copyTrial();
     const tracker = this.forks[i] ??= gait.fork();
     tracker.last.set(gait.last);
+    const rate=tracker.rate=gait.rate??1;
     const left = toes[2*i], right = toes[2*i+1];
     for (let k=0; k<HORIZON; k++) {
       const angles = controls[k];
       if (k===0) angles.set(nominal);
-      else await tracker.act(trial.qpos,trial.qvel,window,k,angles);
+      else {
+        const sample=Math.floor(k*rate+1e-6);
+        if(sample===Math.floor((k-1)*rate+1e-6))angles.set(controls[k-1]);
+        else await tracker.act(trial.qpos,trial.qvel,window,sample,angles);
+      }
       tracker.apply(trial.ctrl,angles);
       this.stepTrial();
       const tips = trial.geom_xpos;

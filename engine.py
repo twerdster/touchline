@@ -16,7 +16,7 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
-from pitch import GOAL_X, WALL_X, WALL_Y, NET_DEPTH, POST_Y, BAR_Z
+from pitch import GOAL_X, WALL_X, WALL_Y, NET_DEPTH, POST_Y, BAR_Z, banks
 
 _ASSETS = Path(__file__).resolve().parent / "assets" / "g1"
 _CFG = json.loads((_ASSETS / "policy.json").read_text())
@@ -137,6 +137,10 @@ def _append_player(source, scene, prefix, x):
 
 
 def _pitch(world):
+    # A shallow, continuous return at the base of the boards. Both the match
+    # and the ball-only forecasts use the same surface and contact material.
+    for name, pos, size, quat in banks():
+        _geom(world, name, "box", pos=pos, size=size, quat=quat, friction=(.35, .005, .0001))
     _geom(
         world,
         "floor",
@@ -145,15 +149,19 @@ def _pitch(world):
         friction=(1, 0.005, 0.0001),
         rgba=(0.08, 0.33, 0.19, 1),
     )
+    # The transparent upper board keeps a runner from straddling the rail.
+    # Use one continuous collision surface to avoid a seam at the lower panel.
+    panel_half = 0.82
     for s in (-1, 1):
-        _geom(world, f"side_{s}", "box", pos=(0, s * (WALL_Y + 0.03), 0.24), size=(WALL_X + 0.06, 0.03, 0.24))
+        _geom(world, f"side_{s}", "box", pos=(0, s * (WALL_Y + 0.03), panel_half),
+              size=(WALL_X + 0.06, 0.03, panel_half))
         for t in (-1, 1):
             _geom(
                 world,
                 f"end_{s}_{t}",
                 "box",
-                pos=(s * (WALL_X + 0.03), t * (WALL_Y + 0.03 + POST_Y) / 2, 0.24),
-                size=(0.03, (WALL_Y + 0.03 - POST_Y) / 2, 0.24),
+                pos=(s * (WALL_X + 0.03), t * (WALL_Y + 0.03 + POST_Y) / 2, panel_half),
+                size=(0.03, (WALL_Y + 0.03 - POST_Y) / 2, panel_half),
             )
             _geom(
                 world,

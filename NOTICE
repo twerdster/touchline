@@ -8,6 +8,11 @@ retain their respective licenses and notices.
 NVIDIA BONES-SEED motion tracker
 Licensed by NVIDIA Corporation under the NVIDIA Open Model License
 
+G1 getup_v8 recovery policy
+Copyright (c) 2026 ovc24
+Distributed under the MIT License. See assets/getup/LICENSE in the source
+tree or licenses/getup/LICENSE in the browser distribution.
+
 The MotionBricks model has separate terms under the NVIDIA Open Model
 Agreement. Its generator weights are not included.
 
