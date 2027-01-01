@@ -1,0 +1,110 @@
+{
+  "centre": {
+    "duration": 13.0,
+    "start": 2,
+    "defense": 2,
+    "cover": 0,
+    "lane": 1,
+    "press": 0.6,
+    "strength": 1.0
+  },
+  "trial01": {
+    "duration": 13.0,
+    "start": 2.35,
+    "defense": 2.35,
+    "cover": 0.5,
+    "lane": -1,
+    "press": 0.45,
+    "strength": 1.9
+  },
+  "rebound": {
+    "duration": 13.0,
+    "start": 2.7,
+    "defense": 2.7,
+    "cover": -0.8,
+    "lane": 1,
+    "press": 0.25,
+    "strength": 1.7
+  },
+  "trial03": {
+    "duration": 13.0,
+    "start": 1.78,
+    "defense": 2.3,
+    "cover": 0.5,
+    "lane": -1,
+    "press": 0.72,
+    "strength": 1.6
+  },
+  "trial04": {
+    "duration": 13.0,
+    "start": 2.25,
+    "defense": 2.7,
+    "cover": -0.3,
+    "lane": 1,
+    "press": 0.28,
+    "strength": 2.0
+  },
+  "trial05": {
+    "duration": 13.0,
+    "start": 2.15,
+    "defense": 2.3,
+    "cover": 0,
+    "lane": 1,
+    "press": 0.1,
+    "strength": 1.3
+  },
+  "trial06": {
+    "duration": 13.0,
+    "start": 1.95,
+    "defense": 2.5,
+    "cover": 0.85,
+    "lane": -1,
+    "press": 0.4,
+    "strength": 2.0
+  },
+  "challenge": {
+    "duration": 13.0,
+    "start": 2,
+    "defense": 2.3,
+    "cover": 0,
+    "lane": -1,
+    "press": 0.75,
+    "strength": 1.65
+  },
+  "match": {
+    "duration": 13.0,
+    "start": 2.4,
+    "defense": 2.4,
+    "cover": 0.6,
+    "lane": 1,
+    "press": 0.68,
+    "strength": 1.75
+  },
+  "trial09": {
+    "duration": 13.0,
+    "start": 2.13,
+    "defense": 2.6,
+    "cover": 0,
+    "lane": -1,
+    "press": 0.85,
+    "strength": 1.8
+  },
+  "trial10": {
+    "duration": 13.0,
+    "start": 2.13,
+    "defense": 2.6,
+    "cover": 0.75,
+    "lane": -1,
+    "press": 0.2,
+    "strength": 2.0
+  },
+  "direct": {
+    "duration": 13.0,
+    "start": 2.55,
+    "defense": 2.8,
+    "cover": -0.75,
+    "lane": 1,
+    "press": 0.25,
+    "strength": 2.0
+  }
+}

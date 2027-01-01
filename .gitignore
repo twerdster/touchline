@@ -1,0 +1,19 @@
+# Local environments, generated assets and recordings
+.DS_Store
+._*
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+runs/
+checks/
+node_modules/
+browser/Touchline.html
+browser/public/*.xml
+browser/public/*.json
+browser/public/*.onnx
+browser/public/*.glb
+assets/runner/*.onnx
+assets/motionbricks/*.onnx

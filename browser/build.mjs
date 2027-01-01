@@ -1,0 +1,27 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {gzipSync} from 'node:zlib';
+import {build} from 'esbuild';
+process.chdir(path.dirname(fileURLToPath(import.meta.url)));
+fs.mkdirSync('dist',{recursive:true});
+const assets={mujoco:'node_modules/@mujoco/mujoco/mujoco.wasm',ort:'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm',tracker:'public/tracker.onnx',gait:'public/gait.json',pitch:'public/pitch.json',match:'public/match.xml',ball:'public/ball.xml',arena:'public/arena.glb'};
+const opts={loader:{'.jpg':'dataurl'},bundle:true,minify:true,legalComments:'inline',format:'iife',define:{'import.meta.url':'self.location.href'},target:'es2022',platform:'browser',write:false,external:['module','node:*','fs','path','url','worker_threads']};
+const worker=(await build({...opts,entryPoints:['src/worker.js']})).outputFiles[0].contents;
+const compressed={};
+for(const [name,src] of Object.entries({...assets,worker:null})){
+  const file='dist/'+name+'.bin';
+  if(src&&fs.existsSync(file)&&fs.statSync(src).mtimeMs<fs.statSync(file).mtimeMs)compressed[name]=fs.readFileSync(file);
+  else{compressed[name]=gzipSync(src?fs.readFileSync(src):worker,{level:6});fs.writeFileSync(file,compressed[name]);}
+}
+fs.cpSync('public/licenses','dist/licenses',{recursive:true,filter:f=>!path.basename(f).startsWith('.')});
+if(!process.argv.includes('--worker')){
+ const app=(await build({...opts,entryPoints:['src/main.js'],format:'iife'})).outputFiles[0].text;
+ const html=fs.readFileSync('index.html','utf8').replace('/*CSS*/',()=>fs.readFileSync('style.css','utf8')).replace('/*APP*/',()=>app.replace(/<\/script/gi,'<\\/script'));
+ fs.writeFileSync('dist/index.html',html);
+ if(process.argv.includes('--offline')){
+    let name=process.argv[process.argv.indexOf('--offline')+1]||'Touchline.html';
+    const blocks=Object.entries(compressed).map(([k,v])=>'<script id="file-'+k+'" type="application/octet-stream">'+v.toString('base64')+'</script>').join('\n');
+    fs.writeFileSync(name,html.replace('<!--EMBED-->',()=>blocks));
+ }
+}

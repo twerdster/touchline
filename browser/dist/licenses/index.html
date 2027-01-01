@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1a1d">
+<title>Touchline · Licenses and acknowledgments</title>
+<style>
+  :root { color-scheme: dark; --paper: #f1f7f5; --lime: #c8fa72; --rule: #294345; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1a1d; color: var(--paper);
+         font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+  main { margin: auto; width: min(100% - 40px, 960px); padding: clamp(32px,6vw,80px) 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font: italic 900 22px Arial,sans-serif;
+           letter-spacing: -.05em; color: var(--lime); }
+  h1 { font-size: clamp(2rem, 5.25vw, 3.4rem); line-height: 1.1; letter-spacing: -.045em;
+       margin: 32px 0 14px; text-wrap: balance; }
+  h2 { font-size: .8rem; font-weight: 650; text-transform: uppercase; margin: 48px 0 10px;
+       letter-spacing: .14em; color: var(--lime); }
+  h3 { margin: 0; font-size: 1.18rem; line-height: 1.35; }
+  p { margin: 0; max-width: 66ch; color: #bfd1d1; }
+  article { display: grid; grid-template-columns: 29% 1fr; gap: 16px; padding: 23px 0;
+            border-top: 1px solid var(--rule); }
+  small { display: block; color: #a0b7b7; font-size: .85rem; margin-top: 4px; }
+  nav { display: flex; flex-wrap: wrap; gap: 5px 22px; margin-top: 12px; }
+  a { color: var(--lime); text-underline-offset: .22em; text-decoration-thickness: 1px;
+      font-weight: 550; font-size: .94rem; padding: 3px 0; }
+  a:hover { color: white; } a:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+  footer { border-top: 1px solid var(--rule); padding-top: 25px; color: #a0b7b7; font-size: .88rem; }
+  @media (max-width: 650px) { article { grid-template-columns: 1fr; gap: 8px; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><svg width="36" viewBox="0 0 46 34" aria-hidden="true"><path fill="currentColor" d="M6 2h39l-4 8H27L16 32H6l11-22H2zm-2 12h7l-3 6H1z"/></svg>TOUCHLINE</div>
+  <h1>Licenses and acknowledgments</h1>
+  <p>Touchline combines an independent robot exterior, a physical model and a learned motion tracker.
+     The notices below accompany the browser distribution.</p>
+</header>
+<section>
+  <h2>Lunar scenery</h2>
+  <article>
+    <div><h3>Earth</h3><small>NASA Earth Observatory</small></div>
+    <div><p>The Moon view uses the 2002 Blue Marble global composite with land, ocean, ice and clouds. The globe is enlarged for the match camera.</p>
+      <nav aria-label="Blue Marble"><a href="https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/">NASA imagery and credits</a></nav></div>
+  </article>
+  <h2>Players and movement</h2>
+  <article>
+    <div><h3>Optimus exterior</h3><small>Russell Ambriz · 2026</small></div>
+    <div><p>Touchline adapts Ambriz’s community Gen 3 design to the G1 skeleton. The visor, boots, leg panels and team markings were reshaped or recolored for this simulation. The model supplies no Tesla engineering or performance data.</p>
+      <nav aria-label="Optimus exterior"><a href="optimus/LICENSE">MIT license</a></nav></div>
+  </article>
+  <article>
+    <div><h3>Unitree G1</h3><small>29 actuated joints</small></div>
+    <div><p>The physical model comes from Unitree Robotics through Dundy’s center-of-mass project. Touchline duplicates the robot, replaces its display geometry and adds toe and instep contacts for the ball.</p>
+      <nav aria-label="G1 model"><a href="g1/NOTICE.md">Source and changes</a><a href="g1/LICENSE.robot">BSD 3-Clause</a><a href="g1/LICENSE.unitree">Unitree Apache 2.0</a><a href="g1/LICENSE">Dundy Apache 2.0</a></nav></div>
+  </article>
+  <article>
+    <div><h3>MotionBricks</h3><small>NVIDIA · G1-RP-v1</small></div>
+    <div><p>Wang and colleagues’ MotionBricks generator produced the reference strides. Touchline blends and mirrors those strides at runtime. The generator weights are separate from the browser package.</p>
+      <nav aria-label="MotionBricks references"><a href="motionbricks/README.md">Reference generation</a><a href="motionbricks/LICENSE">Repository license</a><a href="motionbricks/MODEL_LICENSE.md">Model terms</a><a href="motionbricks/unitree_g1_n1.json">Model manifest</a></nav></div>
+  </article>
+  <article>
+    <div><h3>BONES-SEED</h3><small>NVIDIA · ProtoMotions</small></div>
+    <div><p>The bundled G1 tracker uses measured joint state and upcoming reference poses to produce motor targets for both players. Licensed by NVIDIA Corporation under the NVIDIA Open Model License.</p>
+      <nav aria-label="BONES-SEED tracker"><a href="tracker/LICENSE.pdf">Model license (PDF)</a><a href="tracker/NOTICE.txt">NVIDIA notice</a><a href="tracker/MODEL_CARD.md">Model card</a><a href="tracker/README.md">Tracker integration</a></nav></div>
+  </article>
+</section>
+<section>
+  <h2>Browser runtime</h2>
+  <article>
+    <div><h3>MuJoCo</h3><small>Google DeepMind · 4.2.0</small></div>
+    <div><p>The WebAssembly build handles rigid-body dynamics, joint limits and contact. The accompanying third-party notices come from Google DeepMind’s matching 4.2.0 distribution and also cover components used by other builds.</p>
+      <nav aria-label="MuJoCo"><a href="mujoco/LICENSE.txt">Apache 2.0</a><a href="mujoco/THIRD-PARTY.txt">Third-party notices</a><a href="mujoco/EMSCRIPTEN.txt">Emscripten licenses</a></nav></div>
+  </article>
+  <article>
+    <div><h3>ONNX Runtime Web</h3><small>Microsoft · 1.31.1</small></div>
+    <div><p>ONNX Runtime Web runs the tracker on the CPU inside a browser worker. Microsoft’s combined third-party notices cover the runtime and its dependencies across platforms.</p>
+      <nav aria-label="ONNX Runtime Web"><a href="onnxruntime/LICENSE.txt">MIT license</a><a href="onnxruntime/THIRD-PARTY.txt">Third-party notices</a></nav></div>
+  </article>
+  <article>
+    <div><h3>Three.js</h3><small>Three.js authors · 0.188.0</small></div>
+    <div><p>Three.js and its add-ons draw the pitch, robot meshes and projected paths.</p>
+      <nav aria-label="Three.js"><a href="three/LICENSE.txt">MIT license</a></nav></div>
+  </article>
+</section>
+<footer>Each component retains its own terms. Keep the accompanying notices with copies of the simulator.</footer>
+</main>
+</body>
+</html>

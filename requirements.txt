@@ -1,0 +1,11 @@
+# Tested on Apple Silicon with Python 3.12 and the MuJoCo CPU solver.
+mujoco==4.2.0
+mujoco-core==4.2.0
+numpy==2.6.0
+scipy==1.18.1
+Pillow==13.0.0
+moderngl==5.13.0
+glcontext==3.3.0
+glfw==2.11.1
+imageio-ffmpeg==0.8.2
+onnxruntime==1.32.0

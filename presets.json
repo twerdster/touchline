@@ -1,0 +1,164 @@
+{
+  "match": {
+    "duration": 13.0,
+    "start": 2.4,
+    "defense": 2.4,
+    "cover": 0.6,
+    "lane": 1,
+    "press": 0.68,
+    "strength": 1.75
+  },
+  "direct": {
+    "duration": 13.0,
+    "start": 2.55,
+    "defense": 2.8,
+    "cover": -0.75,
+    "lane": 1,
+    "press": 0.25,
+    "strength": 2.0
+  },
+  "challenge": {
+    "duration": 13.0,
+    "start": 2,
+    "defense": 2.3,
+    "cover": 0,
+    "lane": -1,
+    "press": 0.75,
+    "strength": 1.65
+  },
+  "rebound": {
+    "duration": 13.0,
+    "start": 2.7,
+    "defense": 2.7,
+    "cover": -0.8,
+    "lane": 1,
+    "press": 0.25,
+    "strength": 1.7
+  },
+  "counter": {
+    "duration": 60.0,
+    "start": 2.0,
+    "defense": 2.0,
+    "cover": 0.0,
+    "lane": 1,
+    "press": 0.6,
+    "strength": 1.0
+  },
+  "sprint": {
+    "start": 3.75,
+    "defense": 4.45,
+    "cover": -0.55,
+    "press": 0.18,
+    "width": -0.16,
+    "pace": 3.2,
+    "duration": 6.1,
+    "lane": 1,
+    "strength": 1.0,
+    "controller": "cycles",
+    "compensate": true
+  },
+  "finish": {
+    "start": 4.4,
+    "defense": 3.85,
+    "cover": -0.55,
+    "press": 0.18,
+    "width": 0.14,
+    "pace": 3.2,
+    "duration": 6.1,
+    "lane": -1,
+    "strength": 1.0,
+    "controller": "cycles",
+    "compensate": true
+  },
+  "duel": {
+    "start": 4.2,
+    "defense": 3.8,
+    "cover": 0.55,
+    "width": 0,
+    "press": 0.6,
+    "lane": 1,
+    "pace": 3.2,
+    "duration": 10.0,
+    "controller": "cycles"
+  },
+  "break": {
+    "start": 4.35,
+    "defense": 4.45,
+    "cover": -0.55,
+    "width": 0.1,
+    "press": 0.75,
+    "lane": -1,
+    "pace": 3.2,
+    "duration": 10.0,
+    "controller": "cycles"
+  },
+  "stream": {
+    "start": 4.18,
+    "defense": 4.3,
+    "cover": 0.25,
+    "width": -0.45,
+    "press": 0.25,
+    "lane": 1,
+    "pace": 3.2,
+    "duration": 9.0,
+    "controller": "motionbricks"
+  },
+  "volley": {
+    "start": 3.9,
+    "defense": 4,
+    "cover": 0,
+    "width": 0,
+    "press": 0.5,
+    "lane": 1,
+    "pace": 3.2,
+    "duration": 12.0,
+    "controller": "cycles",
+    "lean": false
+  },
+  "baseline": {
+    "start": 4.18,
+    "defense": 4.3,
+    "cover": 0.25,
+    "width": -0.45,
+    "press": 0.25,
+    "lane": 1,
+    "pace": 1.0,
+    "duration": 5.6,
+    "controller": "classic"
+  },
+  "power": {
+    "start": 4.6,
+    "defense": 3.85,
+    "cover": 1.1,
+    "press": 0.49,
+    "width": 0.14,
+    "pace": 3.3,
+    "duration": 6.1,
+    "lane": -1,
+    "strength": 0.92,
+    "controller": "cycles"
+  },
+  "corner": {
+    "start": 4.2,
+    "defense": 4.15,
+    "cover": -0.55,
+    "press": 0.49,
+    "width": 0.0,
+    "pace": 3.3,
+    "duration": 6.1,
+    "lane": 1,
+    "strength": 0.92,
+    "controller": "cycles"
+  },
+  "stream_goal": {
+    "start": 3.4,
+    "defense": 3.8,
+    "cover": -0.8,
+    "width": 0.1,
+    "press": 0.35,
+    "lane": -1,
+    "pace": 2.65,
+    "duration": 7.5,
+    "controller": "motionbricks"
+  }
+}

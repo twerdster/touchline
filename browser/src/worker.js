@@ -1,0 +1,61 @@
+import init from '@mujoco/mujoco';
+import * as ort from 'onnxruntime-web/wasm';
+import {Match} from './match.js';
+let match, timer, running=false, busy=false, speed=1, due=0, reset, generation=0;
+const fail=e=>{running=false;reset=undefined;edits.length=0;clearTimeout(timer);postMessage({type:'error',message:String(e?.message||e),trace:e?.stack})};
+const read=buf=>new TextDecoder().decode(buf);
+async function boot(data){
+  const mj=await init({locateFile:path=>path,wasmBinary:new Uint8Array(data.mujoco)});
+  ort.env.wasm.numThreads=1; ort.env.wasm.proxy=false;
+  ort.env.wasm.wasmBinary=data.ort;
+  const session=await ort.InferenceSession.create(new Uint8Array(data.tracker),{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+  match=new Match(mj,ort,session,JSON.parse(read(data.gait)),JSON.parse(read(data.pitch)),read(data.match),read(data.ball));
+  postMessage({type:'ready',duration:180});
+}
+const edits=[];
+function send(placement,gravityChange){
+  const msg=match.packet();msg.generation=generation;if(placement!==undefined)msg.placement=placement;
+  if(gravityChange!==undefined)msg.gravityChange=gravityChange;
+  postMessage(msg,[msg.xyz.buffer]);
+  if(msg.done&&reset===undefined)running=false;
+}
+function schedule(){
+  if(!match||busy||(!running&&!edits.length&&reset===undefined))return;
+  clearTimeout(timer);
+  timer=setTimeout(run,Math.max(0,due-performance.now()));
+}
+async function run(){
+  if(busy||(!running&&!edits.length&&reset===undefined))return;
+  busy=true;
+  try{
+    if(reset!==undefined){
+      match.start(reset.seed,reset.lunar===true);generation=reset.generation??(generation+1);reset=undefined;
+      send();due=performance.now()+20/speed;
+    }else if(edits.length){
+      const {type,requestId,lunar,x,y,generation:g}=edits.shift();
+      if(type==='gravity'){
+        if(g===generation&&Number.isInteger(requestId)&&match.changeGravity(lunar))send(undefined,requestId);
+        else postMessage({type:'gravityRejected',requestId,generation});
+      }else if(g===generation&&match.placeBall(x,y))send(requestId);
+      else postMessage({type:'placementRejected',requestId,generation});
+      due=performance.now()+20/speed;
+    }else{
+      const until=performance.now()+14;
+      do{
+        await match.step();send(); due+=20/speed;
+      }while(running&&!edits.length&&reset===undefined&&due<=performance.now()&&performance.now()<until);
+      due=Math.max(due,performance.now()-120);
+    }
+  }catch(e){fail(e)}
+  finally{busy=false;schedule()}
+}
+self.onmessage=({data:cmd})=>{
+  if(cmd.type==='boot'){boot(cmd.data).catch(fail);return}
+  if(cmd.type==='start'||cmd.type==='reset'){edits.length=0;reset=cmd;running=true}
+  if(cmd.type==='placeBall'||cmd.type==='gravity')edits.push(cmd);
+  if(cmd.type==='pause')running=false;
+  if(cmd.type==='resume'&&match?.tick<9000)running=true;
+  if(cmd.type==='speed')speed=cmd.speed;
+  if(cmd.type==='pause')clearTimeout(timer);
+  due=performance.now();schedule();
+};

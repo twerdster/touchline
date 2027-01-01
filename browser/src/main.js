@@ -1,0 +1,403 @@
+import {Ground} from './scene.js';
+import {grokDispatch} from './grok.js';
+
+const $=id=>document.getElementById(id);
+const icons={
+  visor:'<path d="M3 7q9-2.5 18 0l1 8q-1 3-6 2l-4-3-4 3q-5 1-6-2Z"/><path d="M6 10h3m6 0h3"/>',
+  moon:'<path d="M20.8 14.2A9 9 0 0 1 9.8 3.1a9.1 9.1 0 1 0 11 11.1Z"/><path d="M17.5 2v5M15 4.5h5M21 9v2m-1-1h2"/>',
+  park:'<path d="M12 2 5.5 11H9l-5 7h16l-5-7h3.5L12 2Zm0 16v4"/>',
+  pause:'<path stroke-width="4.4" d="M8 5v14M16 5v14"/>',
+  play:'<path fill="currentColor" d="M6 4v16l13-8z"/>',
+  restart:'<path d="M3 10a9 9 0 1 1 1.1 7M3 4v6h6"/>',
+  camera:'<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/>',
+  paths:'<circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 18h8.8a3.2 3.2 0 0 0 0-6.4H8a3 3 0 0 1 0-6h3M3 3l5 5m0-5L3 8"/>',
+  mute:'<path d="M11 4 5.5 9H2v6h3.5l5.5 5ZM16 9l6 6m0-6-6 6"/>',
+  sound:'<path d="M11 4 5.5 9H2v6h3.5l5.5 5ZM15 8q4 4 0 8M18 5q7 7 0 14"/>',
+  maximize:'<path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/>',
+  restore:'<path d="M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6"/>',
+  chip:'<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9Z"/>',
+  down:'<path d="m5 9 7 7 7-7"/>',close:'<path d="m5 5 14 14M5 19 19 5"/>'
+};
+function icon(key){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+icons[key]+'</svg>'}
+for(const span of document.querySelectorAll('[data-icon]'))span.innerHTML=icon(span.dataset.icon);
+const params=new URLSearchParams(location.search);
+let scenery=params.get('scene');
+if(!['park','moon'].includes(scenery)){
+  try{scenery=localStorage.getItem('touchline.scenery')}catch{}
+  if(scenery!=='park')scenery='moon';
+}
+// Commit a location and its gravity together when the engine confirms the change.
+let moonPreference=scenery==='park'||params.get('gravity')!=='earth',lunarGravity=scenery==='moon'&&moonPreference;
+let gravityId=0,pendingGravity=null,pendingScene=null;
+const embedded=!!$('file-arena');
+const canHost=!embedded && /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname)&&params.has('mode');
+let mode=canHost&&params.get('mode')==='host'?'host':'local';
+let seed=Number(params.get('seed'))||43;
+if(![2027,318,43,22,2028,99].includes(seed))seed=43;
+let ground,engine,ready=false,playing=true,done=false,hasFrame=false,sound=false,ac,noticeTimer;
+let speed=1,gen=0,plan,prev,head,frames=[],displayTime=0,arrival=0,pausedByTab=false,period=180;
+const setText=(el,txt)=>{if(el.textContent!==String(txt))el.textContent=txt};
+const setState=label=>setText($('state'),label);
+const online=location.protocol!=='file:';
+$('source').textContent=mode==='host'?'Mac stream':'Browser';
+$('mode').value=mode;$('seed').value=String(seed);
+if(!canHost){$('mode').lastElementChild.remove();$('mode').disabled=true}
+if(embedded)$('licenses').href='licenses/index.html';
+function explain(){
+ $('explain').textContent=$('mode').value==='host'?'The Mac runs the match and streams the robot poses to this screen.':'This browser runs the physics and motion tracker on your device.';
+}
+explain();$('mode').onchange=explain;
+function status(text,ms=1450){
+  clearTimeout(noticeTimer);$('notice').textContent=text;$('notice').hidden=false;
+  if(ms)noticeTimer=setTimeout(()=>$('notice').hidden=true,ms);
+}
+// A local, repeatable Easter egg. No prompt or match data leaves the browser.
+let clockTaps=0,lastTap=-Infinity,dispatchIndex=0;
+$('radio').onclick=()=>{
+  const now=performance.now();
+  clockTaps=now-lastTap<700?clockTaps+1:1;lastTap=now;
+  if(clockTaps<3||!ready||done)return;
+  clockTaps=0;
+  status(grokDispatch(dispatchIndex++),3900);
+};
+function fail(e){
+  console.error(e);playing=false;ready=false;paintGravity();
+  $('load').hidden=false;$('phase').textContent='Unable to start the match';
+  $('progress').textContent=e.message||String(e);
+  document.querySelector('.loadericon').style.display='none';
+  $('retry').hidden=false;$('play').disabled=true;$('reset').disabled=true;
+  setState('OFFLINE');
+}
+$('retry').onclick=()=>location.reload();
+function sfx(hz,duration,strength,whistle=false){
+ if(!sound||!ac||ac.state!=='running')return;
+ const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+ o.type=whistle?'sine':'triangle';o.frequency.setValueAtTime(hz,t);
+ o.frequency.exponentialRampToValueAtTime(hz*(whistle?.95:.34),t+duration);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(strength,t+.004);
+ g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ o.connect(g).connect(ac.destination);o.start(t);o.stop(t+duration+.01);
+}
+function send(command){
+ if(engine instanceof Worker)engine.postMessage(command);
+ else if(engine?.readyState===1)engine.send(JSON.stringify(command));
+}
+function playState(){
+ $('play').innerHTML=icon(playing?'pause':done?'restart':'play');
+ const label=playing?'Pause':done?'New match':'Resume';
+ $('play').setAttribute('aria-label',label+' match');$('play').title=label+' (Space)';
+ setState(done?'FT':playing?'LIVE':'PAUSED');
+}
+const teamNames=['Red','Blue'];
+const roleLabels=[$('orangeRole'),$('blueRole')];
+let shownDefender=-1;
+const cams=['orange','blue'];
+function toggleCamera(which,on,update=true){
+ for(const name of cams){
+   if(which!=='both'&&which!==name)continue;
+   $(name+'View').hidden=!on;$(name+'Cam').setAttribute('aria-pressed',String(on));
+ }
+ const open=cams.filter(n=>!$(n+'View').hidden);
+ $('headcams').setAttribute('aria-pressed',String(open.length>0));
+ if(update){
+   const url=new URL(location.href);
+   if(open.length)url.searchParams.set('cams',open.length===2?'both':open[0]==='orange'?'red':'blue');
+   else url.searchParams.delete('cams');
+   try{history.replaceState(history.state,'',url)}catch{}
+ }
+}
+for(const name of cams){
+ $(name+'Cam').onclick=()=>toggleCamera(name,$(name+'View').hidden);
+ $(name+'View').querySelector('button').onclick=()=>toggleCamera(name,false);
+}
+$('headcams').onclick=()=>toggleCamera('both',cams.every(n=>$(n+'View').hidden));
+// Preserve existing camera bookmarks and DOM IDs from the original team colors.
+const requestedCam=params.get('cams');
+toggleCamera(requestedCam==='red'?'orange':requestedCam,true,false);
+let placeId=0,pendingPlacement=null,wasPlaying=false,goalPlay=-1;
+function paintGravity(){
+ const btn=$('gravity');
+ btn.setAttribute('aria-pressed',String(lunarGravity));
+ btn.setAttribute('aria-busy',String(pendingGravity!==null));
+ btn.title='Moon gravity '+(lunarGravity?'on · 1.62 m/s²':'off · 9.81 m/s²')+' (G)';
+ btn.hidden=scenery!=='moon';
+ btn.disabled=btn.hidden||!ready||done||pendingGravity!==null;
+ $('scenery').disabled=!ready||pendingGravity!==null;
+ document.body.dataset.gravity=lunarGravity?'moon':'earth';
+}
+function syncLocation(){
+ const url=new URL(location.href);
+ url.searchParams.set('scene',scenery);
+ url.searchParams.set('gravity',lunarGravity?'moon':'earth');
+ try{history.replaceState(history.state,'',url)}catch{}
+}
+function changeGravity(lunar,nextScene){
+ settings(false);
+ pendingScene=nextScene;pendingGravity=++gravityId;paintGravity();
+ send({type:'gravity',generation:gen,requestId:pendingGravity,lunar});
+}
+$('gravity').onclick=()=>{
+ if(scenery!=='moon'||!ready||done||pendingGravity!==null||ground.ballControl.active||pendingPlacement!==null)return;
+ changeGravity(!lunarGravity,scenery);
+};
+function bindBall(){
+ const control=ground.ballControl;
+ control.begin=()=>{
+   if(!ready||done||!prev||pendingPlacement||pendingGravity!==null||prev.play===goalPlay)return false;
+   wasPlaying=playing;
+   if(playing)pause(false);
+   document.body.dataset.dragging='true';$('ballTarget').classList.remove('hint');
+   setState('PLACING');status('Release to place the ball',0);return true;
+ };
+ control.end=point=>{
+   document.body.dataset.dragging='false';
+   if(point){
+     pendingPlacement=++placeId;
+     send({type:'placeBall',x:point.x,y:point.y,requestId:placeId,generation:gen});
+   }else{
+     $('notice').hidden=true;playState();
+   }
+   if(wasPlaying)pause(true);
+ };
+}
+function showRoles(f){
+ const roles=f?.roles;
+ const defender=roles?roles.indexOf('Defend'):(plan?.defender??-1);
+ if(defender!==shownDefender){
+   shownDefender=defender;
+   for(const id of ['defenseTeam','activeDefender'])setText($(id),teamNames[defender]??'—');
+   document.body.dataset.defender=$('legend').dataset.defender=String(defender);
+   roleLabels.forEach((label,i)=>{
+     const role=roles?.[i]??(defender<0?'—':i===defender?'Defend':'Attack');
+     setText(label,role);
+     label.closest('.team').dataset.role=role;
+   });
+ }
+ // A role change can precede the next planner packet on a streamed match.
+ // Never draw or label the previous defender's route for the new one.
+ if(plan&&plan.defender!==undefined&&plan.defender!==defender)plan=null;
+ const choice=plan?.choice??'—';
+ setText($('choice'),choice);setText($('mobileChoice'),choice);
+}
+function kickoff(first=false){
+ if(!ready)return;
+ pendingPlacement=null;goalPlay=-1;ground.ballControl.clear();document.body.dataset.dragging='false';
+ gen++;frames=[];prev=head=plan=null;displayTime=0;done=false;hasFrame=false;playing=true;
+ $('notice').hidden=true;$('clock').textContent='00:00';$('elapsed').style.transform='scaleX(0)';
+ $('orange').textContent=$('blue').textContent='0';showRoles(null);
+ ground.plan(null);ground.cut=true;
+ pendingScene=pendingGravity=null;paintGravity();
+ send({type:first?'start':'reset',seed,generation:gen,lunar:lunarGravity});playState();
+}
+function pause(toggle){
+ if(!ready||ground.ballControl.active)return;
+ if(done){kickoff();return}
+ playing=toggle;send({type:playing?'resume':'pause'});
+ // Stop at the engine's last tick, including poses queued for smooth playback.
+ // Otherwise the next gravity edit would expose the old interpolation delay.
+ if(!playing)settlePause();
+ playState();
+}
+function settlePause(){
+ while(frames.length)show(frames.shift());
+ head=null;
+ if(prev)displayTime=prev.t;
+}
+function handle(f){
+ if(f.type==='error'){fail(Error(f.message));return}
+ if(f.type==='ready'){
+   ready=true;period=f.duration||180;
+   $('play').disabled=$('reset').disabled=false;kickoff(true);return;
+ }
+ if(f.generation!==gen)return;
+ if(f.type==='placementRejected'&&pendingPlacement===f.requestId){
+   pendingPlacement=null;ground.ballControl.clear();status('Ball placement unavailable');playState();
+   if(frames.at(-1)?.done)show(frames.pop());
+   return;
+ }
+ if(f.type==='gravityRejected'&&f.requestId===pendingGravity){
+   pendingScene=pendingGravity=null;paintGravity();status('Gravity change unavailable');return;
+ }
+ if(f.type!=='frame')return;
+ if(f.gravityChange!==undefined&&f.gravityChange===pendingGravity){
+   // Flush buffered old-gravity frames, including any unshown scoring events.
+   // Replacing the latest frame also makes the new state visible while paused.
+   while(frames.length)show(frames.shift());
+   const nextScene=pendingScene;
+   pendingScene=pendingGravity=null;lunarGravity=f.lunar;head=null;
+   if(nextScene==='moon')moonPreference=lunarGravity;
+   if(nextScene!==scenery)setScenery(nextScene);
+   displayTime=f.t;arrival=performance.now();show(f);paintGravity();syncLocation();
+   if(!done)status(lunarGravity?'Moon gravity · 1.62 m/s²':'Earth gravity · 9.81 m/s²');
+   return;
+ }
+ if(f.placement!==undefined&&f.placement===pendingPlacement){
+   pendingPlacement=null;ground.ballControl.clear();
+   frames=[];head=plan=null;arrival=performance.now();displayTime=f.t;show(f);
+   playState();status('Ball placed',750);return;
+ }
+ if(!hasFrame){hasFrame=true;
+   if(gen===1){
+     $('ballTarget').classList.add('hint');
+     setTimeout(()=>$('ballTarget').classList.remove('hint'),8000);
+   }
+   $('load').hidden=true;arrival=performance.now();displayTime=f.t}
+ frames.push(f);
+ if(!playing){settlePause();return}
+ if(frames.length>80)displayTime=Math.max(displayTime,f.t-.06);
+}
+function show(f){
+ if(!prev||prev.play!==f.play){
+   plan=null;
+   if(f.reason==='goal')status('Kickoff',850);
+   if(f.play)sfx(1930,.22,.048,true);
+ }
+ if(f.plan)plan=f.plan;
+ showRoles(f);
+ if(prev&&prev.play===f.play){
+   if(prev.score.join()!==f.score.join()){goalPlay=f.play;status((f.score[0]>prev.score[0]?'Red':'Blue')+' scores!',1100);sfx(2470,.39,.068,true)}
+   const diff=Math.hypot(...f.ball.map((x,i)=>x-prev.ball[i]));
+   if(f.event==='return')status('Kick-in',820);
+   f.recovery?.forEach((stage,i)=>{
+     if(stage==='rising'&&prev.recovery?.[i]!==stage)status(teamNames[i]+' · Stand-up assist',1100);
+   });
+   if(!f.event&&f.placement===undefined&&diff>.72)sfx(126+Math.min(diff,8)*13,.15,Math.min(.28,.065*diff));
+ }
+ const s=Math.floor(f.t+.00001);
+ setText($('orange'),f.score[0]);setText($('blue'),f.score[1]);
+ setText($('clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));
+ setText($('ballSpeed'),Math.hypot(...f.ball).toFixed(1));
+ $('elapsed').style.transform='scaleX('+f.t/period+')';
+ if(f.done){done=true;playing=false;paintGravity();playState();status('Full time   ·   Red '+f.score[0]+' – '+f.score[1]+' Blue',0);sfx(2210,.58,.056,true)}
+ prev=f;
+}
+let last=performance.now();
+function animate(time){
+ const dt=Math.max(0,Math.min(.124,(time-last)/1000));last=time;
+ if((playing||!prev)&&frames.length){
+   let limit=frames.at(-1).t;
+   if(time-arrival>65)displayTime+=dt*speed;
+   displayTime=Math.min(limit,Math.max(displayTime,limit-.12*speed));
+   while(frames.length&&frames[0].t<=(displayTime+.00001))show(frames.shift());
+ }
+ if(prev){
+   head=frames[0];
+   const f=head&&head.play===prev.play?Math.max(0,Math.min(1,(displayTime-prev.t)/(head.t-prev.t||1))):0;
+   ground.pose(prev.xyz,f?head.xyz:prev.xyz,f);
+ }
+ ground.plan(ground.ballControl.preview?null:plan);ground.render(dt,prev?.play||0,prev);
+ requestAnimationFrame(animate);
+}
+paintGravity();
+function setScenery(name){
+ ground.setScenery(name);scenery=name;
+ const moon=name==='moon', btn=$('scenery'), target=moon?'Park':'Moon';
+ btn.title='Switch to '+target+' (L)';
+ btn.setAttribute('aria-description',btn.title);
+ btn.setAttribute('aria-pressed',String(moon));
+ btn.firstElementChild.innerHTML=icon(moon?'park':'moon');
+ btn.querySelector('.sceneLabel').textContent=target;
+ document.body.dataset.scenery=name;paintGravity();
+ try{localStorage.setItem('touchline.scenery',name)}catch{}
+}
+$('scenery').onclick=()=>{
+ if(!ready||pendingGravity!==null||ground.ballControl.active||pendingPlacement!==null)return;
+ settings(false);
+ const next=scenery==='moon'?'park':'moon',lunar=next==='moon'&&moonPreference;
+ if(!done&&lunar!==lunarGravity){changeGravity(lunar,next);return}
+ lunarGravity=lunar;setScenery(next);syncLocation();
+};
+if(scenery==='park'&&params.get('gravity')==='moon')syncLocation();
+$('play').onclick=()=>pause(!playing);
+$('reset').onclick=()=>kickoff();
+const cameras=['follow','wide','overhead'];
+$('camera').onclick=()=>{
+ const next=cameras[(cameras.indexOf(ground.view)+1)%3];
+ ground.setView(next); const caption=next[0].toUpperCase()+next.slice(1);
+ $('camera').querySelector('.caption').textContent=caption;status(caption+' camera',950);
+};
+$('routes').onclick=()=>{
+ ground.overlay=!ground.overlay;$('routes').setAttribute('aria-pressed',String(ground.overlay));
+ $('legend').hidden=!ground.overlay;
+};
+$('speed').onclick=()=>{
+ const speeds=[1,.5,.25,2];speed=speeds[(speeds.indexOf(speed)+1)%4];
+ $('speed').textContent=speed+'×';send({type:'speed',speed});
+};
+$('audio').onclick=async()=>{
+ try{
+  ac??=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();sound=!sound;
+  $('audio').innerHTML=icon(sound?'sound':'mute');$('audio').setAttribute('aria-label',sound?'Mute sound':'Enable sound');
+  $('audio').setAttribute('aria-pressed',String(sound));sfx(175,.12,.13);
+ }catch{status('Sound unavailable on this device')}
+};
+if(!document.fullscreenEnabled)$('expand').hidden=true;
+$('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>status('Fullscreen unavailable'));
+document.addEventListener('fullscreenchange',()=>{$('expand').innerHTML=icon(document.fullscreenElement?'restore':'maximize');$('expand').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen')});
+function settings(open){
+ $('settings').hidden=!open;$('engine').setAttribute('aria-expanded',String(open));
+ if(open){$('seed').value=String(seed);$('mode').value=mode;explain()}
+}
+$('engine').onclick=()=>settings($('settings').hidden);
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.right'))settings(false)});
+$('about').onclick=()=>{settings(false);$('info').showModal()};
+$('dismiss').onclick=()=>$('info').close();
+$('kickoff').onclick=()=>{
+ const newMode=$('mode').value;seed=Number($('seed').value);
+ settings(false);
+ if(newMode!==mode){
+  const url=new URL(location.href);url.searchParams.set('mode',newMode);url.searchParams.set('seed',seed);location.href=url.href;
+ }else kickoff();
+};
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')settings(false);
+ if(e.target===$('radio')&&(e.key===' '||e.key==='Enter'))return;
+ if(e.repeat||e.metaKey||e.altKey||e.ctrlKey||$('info').open||/INPUT|SELECT/.test(e.target.tagName))return;
+ if(e.key==='Escape'&&ground.ballControl.active){ground.ballControl.clear();ground.ballControl.end(null);return}
+ if(ground.ballControl.active)return;
+ const key={h:'headcams','1':'orangeCam','2':'blueCam',' ':'play',r:'reset',c:'camera',d:'routes',m:'audio',l:'scenery',g:'gravity',f:'expand'}[e.key.toLowerCase()];
+ if(key){e.preventDefault();$(key).click()}
+});
+document.addEventListener('visibilitychange',()=>{
+ if(!ready||done)return;
+ if(document.hidden&&ground.ballControl.active){
+   pausedByTab=wasPlaying;wasPlaying=false;
+   ground.ballControl.clear();ground.ballControl.end(null);
+ }else if(document.hidden&&playing){pausedByTab=true;pause(false)}
+ else if(!document.hidden&&pausedByTab){pausedByTab=false;pause(true)}
+});
+let loaded=0;
+async function asset(name){
+ let stream;
+ if(embedded){
+   const tag=$('file-'+name),data=tag.textContent;
+   const bytes=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),s=>s.charCodeAt(0));
+   tag.remove();stream=new Blob([bytes]).stream();
+ }else{
+   const response=await fetch('./'+name+'.bin');
+   if(!response.ok)throw Error('Asset unavailable: '+name+' ('+response.status+')');
+   stream=response.body;
+ }
+ const buf=await new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ loaded++;$('progress').textContent=loaded===9?'Starting the motion tracker':(mode==='host'?'Connecting to your Mac':'Loading simulation · '+loaded+' of 9');
+ return buf;
+}
+async function boot(){
+ ground=new Ground($('pitch'));bindBall();
+ const stadium=asset('arena').then(b=>ground.load(b)).then(()=>{setScenery(scenery);requestAnimationFrame(animate);$('phase').textContent='Starting the match'});
+ if(mode==='host'){
+   await stadium;
+   engine=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live');
+   engine.onmessage=e=>handle(JSON.parse(e.data));
+   engine.onerror=()=>fail(Error('Unable to connect to the Mac. Check the host terminal.'));
+   engine.onclose=()=>{if(!done)fail(Error('Stream closed. Reopen the link from the host terminal.'))};
+ }else{
+   const data={};await Promise.all([stadium,...['match','ball','pitch','gait','mujoco','tracker','ort','worker'].map(async name=>data[name]=await asset(name))]);
+   const src=URL.createObjectURL(new Blob([data.worker],{type:'text/javascript'}));delete data.worker;
+   engine=new Worker(src);
+   engine.onmessage=e=>{if(e.data.type==='ready')URL.revokeObjectURL(src);handle(e.data)};
+   engine.onerror=e=>fail(Error(e.message||'The simulation worker could not start.'));
+   engine.postMessage({type:'boot',data},Object.values(data));
+ }
+}
+boot().catch(fail);

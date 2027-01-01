@@ -1,0 +1,265 @@
+import {BallControl,HeadCameras} from './cameras.js';
+import {finishRobots} from './finishes.js';
+import {buildSpectators} from './spectators.js';
+import * as T from 'three';
+import {buildThrusters} from './thrusters.js';
+import {buildMoon} from './moon.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {Line2} from 'three/addons/lines/Line2.js';
+import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
+import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
+
+const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+const clamp=T.MathUtils.clamp;
+const mix=T.MathUtils.lerp;
+const PI=Math.PI;
+const small=()=>innerWidth<740 || innerHeight<500;
+
+export class Ground{
+  constructor(canvas){
+    const r=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+    r.localClippingEnabled=true;
+    this.treePlane=new T.Plane(v(0,0,-1),6.4);
+    r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
+    const s=this.world=new T.Scene();
+    s.background=new T.Color(0xb5d5df);s.fog=new T.FogExp2(0xc6d8e0,.022);
+    this.camera=new T.PerspectiveCamera(44,1,.06,115);
+    s.add(new T.HemisphereLight(0xf0f6ff,0xcbdebc,1.65));
+    const sun=new T.DirectionalLight(0xffeed1,2.26);
+    sun.position.set(-4.5,9,5.8);sun.castShadow=true;
+    sun.shadow.mapSize.setScalar(small()?1024:2048);
+    Object.assign(sun.shadow.camera,{left:-7.7,right:7.7,top:7.1,bottom:-7.1,near:.1,far:28});
+    sun.shadow.normalBias=.009;sun.shadow.bias=-.00024;sun.shadow.radius=2;
+    s.add(sun);
+    const fill=new T.DirectionalLight(0xe2edff,.64);fill.position.set(3,2,-4);s.add(fill);
+    this.parkLights=[...s.children];
+    this.parkSky=s.background;this.parkFog=s.fog;
+    this.space=new T.Color(0x030610);
+    this.bodies=[];this.quat=new T.Quaternion();
+    this.view='follow';this.overlay=false;this.lines=[];this.lastPlay=-1;
+    this.pitch=.48;this.yaw=.03;this.distance=9;this.target=v(0,.6,0);
+    this.offset=0;this.tilt=0;this.zoom=1;this.drag=null;
+    this.ballControl=new BallControl(this,canvas);
+    this.headsets=new HeadCameras();
+    canvas.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||this.ballControl.preview)return;
+      canvas.setPointerCapture(e.pointerId);
+      this.drag=[e.clientX,e.clientY,this.offset,this.tilt];
+    });
+    canvas.addEventListener('pointermove',e=>{
+      if(!this.drag)return;
+      const [x,y,az,el]=this.drag;
+      this.offset=az-(e.clientX-x)*.006;
+      this.tilt=clamp(el+(e.clientY-y)*.004,-.7,1.1);
+    });
+    canvas.addEventListener('lostpointercapture',()=>this.drag=null);
+    canvas.addEventListener('wheel',e=>{
+      e.preventDefault();if(this.ballControl.preview)return;this.zoom=clamp(this.zoom*Math.exp(e.deltaY*.001),.65,1.6);
+    },{passive:false});
+    canvas.addEventListener('dblclick',()=>this.setView(this.view));
+    this.resize();window.addEventListener('resize',()=>this.resize());
+  }
+  resize(){
+    const w=innerWidth,h=innerHeight;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio,small()?1.6:1.55,Math.sqrt(2640000/(w*h))));
+    this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();
+    this.lines.forEach(l=>l.material.resolution.set(w,h));
+    this.cut=true;
+  }
+  async load(bytes){
+    const {scene}=await new GLTFLoader().parseAsync(bytes,'');
+    this.world.add(scene);
+    this.root=scene.getObjectByName('Match');
+    scene.traverse(o=>{
+      if(o.userData.body)this.bodies[o.userData.body]=o;
+      if(!o.isMesh)return;
+      o.receiveShadow=true;
+      const name=o.parent.name+' '+o.name;
+      o.castShadow=!/hills|grass|park|foliage|trunks|nets/i.test(name);
+      if(o.material.map)o.material.map.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+      if(/foliage|hill/i.test(name))o.receiveShadow=false;
+      if(/foliage|trunks/i.test(name)){
+        o.material=o.material.clone();o.material.clippingPlanes=[this.treePlane];
+      }
+    });
+    if(!this.root||this.bodies.length!==62)throw Error('Incomplete stadium geometry');
+    this.setFinish=finishRobots(this.bodies,this.renderer);
+    this.crowd=buildSpectators(this.bodies);this.world.add(this.crowd.group);
+    this.thrusters=buildThrusters(this.bodies);
+    this.park=this.root.getObjectByName('Park').children.filter(o=>!['goals','nets'].includes(o.name));
+    // Each GLB mesh contains both ends. Split their indices once so a near
+    // net can be faded independently when the end-on camera looks through it.
+    this.goals=[];
+    for(const id of ['goals','nets']){
+      const goal=this.root.getObjectByName(id);
+      for(const source of goal.isMesh?[goal]:[...goal.children]){
+        const geo=source.geometry;
+        const pos=geo.attributes.position,idx=geo.index;
+        const ends=[[],[]];
+        for(let j=0;j<(idx?.count??pos.count);j+=3){
+          const a=idx?idx.getX(j):j;
+          ends[+(pos.getX(a)>0)].push(a,idx?idx.getX(j+1):j+1,idx?idx.getX(j+2):j+2);
+        }
+        for(const [i,indices] of ends.entries()){
+          const half=new T.BufferGeometry();
+          for(const [name,attr] of Object.entries(geo.attributes))half.setAttribute(name,attr);
+          half.setIndex(indices);
+          const mesh=new T.Mesh(half,source.material.clone());
+          mesh.castShadow=source.castShadow;mesh.receiveShadow=source.receiveShadow;
+          this.goals.push({mesh,side:i*2-1,net:id==='nets'});
+          source.parent.add(mesh);
+        }
+        source.visible=false;
+      }
+    }
+    this.guides=new T.Group();this.root.add(this.guides);this.guides.visible=false;
+    for(let i=0;i<11;i++){
+      const g=new LineGeometry();
+      g.setPositions(new Float32Array(25*3));
+      const mat=new LineMaterial({color:0xf5fba9,linewidth:2,transparent:true,opacity:.94,depthTest:false,depthWrite:false,dashed:i>7,dashSize:.14,gapSize:.09});
+      mat.resolution.set(innerWidth,innerHeight);
+      const line=new Line2(g,mat);line.frustumCulled=false;line.renderOrder=8;this.guides.add(line);this.lines.push(line);
+    }
+    // A short dart shows the live attacker's intended direction. It is
+    // distinct from the defender's hypothetical ball trajectories.
+    const shape=new T.Shape();
+    shape.moveTo(0,-.012);shape.lineTo(.71,-.012);shape.lineTo(.64,-.075);
+    shape.lineTo(1,0);shape.lineTo(.64,.075);shape.lineTo(.71,.012);shape.lineTo(0,.012);
+    shape.closePath();
+    const material=new T.MeshBasicMaterial({color:0xe2ff9d,side:T.DoubleSide,
+      transparent:true,opacity:.96,depthTest:false,depthWrite:false});
+    this.shotArrow=new T.Mesh(new T.ShapeGeometry(shape),material);
+    this.shotArrow.renderOrder=15;this.shotArrow.visible=false;this.guides.add(this.shotArrow);
+    // Compact contact shadows stay legible even on a low resolution phone shadow map.
+    const disc=document.createElement('canvas');disc.width=disc.height=96;
+    const c=disc.getContext('2d'),grad=c.createRadialGradient(48,48,1,48,48,48);
+    grad.addColorStop(0,'rgba(7,19,14,.55)');grad.addColorStop(1,'rgba(7,19,14,0)');
+    c.fillStyle=grad;c.fillRect(0,0,96,96);
+    const map=new T.CanvasTexture(disc);
+    this.contacts=[7,13,37,43,61].map(i=>{
+      const blob=new T.Mesh(new T.PlaneGeometry(i===61?.33:.44,i===61?.33:.31),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+      this.root.add(blob);return [i,blob];
+    });
+  }
+  setScenery(name){
+    const lunar=this.lunar=name==='moon';
+    this.setFinish?.(lunar);
+    if(lunar&&!this.moon){
+      this.moon=buildMoon(small());this.world.add(this.moon.group);
+    }
+    if(this.moon)this.moon.group.visible=lunar;
+    for(const o of [...this.park,...this.parkLights])o.visible=!lunar;
+    this.world.fog=lunar?null:this.parkFog;
+    this.world.background=lunar?this.space:this.parkSky;
+    this.camera.far=lunar?310:115;
+    this.cut=true;
+  }
+  setView(view){this.view=view;this.offset=this.tilt=0;this.zoom=1;this.cut=true}
+  plan(plan){
+    if(!this.guides)return;
+    this.guides.visible=Boolean(plan&&this.overlay);
+    if(!this.guides.visible||this.lastPlan===plan)return;
+    this.lastPlan=plan;
+    const routeColor=plan.defender===0?0xff334e:0x38f5fc;
+    const candidateColor=plan.defender===0?0xffcad2:0xc6eaff;
+    this.lines.forEach((l,i)=>{
+      const paths=i<7?plan.routes[i]:plan.ball_paths[i-7];
+      const selected=plan.index===i;
+      const points=paths.flatMap(p=>[p[0],p[1],p.length===3?Math.max(.05,p[2]):.035]);
+      const attrs=l.geometry.attributes;
+      const ends=attrs.instanceStart.data.array;
+      for(let k=0;k<24;k++) for(let j=0;j<6;j++) ends[k*6+j]=points[3*k+j];
+      attrs.instanceStart.data.needsUpdate=true;
+      l.computeLineDistances();
+      l.material.color.setHex(i>=7?0xffed75:selected?routeColor:candidateColor);
+      l.material.opacity=selected||i===7?1:i>7?.76:.56;
+      l.material.linewidth=selected?4.5:i===7?3.5:i>=8?2.3:1.6;
+      l.renderOrder=selected?12:i===7?11:8;
+    });
+  }
+  pose(a,b,t){
+    const qa=this.quat;
+    for(let i=1;i<62;i++){
+      const j=i*7,body=this.bodies[i];
+      body.position.set(mix(a[j],b[j],t),mix(a[j+1],b[j+1],t),mix(a[j+2],b[j+2],t));
+      body.quaternion.set(a[j+4],a[j+5],a[j+6],a[j+3]).normalize();
+      if(t>0)body.quaternion.slerp(qa.set(b[j+4],b[j+5],b[j+6],b[j+3]).normalize(),t);
+    }
+  }
+  render(dt,play=0,packet){
+    if(!this.root)return;
+    if(this.ballControl.preview)this.bodies[61].position.copy(this.ballControl.preview);
+    for(const [i,blob] of this.contacts){
+      const p=this.bodies[i].position;
+      blob.position.set(p.x,p.y,.007);blob.material.opacity=clamp(1.45-4.5*p.z,.02,1);
+    }
+    const pts=[1,31,61].map(i=>this.bodies[i].position),ball=pts[2];
+    const targetShot=packet?.shotTarget;
+    this.shotArrow.visible=!!(this.guides.visible&&targetShot);
+    if(this.shotArrow.visible){
+      const dx=targetShot[0]-ball.x,dy=targetShot[1]-ball.y;
+      const d=Math.hypot(dx,dy);
+      if(d<.25)this.shotArrow.visible=false;
+      else{
+        this.shotArrow.position.set(ball.x+.14*dx/d,ball.y+.14*dy/d,.066);
+        this.shotArrow.scale.x=Math.min(d-.14,1.5);
+        this.shotArrow.rotation.z=Math.atan2(dy,dx);
+      }
+    }
+    const aspect=this.camera.aspect,portrait=aspect<.89,wide=this.view==='wide',top=this.view==='overhead';
+    const mid=(k)=>(Math.max(...pts.map(p=>p[k]))+Math.min(...pts.map(p=>p[k])))*.5;
+    const cx=wide?0:mid('x')*.74+ball.x*.26, cy=wide?0:mid('y')*.74+ball.y*.26;
+    const horizon=this.lunar&&!top, angle=portrait?-1.13:0;
+    const target=v(cx,horizon?(wide?.5:.77):wide?.18:top?.3:.64,-cy);
+    const yaw=horizon?angle+this.offset:(portrait?-PI/2:wide?0:-.18*Math.tanh(cx*.4)) + this.offset;
+    const level=horizon?(wide?(portrait?.235:.137):portrait?.226:.082):top?1.48:wide?(portrait?1.06:.84):portrait?.79:.43;
+    const pitch=clamp(level+this.tilt,horizon?.04:.16,1.553);
+    const cut=this.cut||this.lastPlay!==play;
+    this.lastPlay=play;this.cut=false;
+    const ease=cut?1:1-Math.exp(-dt*6.5);
+    if(!this.ballControl.preview||cut){
+      this.target.lerp(target,ease);
+      this.pitch=mix(this.pitch,pitch,ease);this.yaw=mix(this.yaw,yaw,ease);
+      const cp=Math.cos(this.pitch), sp=Math.sin(this.pitch),sy=Math.sin(this.yaw),ca=Math.cos(this.yaw);
+      const back=v(cp*sy,sp,cp*ca),right=v(ca,0,-sy),up=v(-sp*sy,cp,-sp*ca);
+      const fov=horizon?(portrait?68:wide?56:51):portrait?56:innerHeight<500?52:43;
+      const tan=Math.tan(fov*PI/360);
+      const full=wide?[-6,6].flatMap(x=>[-3.85,3.85].map(y=>v(x,y,0))):pts;
+      let fit=top?7.4:portrait?4.1:3.75;
+      for(const [i,p] of full.entries()) for(const h of [0,wide?1.65:i===2?p.z+.19:1.72]){
+        const delta=v(p.x,h,-p.y).sub(this.target),z=delta.dot(back);
+        const pad=wide?.06:i===2?.18:.39;
+        fit=Math.max(fit,z+(Math.abs(delta.dot(right))+pad)/(tan*aspect*(wide?.94:.86)),
+          z+(Math.abs(delta.dot(up))+.12)/(tan*(innerHeight<500?.58:portrait?.68:.74)));
+      }
+      this.distance=mix(this.distance,fit,cut?1:1-Math.exp(-dt*(fit>this.distance?13:3.4)));
+      const distance=this.distance*this.zoom;
+      // Keep the eye in front of perimeter trees, widening the lens when following the far rail.
+      const limit=!this.lunar&&back.z>.5?(10.6-this.target.z)/back.z:Infinity;
+      const actual=Math.max(2.4,Math.min(distance,limit));
+      this.camera.fov=Math.atan(tan*distance/actual)*360/PI;
+      this.camera.updateProjectionMatrix();
+      // Remove only park vegetation between the lens and the playing area.
+      this.treePlane.normal.set(-sy,0,-ca);
+      this.treePlane.constant=1.2;
+      this.camera.position.copy(this.target).addScaledVector(back,actual);
+      this.camera.lookAt(this.target);
+    }
+    for(const {mesh,side,net} of this.goals){
+      const fade=this.lunar&&this.camera.position.x*side>4.94&&this.pitch<.5;
+      const mat=mesh.material;
+      if(mat.transparent!==fade){
+        mat.transparent=fade;mat.depthWrite=!fade;mat.opacity=fade?(net?.09:.21):1;mat.needsUpdate=true;
+      }
+    }
+    if(this.lunar)this.moon.frame(this.camera,portrait,angle,packet?.t??0);
+    this.thrusters.frame(this.lunar?packet:null);
+    const world=pts.map(p=>v(p.x,p.z,-p.y));
+    this.crowd.frame({dt,time:packet?.t??0,play,score:packet?.score??[0,0],lunar:this.lunar,portrait,camera:this.camera,players:world.slice(0,2),ball:world[2]});
+    this.renderer.render(this.world,this.camera);
+    if(packet){
+      this.headsets.render(this);
+      this.ballControl.frame();
+    }
+  }
+}
