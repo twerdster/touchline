@@ -91,7 +91,7 @@ def _track(q, dt, paths):
         required,
         smooth(maximum_filter1d(required, max(1, round(0.40 / dt)), mode="nearest"), 0.275),
     )
-    actual = np.minimum(distance, (8.85 + y) / np.maximum(0.1, -back[:, 1]))
+    actual = np.minimum(distance, (12.55 + y) / np.maximum(0.1, -back[:, 1]))
     fov = np.degrees(2 * np.arctan(np.tan(vfov / 2) * distance / actual))
     eye = target + actual[:, None] * back
     return np.column_stack([eye, target, fov])
@@ -308,7 +308,9 @@ def _renderer(model, size):
         for name in ("wood", "trim"):
             arr = groups[name].copy()
             tri = arr.reshape(-1, 3, arr.shape[-1])
-            rail = (tri[:, :, 1] < -3.64).all(axis=1) & (np.abs(tri[:, :, 0]) < 5.34).all(axis=1)
+            rail = (tri[:, :, 1] < -pitch.WALL_Y + 0.02).all(axis=1) & (
+                np.abs(tri[:, :, 0]) < pitch.WALL_X + 0.08
+            ).all(axis=1)
             tri[rail, :, 2] *= 0.085
             groups[name] = arr
         return groups

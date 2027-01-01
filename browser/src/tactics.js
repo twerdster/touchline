@@ -13,8 +13,8 @@ const length = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
 const unit = a => scale(a, 1 / max(1e-8, size(a)));
 const normal = a => [-a[1], a[0]];
 const blend = (a, wa, b, wb) => unit(add(scale(a, wa), wb, b));
-const inBounds = a => [clamp(a[0], -4.75, 4.75), clamp(a[1], -3.28, 3.28)];
-const goal = [5, 0];
+const inBounds = a => [clamp(a[0], -7.25, 7.25), clamp(a[1], -4.98, 4.98)];
+const goal = [7.5, 0];
 const labels = ['Press', 'Cut off', 'Intercept', 'Screen', 'Cover left', 'Cover right', 'Recover'];
 const samples = 25;
 const dt = 0.05;
@@ -32,9 +32,9 @@ export function predict(b, v, seconds) {
   const speed = size(v);
   const t = min(seconds, speed / 0.43);
   const dest = add(b, t * (1 - 0.215 * t / max(speed, 1e-5)), v);
-  if (abs(dest[1]) > 3.55) dest[1] = Math.sign(dest[1]) * (3.55 - 0.55 * (abs(dest[1]) - 3.55));
-  if (abs(dest[0]) > 5.15 && abs(dest[1]) > 1.5)
-    dest[0] = Math.sign(dest[0]) * (5.15 - 0.55 * (abs(dest[0]) - 5.15));
+  if (abs(dest[1]) > 5.25) dest[1] = Math.sign(dest[1]) * (5.25 - 0.55 * (abs(dest[1]) - 5.25));
+  if (abs(dest[0]) > 7.65 && abs(dest[1]) > 1.5)
+    dest[0] = Math.sign(dest[0]) * (7.65 - 0.55 * (abs(dest[0]) - 7.65));
   return dest;
 }
 
@@ -73,7 +73,7 @@ function forecast(project, a, av, b, v) {
   const line = blend(unit(sub(b, a)), 0.62, unit(av), 0.38);
   const kicks = [null], likelihood = [];
   for (const y of [-1.13, 0, 1.13]) {
-    const aim = sub([5, y], point);
+    const aim = sub([7.5, y], point);
     const launch = scale(aim, speed / max(0.05, size(aim)));
     kicks.push([delay, launch[0], launch[1], 0.5]);
     likelihood.push(exp((dot(launch, line) / speed - 1) * 5) * (y === 0 ? 1.16 : 1));
@@ -84,7 +84,7 @@ function forecast(project, a, av, b, v) {
   const weights = [1 - chance, ...likelihood.map(x => chance * x / sum)];
   const paths = project(kicks);
   const stops = paths.map(path => {
-    const end = path.findIndex(p => (abs(p[0]) >= 5.11 && abs(p[1]) <= 1.35 && p[2] <= 1.7) || abs(p[1]) > 3.9 || abs(p[0]) > 5.55);
+    const end = path.findIndex(p => (abs(p[0]) >= 7.61 && abs(p[1]) <= 1.35 && p[2] <= 1.7) || abs(p[1]) > 5.6 || abs(p[0]) > 8.05);
     return end < 0 ? samples : end;
   });
   // Keep live rail rebounds. A rebound off the back of a goal cannot be
@@ -130,7 +130,7 @@ export function shootingLane(i,point,pos,opponent,velocity,lane,previous){
   const sign=1-2*i,approach=unit(sub(point,pos)),rel=sub(opponent,point);
   let best;
   for(const offset of [0,.56,-.56,1.08,-1.08]){
-    const y=sign*lane*offset,delta=sub([sign*5,y],point),ray=unit(delta);
+    const y=sign*lane*offset,delta=sub([sign*7.5,y],point),ray=unit(delta);
     const future=add(rel,clamp(dot(rel,ray)/4.3,0,.32),velocity);
     const clearance=size(add(future,-clamp(dot(future,ray),0,size(delta)),ray));
     const alignment=dot(approach,ray);
@@ -139,6 +139,62 @@ export function shootingLane(i,point,pos,opponent,velocity,lane,previous){
     if(!best||score>best.score)best={score,y,ray,clearance,alignment};
   }
   return best;
+}
+
+// A shared decision for both players. Stay with one runner through the touch
+// and the rebound. Re-elect only on a fall, a placement or a clear lost race.
+// These distances use the ball-centre limit, 11 cm inside the physical board.
+export function wallPlan(brain,edit){
+  const {ball:b,velocity:v,pos,assists,tick}=brain;
+  const dx=abs(b[1])>1.54?7.65-abs(b[0]):Infinity,dy=5.25-abs(b[1]);
+  const gap=min(dx,dy),wall=edit?null:brain.wall;
+  if(brain.scored||brain.height>.34||gap>(wall ? .69 : .51)||size(v)>(wall?1.65:1.22))return null;
+  const axis=dx<dy?0:1,n=axis?[0,-Math.sign(b[1])]:[-Math.sign(b[0]),0];
+  if(dot(v,n)>.55)return null; // already rolling free
+  const distance=pos.map((p,i)=>assists[i]?Infinity:length(p,b));
+  let owner=wall?.owner??brain.attacker;
+  if(distance[owner]>distance[1-owner]+(wall?1.05:.12))owner=1-owner;
+  if(!Number.isFinite(distance[owner]))return null;
+  if(wall&&wall.owner===owner&&wall.axis===axis&&dot(n,wall.n)>0&&length(wall.at,b)<.65){
+    if(wall.arrived==null&&distance[owner]<.82)wall.arrived=tick;
+    return wall;
+  }
+  const across=1-axis;
+  // Near a corner lead *out* along the longer free flank. Else prefer a
+  // forward cut from the side the runner can get behind without crossing.
+  const corner=(axis?dx:dy)<.82;
+  const desired=axis?1-2*owner:-Math.sign(b[1]);
+  const side=corner?-Math.sign(b[across]):Math.sign(b[across]-pos[owner][across]+.44*desired)||desired;
+  return {owner,axis,corner,n,t:axis?[side,0]:[0,side],at:b,arrived:distance[owner]<.82?tick:null};
+}
+
+function boardMove(brain,i){
+  const {ball:b,pos,wall:w,velocity:v}=brain;
+  const p=pos[i],toward=unit(sub(b,p)),{n,t,owner}=w;
+  const waiting=w.arrived==null?0:(brain.tick-w.arrived)/50;
+  const period=brain.lunar?2.1:1.55;
+  const phase=waiting%period,attempt=Math.floor(waiting/period);
+  if(i!==owner){
+    // Stand inside the pitch, between the ball and our goal. Holding an
+    // interception lane gives the taker space without leaving the net open.
+    const goalSide=unit(sub([(2*i-1)*7.5,0],b));
+    const dest=add(add(b,1.42,n),.94,goalSide);
+    return {dest,face:toward,intent:'wall screen',wall:'screen',limit:2.55};
+  }
+  const lane=attempt%2&&!w.corner?scale(t,-1):t;
+  const ray=unit(add(scale(n,w.corner ? .84 : .66),.78,lane));
+  const ahead=add(b,clamp((length(p,b)-.28)/2.2,.03,.31),v);
+  const aim=add(b,2.7,ray);
+  const reset=attempt>0&&phase<.48;
+  const align=waiting<.45&&length(p,b)>.87&&dot(sub(p,b),n)>.55&&!w.corner;
+  if(reset||align){
+    const dest=add(add(ahead,reset ? .62 : .26,n),reset?-.50:-.40,lane);
+    return {dest,face:toward,intent:'wall setup',wall:'approach',limit:reset?1.92:2.72,aim};
+  }
+  // Drive through the outside edge of the ball. An oblique strike may
+  // also use the board's natural rebound when the far side is inaccessible.
+  const dest=add(add(add(ahead,.24,toward),.135,lane),-.13,n);
+  return {dest,face:blend(toward,0.45,ray,.55),intent:'wall escape',wall:'escape',limit:2.42,aim};
 }
 
 export class Tactics {
@@ -173,13 +229,13 @@ export class Tactics {
 
   finish(i,aim){
     const b=this.ball,pos=this.pos[i],distance=length(pos,b),sign=1-2*i;
-    if(distance>1.65||this.height>.42||sign*b[0]>4.99){
+    if(distance>1.65||this.height>.42||sign*b[0]>7.49){
       this.clearShot();return;
     }
     const point=predict(b,this.velocity,clamp((distance-.23)/2.35,.04,.38));
     const locked=this.tick<this.finishTo&&length(b,this.ballAtCommit)<.40;
     let ray;
-    if(locked)ray=unit(sub([sign*5,this.goalY],point));
+    if(locked)ray=unit(sub([sign*7.5,this.goalY],point));
     else{
       const option=shootingLane(i,point,pos,this.pos[1-i],this.filtered[1-i],this.lane,this.goalY);
       this.goalY=aim[1]=option.y;ray=option.ray;
@@ -237,7 +293,7 @@ export class Tactics {
   }
 
   search(i, heading, speed) {
-    // In the planner's local frame the defended goal is always at (+5, 0).
+    // In the planner's local frame the defended goal is always at (+7.5, 0).
     // A half-turn is its own inverse. Keep height, time and spin intact in
     // the world-space MuJoCo forecast, and return the plan in world space.
     const sign = i===1 ? 1 : -1;
@@ -258,15 +314,15 @@ export class Tactics {
     const wing = dot(relative, side) > 0 ? 1 : -1;
     const depth = clamp(dot(relative, safe), 0.48, 1.48);
     const press = add(add(spot, 0.085, safe), wing * 0.060, side);
-    if (abs(spot[1]) > 3) press[1] = spot[1] * 0.971;
+    if (abs(spot[1]) > 4.7) press[1] = spot[1] * 0.971;
     const beaten = dot(relative, safe) < -0.07;
     const near = beaten ? add(add(spot, 0.39, safe), wing * 0.47, side)
       : add(raw[7], 0.46, unit(sub(goal, raw[7])));
     const far = beaten ? add(add(spot, 0.50, safe), -wing * 0.47, side)
       : add(raw[20], 0.86, unit(sub(goal, raw[20])));
     const middle = add(spot, clamp(length(goal, spot) * 0.32, 0.37, 1.6), safe);
-    const left = add(add(spot, depth, unit(sub([5, 1.26], spot))), 0.25, side);
-    const right = add(add(spot, depth, unit(sub([5, -1.26], spot))), -0.25, side);
+    const left = add(add(spot, depth, unit(sub([7.5, 1.26], spot))), 0.25, side);
+    const right = add(add(spot, depth, unit(sub([7.5, -1.26], spot))), -0.25, side);
     const release = this.release(i);
     const recover = release ? xy(release.dest) : add(spot, min(0.78 * length(goal, spot), 2.6), safe);
     const targets = [press, near, far, middle, left, right, recover].map(inBounds);
@@ -313,7 +369,7 @@ export class Tactics {
     for (let k = 0; k < 3; k++) q = predict(b, v, clamp((length(q, pos) - 0.24) / 2.4, 0.05, 0.88));
     const sign = 1-2*i;
     const corner = abs(opp[1]) < 0.35 ? sign*this.lane : -Math.sign(opp[1]);
-    const aim = [sign*5, 0.88*corner];
+    const aim = [sign*7.5, 0.88*corner];
     const shot = unit(sub(aim, q)), lateral = normal(shot);
     const delta = sub(q, pos), dist = size(delta);
     const ahead = dot(delta, shot), offset = dot(delta, lateral);
@@ -348,8 +404,13 @@ export class Tactics {
     // Brake before contact, account for current sideways motion and keep
     // both robots inside their stopping distance to each other and the rails.
     const wait=(this.tick-this.lastMove)/50;
-    const attempt=i===this.attacker&&!this.scored&&!this.assists[i]?this.finish(i,aim):null;
-    if(attempt&&(wait<2||this.tick<145)){
+    const attempt=!this.wall&&i===this.attacker&&!this.scored&&!this.assists[i]?this.finish(i,aim):null;
+    let wall;
+    if(this.wall){
+      const plan=boardMove(this,i);
+      ({dest,face,intent,wall,limit}=plan);
+      if(plan.aim){aim[0]=plan.aim[0];aim[1]=plan.aim[1]}
+    }else if(attempt&&(wait<2||this.tick<145)){
       ({dest,face,intent,limit}=attempt);
     }else if(wait>1.25&&this.tick>145&&!this.scored){
       // Let the first run-up finish. A timer can call a player away just
@@ -370,7 +431,7 @@ export class Tactics {
         taker=this.taker;
       }
       if(this.assists[taker])taker=1-taker;
-      const inward=sub([clamp(b[0],-4.1,4.1),clamp(b[1],-2.55,2.55)],b);
+      const inward=sub([clamp(b[0],-6.6,6.6),clamp(b[1],-4.25,4.25)],b);
       const dir=size(inward)>.05?unit(inward):[2*taker-1,0];
       const wing=scale(normal(dir),1-2*(Math.floor(cycle/2)%2));
       face=unit(sub(b,pos));limit=1.55;
@@ -378,12 +439,12 @@ export class Tactics {
       else if(phase<.78){dest=add(add(b,.74,dir),.34,wing);intent='run-up'}
       else {dest=add(b,.24,face);intent='unpin';limit=1.95}
     }
-    const unpin=intent==='unpin';
-    const tx=unpin?5.01:4.8,ty=unpin?3.41:3.22;
+    const unpin=intent==='unpin'||wall==='escape'||wall==='approach';
+    const tx=wall==='escape'?7.54:unpin?7.51:7.3,ty=wall==='escape'?5.14:unpin?5.11:4.92;
     const target=unpin?[clamp(dest[0],-tx,tx),clamp(dest[1],-ty,ty)]:inBounds(dest);
     const err = sub(target, pos), travel = size(err);
     const arrive = (intent === 'pursue' || intent === 'line up') && ahead > 0 && abs(offset) < 0.39;
-    const shooting=intent==='shoot';
+    const shooting=intent==='shoot'||wall==='escape';
     const speed = shooting?clamp(.85+1.2*travel,1.12,limit):arrive ? clamp(0.87 + 1.22 * travel, 1.08, limit) : min(limit, travel * 1.67);
     const along = unit(err);
     let cmd = add(scale(along, speed), -0.56, add(vel, -dot(along, vel), along));
@@ -395,7 +456,7 @@ export class Tactics {
       cmd = add(cmd, safe - closing, toward);
       if (gap < 1.05 && dist > 0.42) cmd = add(cmd, 0.48 * this.lane, normal(toward));
     }
-    if (gap < 0.65) intent = 'separate';
+    if (gap < 0.65&&!wall) intent = 'separate';
     if(intent==='shoot')this.shotTarget=aim.slice();
     cmd[0] = clamp(cmd[0], (-tx - pos[0]) * 1.62, (tx - pos[0]) * 1.62);
     cmd[1] = clamp(cmd[1], (-ty - pos[1]) * 1.62, (ty - pos[1]) * 1.62);
@@ -408,7 +469,7 @@ export class Tactics {
     if (size(cmd) > 1.75) face = blend(face, 0.53, unit(cmd), 0.47);
     if (size(face) < 0.1) face = this.faces[i];
     this.faces[i] = face;
-    return {vel: cmd, face, filtered: vel, aim, intent};
+    return {vel: cmd, face, filtered: vel, aim, intent, wall};
   }
 
   step(qpos, qvel, headings, goalScored=false, edit=false, assists=[]) {
@@ -429,7 +490,12 @@ export class Tactics {
     else this.reached=true;
     const measured=[pair(qvel,0),pair(qvel,35)];
     if(!edit)this.filtered=this.filtered.map((v,i)=>add(v,.18,sub(measured[i],v)));
-    if (!goalScored) {
+    this.wall=this.disableWalls?null:wallPlan(this,edit);
+    if(this.wall){
+      this.attacker=this.wall.owner;this.advantageTicks=0;
+      if(prior!==this.attacker){this.lastChange=this.tick;this.next=this.tick;this.plan=null}
+      this.clearShot();
+    }else if (!goalScored) {
       if(assists[this.attacker]&&!assists[1-this.attacker]){
         this.attacker=1-this.attacker;this.advantageTicks=0;this.lastChange=this.tick;this.next=this.tick;this.plan=null;
       }else if(!assists[0]&&!assists[1])this.chooseRoles(measured,edit);

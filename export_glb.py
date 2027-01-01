@@ -16,7 +16,7 @@ from scipy.spatial.transform import Rotation
 from engine import create
 from graphics import football
 from models.optimus import build as robot
-from pitch import build as ground
+from pitch import build as ground, GOAL_X, TOUCH_Y, TURF_X, TURF_Y
 
 
 def turf_texture():
@@ -24,22 +24,22 @@ def turf_texture():
     w, h = 2048, 2048
     tile = np.empty((h, w, 3), np.uint8)
     rng = np.random.default_rng(2026)
-    # The grass box spans 11.92 × 7.56 m. Pixel centres are in world metres.
-    x = ((np.arange(w) + 0.5) / w - 0.5) * 11.92
+    # Pixel centres and the boundaries of the grass box are in world metres.
+    x = ((np.arange(w) + 0.5) / w - 0.5) * TURF_X
     u = abs(x)
     for row in range(0, h, 64):
-        y = (0.5 - (np.arange(row, min(row + 64, h))[:, None] + 0.5) / h) * 7.56
+        y = (0.5 - (np.arange(row, min(row + 64, h))[:, None] + 0.5) / h) * TURF_Y
         v = abs(y)
         r = np.hypot(x, y)
-        box = np.maximum(u - 5.0, v - 3.4)
+        box = np.maximum(u - GOAL_X, v - TOUCH_Y)
         d = np.minimum(np.minimum(abs(r - 1.04), u), abs(r - 0.064) + 0.008)
         d = np.minimum(d, abs(box))
         d = np.minimum(
-            d, np.minimum(np.maximum(abs(u - 3.64), v - 2.21), np.maximum(abs(v - 2.21), 3.64 - u))
+            d, np.minimum(np.maximum(abs(u - (GOAL_X - 1.36)), v - 2.21), np.maximum(abs(v - 2.21), (GOAL_X - 1.36) - u))
         )
-        p = np.hypot(u - 3.99, v)
-        d = np.where(u < 3.64, np.minimum(d, abs(p - 0.68)), d)
-        d = np.minimum(d, np.minimum(p - 0.045, abs(np.hypot(u - 5, v - 3.4) - 0.265)))
+        p = np.hypot(u - (GOAL_X - 1.01), v)
+        d = np.where(u < (GOAL_X - 1.36), np.minimum(d, abs(p - 0.68)), d)
+        d = np.minimum(d, np.minimum(p - 0.045, abs(np.hypot(u - GOAL_X, v - TOUCH_Y) - 0.265)))
         paint = np.clip((0.024 - d) * 180, 0, 1) * np.clip((0.025 - box) * 180, 0, 1)
         band = np.clip(0.5 + 3 * np.sin(np.pi * (x + 0.5)), 0, 1)
         grass = 0.76 + 0.115 * band + 0.027 * np.sin(7 * x + y) * np.cos(4 * y)
@@ -155,7 +155,7 @@ class File:
             }
             turf = name == "grass"
             if turf:
-                uv = np.column_stack((0.5 + u[:, 0] / 11.92, 0.5 - u[:, 1] / 7.56))
+                uv = np.column_stack((0.5 + u[:, 0] / TURF_X, 0.5 - u[:, 1] / TURF_Y))
                 attr["TEXCOORD_0"] = self.array(uv.astype("<f4"), target=34962)
             else:
                 colors = np.full((len(u), 4), 65535, dtype="<u2")
@@ -176,7 +176,7 @@ class File:
         return self.add("meshes", dict(name=name, primitives=primitives))
 
     def lighting(self):
-        pos = [0.0, -9.2, 5.2]
+        pos = [0.0, -10.2, 11.8]
         self.g["cameras"] = [
             dict(
                 type="perspective", name="Sideline", perspective=dict(yfov=0.88, znear=0.045, zfar=180.0)

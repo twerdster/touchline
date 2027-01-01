@@ -14,7 +14,7 @@ function randomStream(seed){
 // surface meets the soles at y=0, a little above the surrounding lunar dust.
 function deck(small){
   const canvas=document.createElement('canvas');
-  const scale=small?108:180, W=canvas.width=Math.round(11.92*scale), H=canvas.height=Math.round(7.56*scale);
+  const scale=small?80:124, W=canvas.width=Math.round(16.92*scale), H=canvas.height=Math.round(10.96*scale);
   const c=canvas.getContext('2d'), rand=randomStream(74);
   const grain=c.createImageData(W,H);
   for(let i=0;i<grain.data.length;i+=4){
@@ -23,7 +23,7 @@ function deck(small){
   }
   c.putImageData(grain,0,0);c.translate(W/2,H/2);c.scale(scale,scale);
   c.lineWidth=.007;
-  for(let x=-6;x<6;x++)for(let z=-4;z<4;z++){
+  for(let x=-9;x<9;x++)for(let z=-6;z<6;z++){
     c.fillStyle=(x+z)%2?'#a4dfff0b':'#0b142008';c.fillRect(x,z,1,1);
     c.strokeStyle='#07152733';c.strokeRect(x,z,1,1);
     for(let i=0;i<4;i++){
@@ -38,22 +38,22 @@ function deck(small){
   }
   c.fillStyle='#88d1e60e';disc(0,0,1.04,true);
   c.strokeStyle=c.fillStyle='#e1f8ff';c.lineWidth=.038;
-  c.strokeRect(-5,-3.4,10,6.8);line(0,-3.4,0,3.4);disc(0,0,1.04);disc(0,0,.069,true);
+  c.strokeRect(-7.5,-5.1,15,10.2);line(0,-5.1,0,5.1);disc(0,0,1.04);disc(0,0,.069,true);
   for(const d of [-1,1]){
     c.strokeStyle='#e1f8ff';c.lineWidth=.038;
-    c.strokeRect(d*5,-2.21,-d*1.36,4.42);disc(d*3.97,0,.057,true);
+    c.strokeRect(d*7.5,-2.21,-d*1.36,4.42);disc(d*6.49,0,.057,true);
     for(const s of [-1,1]){
       c.beginPath();const angle=Math.atan2(-s,-d);
-      c.arc(5*d,3.4*s,.22,angle-PI/4,angle+PI/4);c.stroke();
+      c.arc(7.5*d,5.1*s,.22,angle-PI/4,angle+PI/4);c.stroke();
     }
     c.strokeStyle='#76c6db90';c.lineWidth=.012;
-    for(let j=-48;j<=48;j++)line(j*.1,d*3.54,j*.1,d*(j%5===0?3.62:3.575));
+    for(let j=-73;j<=73;j++)line(j*.1,d*5.24,j*.1,d*(j%5===0?5.32:5.275));
     c.strokeStyle=d===1?'#64bbff':'#f3152f';c.lineWidth=.032;
-    line(d*5.1,-1.4,d*5.1,1.4);
+    line(d*7.6,-1.4,d*7.6,1.4);
   }
   const map=new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=small?2:8;
-  const mesh=new T.Mesh(new T.PlaneGeometry(11.92,7.56),new T.MeshStandardMaterial({map,roughness:.86}));
+  const mesh=new T.Mesh(new T.PlaneGeometry(16.92,10.96),new T.MeshStandardMaterial({map,roughness:.86}));
   mesh.name='Lunar court';mesh.rotation.x=-PI/2;mesh.receiveShadow=true;
   return mesh;
 }
@@ -63,11 +63,11 @@ function barriers(){
   // safety tabs and inset guide lights by finish, including the outer faces.
   const frame=new T.Group(),metal=[],light=[],amber=[],dark=[];
   function box(parts,x,y,z,w,h,d){parts.push(new T.BoxGeometry(w,h,d).translate(x,y,z))}
-  box(dark,0,-.042,0,11.92,.08,7.56);
-  for(const s of [-1,1])for(const [side,a,b,n] of [[true,-5.32,5.32,10],[false,-3.66,-1.5,2],[false,1.5,3.66,2]]){
+  box(dark,0,-.042,0,16.92,.08,10.96);
+  for(const s of [-1,1])for(const [side,a,b,n] of [[true,-7.82,7.82,15],[false,-5.36,-1.5,4],[false,1.5,5.36,4]]){
     function panel(batch,x,y,offset,w,h,d){
-      if(side)box(batch,x,y,s*(3.69+offset),w,h,d);
-      else box(batch,s*(5.29+offset),y,x,d,h,w);
+      if(side)box(batch,x,y,s*(5.39+offset),w,h,d);
+      else box(batch,s*(7.79+offset),y,x,d,h,w);
     }
     const step=(b-a)/n;
     panel(dark,(a+b)/2,.238,0,b-a,.476,.06);
@@ -172,7 +172,7 @@ export function buildMoon(small){
   function frame(camera,portrait,angle,timeSeconds=0){
     vehicles.frame(camera,portrait,angle,timeSeconds);
     if(angle!==lastAngle||camera.aspect!==lastAspect){
-      base.position.set(-Math.sin(angle)*13.5,0,-Math.cos(angle)*13.5);
+      base.position.set(-Math.sin(angle)*16.3,0,-Math.cos(angle)*16.3);
       base.rotation.y=angle;
       base.scale.setScalar(.92);
       base.translateX(portrait?.6:-1.05);

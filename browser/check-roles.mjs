@@ -36,7 +36,7 @@ function observe(){
     check(f.xyz?.length===434&&f.xyz.every(Number.isFinite),'Invalid body transform');
     if(f.shotTarget!=null){
       const [x,y]=f.shotTarget;
-      check(!f.done&&x===(attack?-5:5)&&Number.isFinite(y)&&Math.abs(y)<=1.08,
+      check(!f.done&&x===(attack?-7.5:7.5)&&Number.isFinite(y)&&Math.abs(y)<=1.08,
         'Shot arrow points outside the attacking goal or stayed visible after full time');
       a.shotFrames[attack]++;
     }

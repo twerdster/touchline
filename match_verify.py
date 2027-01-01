@@ -26,15 +26,15 @@ from lunar import DescentJets, MAX_ACCEL, select_gravity
 
 def _crossing(before, after, pending):
     """First test the opening, then require the entire sphere to pass the line."""
-    if abs(after[0]) < 5:
+    if abs(after[0]) < 7.5:
         pending = 0
-    elif abs(before[0]) < 5:
+    elif abs(before[0]) < 7.5:
         direction = 1 if after[0] > 0 else -1
-        f = (direction * 5 - before[0]) / (after[0] - before[0])
+        f = (direction * 7.5 - before[0]) / (after[0] - before[0])
         _, y, z = before + f * (after - before)
         if abs(y) <= 1.35 and 0 < z <= 1.70:
             pending = direction
-    if pending and pending * before[0] < 5.11 <= pending * after[0]:
+    if pending and pending * before[0] < 7.61 <= pending * after[0]:
         return 0, pending
     return pending, 0
 
@@ -42,7 +42,7 @@ def _crossing(before, after, pending):
 def _kickoff(m, d, pose, velocity, at):
     require(np.all(velocity == 0), f"kickoff in motion at {at:.3f}s")
     require(
-        -5 <= pose[0] < 0 < pose[36] <= 5 and max(abs(pose[1]), abs(pose[37])) <= 3.4,
+        -7.5 <= pose[0] < 0 < pose[36] <= 7.5 and max(abs(pose[1]), abs(pose[37])) <= 5.1,
         f"incorrect kickoff sides or field position at {at:.3f}s",
     )
     # Only player XY is free to change. In particular the ball is stationary at centre.
@@ -164,7 +164,7 @@ def _defense(log, q, targets, starts, dt):
             f"defensive label changed at {time}s",
         )
         # The joint planner clamps waypoints that approach a pitch boundary.
-        dest = np.clip(options[best], [-4.75, -3.28], [4.75, 3.28])
+        dest = np.clip(options[best], [-7.25, -4.98], [7.25, 4.98])
         # In a scrum a short unpinning move may supersede the selected waypoint.
         if np.max(np.abs(targets[k, defender] - dest)) > 5.1e-5:
             overrides += 1
@@ -447,7 +447,7 @@ def verify(path, seconds=180.0):
                 pass
             elif fallen:
                 reason = "fall"
-            elif abs(xy[1]) >= 3.51 or abs(xy[0]) >= 5.11:
+            elif abs(xy[1]) >= 5.21 or abs(xy[0]) >= 7.61:
                 reason = "escape"
             elif elapsed >= 5 - 1e-8 and elapsed - anchor_at >= 4 - 1e-8:
                 reason = "stalled"

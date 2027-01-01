@@ -23,7 +23,7 @@ try{
     const closeSpells=[], approach=[0,0],intentTicks=[{},{}];
     const observedJets=[0,0],jetBursts=[0,0],longestPulse=[0,0],streak=[0,0],highestPelvis=[0,0];
     const firstBurn=[null,null];
-    let held=null;
+    let held=null,boardIdle=0,boardRun=0,longestBoard=0,boardCrowded=0;
     const finishSpell=()=>{
       if(held&&held.ticks>=25)closeSpells.push({start:held.start,seconds:held.ticks/50,place:held.place});
       held=null;
@@ -63,9 +63,13 @@ try{
       // Count every continuous half-second in which the ball scarcely moves
       // and an upright player is close enough to make a short approach.
       const near=[0,1].map(i=>Math.hypot(f.xyz[i*210+7]-p[0],f.xyz[i*210+8]-p[1]));
+      const board=Math.abs(p[1])>=4.54||(Math.abs(p[0])>=6.94&&Math.abs(p[1])>1.54);
+      const idle=board&&Math.hypot(f.ball[0],f.ball[1])<.36&&Math.min(...near)<.95;
+      if(idle){boardIdle++;longestBoard=Math.max(longestBoard,++boardRun)}else boardRun=0;
+      if(board&&Math.max(...near)<1.05)boardCrowded++;
       const reachable=near.some((d,i)=>d<.85&&!f.recovery[i]);
       if(f.reason||f.event||!reachable||Math.hypot(f.ball[0],f.ball[1])>.32||
-        Math.abs(p[0])>=5||Math.abs(p[1])>=3.4||f.xyz[429]>.23)finishSpell();
+        Math.abs(p[0])>=7.5||Math.abs(p[1])>=5.1||f.xyz[429]>.23)finishSpell();
       else{
         if(!held)held={start:f.t,place:p,ticks:0};
         held.ticks++;
@@ -80,7 +84,7 @@ try{
       else quiet=Math.max(quiet,++still);
       if(prev%50===0)activity.push([f.t,...p,...f.recovery]);
       if(prev%500===0||f.reason||[50,100,150].includes(prev))console.log(f.t,f.play,f.reason||'',f.score.join('-'),f.xyz[9].toFixed(2),f.xyz[219].toFixed(2),'wall',Math.round(performance.now()-start));
-      if(f.done){clearTimeout(timeout);ok({activity,events,closeSpells,approach,intentTicks,observedJets,jetBursts,longestPulse,firstBurn,highestPelvis,maxStationary:quiet/50,frames,plans,changes,peak,ball,touch,wall:(performance.now()-start)/1000,...f.stats});worker.terminate();}
+      if(f.done){clearTimeout(timeout);ok({boardIdle:boardIdle/50,longestBoard:longestBoard/50,boardCrowded:boardCrowded/50,activity,events,closeSpells,approach,intentTicks,observedJets,jetBursts,longestPulse,firstBurn,highestPelvis,maxStationary:quiet/50,frames,plans,changes,peak,ball,touch,wall:(performance.now()-start)/1000,...f.stats});worker.terminate();}
     };
     worker.postMessage({type:'boot',data:{...data,mobile}},Object.values(data));
   });
@@ -94,8 +98,8 @@ try{
    const {player:i,after:[vx,vy],before:[ux,uy],xy:[x,y]}=c,sign=1-2*i;
    if(sign*vx<1.25||(vx-ux)*sign<.5)continue;
    if(efforts.at(-1)?.player===i&&c.t-efforts.at(-1).t<.35)continue;
-   efforts.push(c);const end=y+(5*sign-x)*vy/vx;
-   if(Math.abs(end)<=1.35&&sign*x<5)onFrame.push(c);
+   efforts.push(c);const end=y+(7.5*sign-x)*vy/vx;
+   if(Math.abs(end)<=1.35&&sign*x<7.5)onFrame.push(c);
  }
  result.forwardContacts=efforts.map(c=>[c.t,c.player]);
  result.goalDirected=onFrame.map(c=>[c.t,c.player]);

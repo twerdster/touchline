@@ -38,7 +38,7 @@ test('five consecutive ticks after the hold period switch roles and replace the 
   const d=a.step();
   assert.equal(a.brain.attacker,1);
   assert.notEqual(a.brain.plan,old);assert.equal(a.brain.plan.defender,0);
-  assert.equal(a.brain.plan.t,.52);assert.equal(d[1].aim[0],-5);
+  assert.equal(a.brain.plan.t,.52);assert.equal(d[1].aim[0],-7.5);
   a.q[0]=.03;a.q[36]=4.3;
   for(let j=0;j<25;j++)a.step();
   assert.equal(a.brain.attacker,1);
@@ -66,7 +66,7 @@ test('a clear chance sends the runner through the ball in either direction',()=>
     a.q[72]=sign*3;a.q[73]=0;a.q[74]=.11;
     const decision=a.step()[i];
     assert.equal(decision.intent,'shoot');
-    assert.equal(decision.aim[0],sign*5);
+    assert.equal(decision.aim[0],sign*7.5);
     assert(Math.abs(decision.aim[1])<=1.08);
     assert(decision.vel[0]*sign>1.2);
     assert.deepEqual(decision.aim,a.brain.shotTarget);
@@ -83,7 +83,7 @@ test('a clear chance sends the runner through the ball in either direction',()=>
 test('a defender covers one post and both teams read the free side',()=>{
   for(const sign of [1,-1]){
     const i=sign===1?0:1;
-    const open=shootingLane(i,[sign*3,0],[sign*2.5,0],[sign*4.2,sign*.18],[0,0],1);
+    const open=shootingLane(i,[sign*5.5,0],[sign*5,0],[sign*6.7,sign*.18],[0,0],1);
     assert(open.clearance>.39);
     assert(open.y*sign<0);
     const behind=shootingLane(i,[sign*3,0],[sign*2.5,0],[sign*1.2,0],[0,0],1);
@@ -119,4 +119,44 @@ test('an upright taker keeps the corner approach through a timer change and yiel
   a.step();assert.equal(a.brain.taker,0);
   a.brain.step(a.q,a.v,a.h,false,false,[{stage:'down'},null]);
   assert.equal(a.brain.taker,1);
+});
+
+test('both teams can dig the ball out from either rail and corners',()=>{
+  for(const i of [0,1])for(const [x,y] of [[2.5,4.9],[7.26,-2.5],[7.25,4.9]]){
+    const {q,v,brain,step}=state(1-i),sign=1-2*i;
+    q.set([sign*x,sign*y,.11],72);
+    q.set([sign*(x-.55),sign*(y-.14)],36*i);
+    q.set([sign*(x-1.05),sign*(y-.91)],36*(1-i));
+    const before=[...q,...v];
+    const d=step();
+    assert.equal(d[i].wall,'escape');
+    assert.equal(d[1-i].wall,'screen');
+    assert.equal(brain.attacker,i);
+    assert.equal(brain.shotTarget,null);
+    if(Math.abs(x)>7)assert(d[i].aim[0]*sign<x);
+    if(y>4.7)assert(d[i].aim[1]*sign<y);
+    assert.deepEqual([...q,...v],before);
+  }
+});
+test('the taker keeps a run-up, retries from another angle, and yields on a fall',()=>{
+  const {q,v,h,brain,step}=state();
+  q.set([0,4.9,.11],72);
+  q.set([-.64,4.69]);q.set([1,4.65],36);
+  const first=step()[0];
+  q.set([.25,4.7],36);
+  for(let k=0;k<80;k++)step();
+  assert.equal(step()[0].wall,'approach');
+  for(let k=0;k<24;k++)step();
+  assert(first.aim[0]*step()[0].aim[0]<0);
+  assert.equal(brain.step(q,v,h,false,false,[true,false])[1].wall,'escape');
+  q.set([0,0,.11],72);
+  assert(brain.step(q,v,h,false,true).every(d=>!d.wall));
+  assert.equal(brain.wall,null);
+});
+test('incoming shots, airborne balls and quick rebounds keep their normal routes',()=>{
+  for(const [x,y,z,vx,vy] of [[7.39,.8,.11,.3,0],[1,5.0,.38,0,0],[1,5.0,.11,0,-.7],[1,5.1,.11,2.5,0]]){
+    const {q,v,step}=state();
+    q.set([x,y,z],72);v.set([vx,vy],70);
+    assert(step().every(d=>!d.wall));
+  }
 });

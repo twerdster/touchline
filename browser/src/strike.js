@@ -49,7 +49,7 @@ function score(trial, q0, ax, ay, closestSquared, power, shooting, i) {
   let bonus=0;
   const sign=1-2*i;
   if(shooting&&sign*vx>.35){
-    const t=(sign*5-pos[72])/vx;
+    const t=(sign*7.5-pos[72])/vx;
     if(t>=0&&t<3&&abs(pos[73]+t*vy)<1.24)bonus=.62+.13*min(4,sign*vx);
   }
   return bonus+vx*ax + vy*ay - 0.87*abs(ax*vy-ay*vx)
@@ -129,7 +129,7 @@ export class Strikes {
       if (now < this.swings[i].hit + 0.155) return;
       this.swings[i] = null;
     }
-    if (now + 1e-8 < this.recheck[i]) return;
+    if ((steering.wall&&steering.wall!=='escape')||now + 1e-8 < this.recheck[i]) return;
     const shooting=steering.intent==='shoot';
     this.recheck[i] = now+(shooting?.04:.06);
     const q0 = gait.player.q0;
@@ -175,7 +175,7 @@ export class Strikes {
         }
       }
     }
-    if (gap>(shooting?.28:.238)) return;
+    if (gap>((shooting||steering.wall) ? .28 : .238)) return;
 
     // The closed-loop forecast is the zero-power rollout. Its recorded
     // nominal motor targets are shared by the other six candidate motions.

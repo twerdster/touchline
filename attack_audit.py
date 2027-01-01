@@ -29,7 +29,7 @@ def lanes(ball, pos, opponent, sign):
     ahead = np.linalg.norm(to_ball, axis=1)
     result = np.zeros(len(ball), dtype=bool)
     for y in (-0.95, 0, 0.95):
-        axis = [5 * sign, y] - ball
+        axis = [7.5 * sign, y] - ball
         d2 = np.sum(axis * axis, axis=1)
         t = np.clip(np.sum(axis * defender, axis=1) / np.maximum(1e-8, d2), 0, 1)
         clearance = np.linalg.norm(defender - t[:, None] * axis, axis=1)
@@ -46,7 +46,7 @@ def audit(qpos, qvel, dt, log):
     now = np.arange(len(q)) * dt
     ball, velocity = q[:, 72:74], v[:, 70:72]
     speed = np.linalg.norm(velocity, axis=1)
-    live = (abs(ball[:, 0]) < 5) & (abs(ball[:, 1]) < 3.4) & (q[:, 74] <= 0.20)
+    live = (abs(ball[:, 0]) < 7.5) & (abs(ball[:, 1]) < 5.1) & (q[:, 74] <= 0.20)
     up = np.stack([q[:, 2] > 0.61, q[:, 38] > 0.61])
     kickoffs = [event["t"] for event in log.get("kickoffs", [])]
     barriers = list(kickoffs)
@@ -97,7 +97,7 @@ def audit(qpos, qvel, dt, log):
             if sign * vx <= 0 or norm < 1.2:
                 continue
             gain = norm - (velocity[k] @ [vx, vy]) / norm
-            if gain >= 0.4 and abs(y + (5 * sign - x) * vy / vx) <= 1.35:
+            if gain >= 0.4 and abs(y + (7.5 * sign - x) * vy / vx) <= 1.35:
                 directed[i].append(t)
                 break
     planned = [[], []]
@@ -117,7 +117,7 @@ def audit(qpos, qvel, dt, log):
         close |= near
         # Restrict to the attacking half, at least 5 cm from the end line.
         open_lane = near & (speed <= 1.3) & (sign * ball[:, 0] >= 0)
-        open_lane &= (sign * ball[:, 0] < 4.95) & lanes(ball, pos, opp, sign)
+        open_lane &= (sign * ball[:, 0] < 7.45) & lanes(ball, pos, opp, sign)
         for lo, hi in spans(open_lane):
             if (hi - lo) * dt < 0.30:
                 continue

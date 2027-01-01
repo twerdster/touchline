@@ -16,6 +16,8 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
+from pitch import GOAL_X, WALL_X, WALL_Y, NET_DEPTH, POST_Y, BAR_Z
+
 _ASSETS = Path(__file__).resolve().parent / "assets" / "g1"
 _CFG = json.loads((_ASSETS / "policy.json").read_text())
 _DEFAULT = np.asarray(_CFG["default_joint_pos"])
@@ -144,23 +146,28 @@ def _pitch(world):
         rgba=(0.08, 0.33, 0.19, 1),
     )
     for s in (-1, 1):
-        _geom(world, f"side_{s}", "box", pos=(0, s * 3.69, 0.24), size=(5.32, 0.03, 0.24))
+        _geom(world, f"side_{s}", "box", pos=(0, s * (WALL_Y + 0.03), 0.24), size=(WALL_X + 0.06, 0.03, 0.24))
         for t in (-1, 1):
             _geom(
                 world,
                 f"end_{s}_{t}",
                 "box",
-                pos=(s * 5.29, t * 2.595, 0.24),
-                size=(0.03, 1.095, 0.24),
+                pos=(s * (WALL_X + 0.03), t * (WALL_Y + 0.03 + POST_Y) / 2, 0.24),
+                size=(0.03, (WALL_Y + 0.03 - POST_Y) / 2, 0.24),
             )
             _geom(
                 world,
                 f"post_{s}_{t}",
                 "capsule",
                 size=0.04,
-                fromto=(s * 5, t * 1.5, 0, s * 5, t * 1.5, 1.85),
+                fromto=(s * GOAL_X, t * POST_Y, 0, s * GOAL_X, t * POST_Y, BAR_Z),
             )
-        _geom(world, f"bar_{s}", "capsule", size=0.04, fromto=(s * 5, -1.5, 1.85, s * 5, 1.5, 1.85))
+        _geom(world, f"bar_{s}", "capsule", size=0.04, fromto=(s * GOAL_X, -POST_Y, BAR_Z, s * GOAL_X, POST_Y, BAR_Z))
+        # Damped, compliant backstop shared by the match and every copied
+        # forecast. Its front face is the net plane. A deep collision volume
+        # lets a fast shot stretch the pocket without tunnelling through it.
+        half = NET_DEPTH / 2
+        mid = s * (GOAL_X + half)
         net = dict(
             priority=4,
             solref=(0.034, 1.3),
@@ -173,15 +180,18 @@ def _pitch(world):
                 world,
                 f"net_side_{s}_{t}",
                 "box",
-                pos=(s * 5.425, t * 1.5, 0.925),
-                size=(0.425, 0.015, 0.925),
+                pos=(mid, t * (POST_Y + 0.075), BAR_Z / 2),
+                size=(half, 0.075, BAR_Z / 2),
                 **net,
             )
         _geom(
-            world, f"net_back_{s}", "box", pos=(s * 5.85, 0, 0.925), size=(0.015, 1.5, 0.925), **net
+            world, f"net_back_{s}", "box",
+            pos=(s * (GOAL_X + NET_DEPTH + 0.85), 0, BAR_Z / 2),
+            size=(0.85, POST_Y, BAR_Z / 2),
+            **{**net, "solref": (0.055, 1.23), "solimp": (0.52, 0.97, 0.27)},
         )
         _geom(
-            world, f"net_top_{s}", "box", pos=(s * 5.425, 0, 1.85), size=(0.425, 1.5, 0.015), **net
+            world, f"net_top_{s}", "box", pos=(mid, 0, BAR_Z + 0.075), size=(half, POST_Y, 0.075), **net
         )
 
 

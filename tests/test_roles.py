@@ -47,6 +47,31 @@ class TwoWayMatch(unittest.TestCase):
         brain.recovery[0] = {"stage": "down"}
         self.assertEqual(brain.tactics(*args)[2], "make room")
 
+    def test_board_clearance_is_a_plan_not_a_physics_edit(self):
+        for i in (0, 1):
+            brain = self.ready(attacker=1 - i)
+            sign = 1 - 2 * i
+            d = brain.d
+            d.qpos[-7:-4] = [7.25 * sign, 4.9 * sign, 0.11]
+            d.qpos[36 * i : 36 * i + 2] = [6.70 * sign, 4.68 * sign]
+            offset = 36 * (1 - i)
+            d.qpos[offset : offset + 2] = [6.28 * sign, 3.98 * sign]
+            mj.mj_forward(brain.m, d)
+            before = np.r_[d.qpos, d.qvel, d.time, d.ctrl]
+            brain.nframe = 30
+            brain.prepare()
+            self.assertEqual(brain.attacker, i)
+            self.assertEqual(brain.intent[i], "wall escape")
+            self.assertEqual(brain.intent[1 - i], "wall screen")
+            self.assertTrue(np.all(sign * brain.aim[i] < sign * d.qpos[-7:-5]))
+            np.testing.assert_array_equal(before, np.r_[d.qpos, d.qvel, d.time, d.ctrl])
+            brain.recovery[i] = {"stage": "down"}
+            brain.assign()
+            self.assertEqual(brain.wall["owner"], 1 - i)
+            d.qpos[-7:-5] = [7.45 * sign, 0.56]
+            brain.assign()
+            self.assertIsNone(brain.wall)
+
     def test_rotated_live_plans(self):
         """A rotated play must yield the same race, goal target and defense."""
         records = []
@@ -66,7 +91,7 @@ class TwoWayMatch(unittest.TestCase):
             self.assertEqual(plan["defender"], 1 - i)
             self.assertEqual(brain.roles[i], "Attack")
             self.assertEqual(brain.roles[1 - i], "Defend")
-            self.assertEqual(brain.aim[i, 0], sign * 5)
+            self.assertEqual(brain.aim[i, 0], sign * 7.5)
             np.testing.assert_allclose(
                 brain.desired[1 - i], plan["targets"][plan["index"]], atol=5.1e-5
             )

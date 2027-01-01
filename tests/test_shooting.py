@@ -28,9 +28,9 @@ class ShootingTest(unittest.TestCase):
             for side in (-1, 1):
                 y, _, clearance, alignment = shooting_lane(
                     i,
-                    np.array([3.0, 0.0]) * sign,
-                    np.array([2.54, 0]) * sign,
-                    np.array([4.3, 0.18 * side]) * sign,
+                    np.array([5.5, 0.0]) * sign,
+                    np.array([5.04, 0]) * sign,
+                    np.array([6.8, 0.18 * side]) * sign,
                     np.zeros(2),
                     1,
                 )
@@ -47,7 +47,7 @@ class ShootingTest(unittest.TestCase):
             brain.prepare()
             np.testing.assert_array_equal(before, np.r_[d.time, d.qpos, d.qvel, d.ctrl])
             self.assertEqual(brain.intent[i], "shoot")
-            self.assertEqual(brain.aim[i, 0], 5 * (1 - 2 * i))
+            self.assertEqual(brain.aim[i, 0], 7.5 * (1 - 2 * i))
             self.assertGreater((brain.desired[i, 0] - d.qpos[-7]) * (1 - 2 * i), 0.09)
             self.assertGreater(brain.last[i, 0] * (1 - 2 * i), 1)
             self.assertGreater(brain.finish_to[i], brain.nframe)

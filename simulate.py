@@ -147,16 +147,16 @@ def play(
             # Test front-to-back passage through the opening, then require
             # the whole sphere to cross instead of scoring on centre contact.
             after = d.qpos[-7:-4]
-            if abs(after[0]) < 5.0:
+            if abs(after[0]) < 7.5:
                 crossing = None
-            elif abs(before[0]) < 5.0:
+            elif abs(before[0]) < 7.5:
                 direction = 1 if after[0] > 0 else -1
                 line = before + (after - before) * (
-                    (direction * 5.0 - before[0]) / (after[0] - before[0])
+                    (direction * 7.5 - before[0]) / (after[0] - before[0])
                 )
                 if abs(line[1]) <= 1.35 and 0.0 < line[2] <= 1.70:
                     crossing = direction
-            if not goals and crossing and crossing * after[0] >= 5.11:
+            if not goals and crossing and crossing * after[0] >= 7.61:
                 if match:
                     brain.scored = True
                     brain.goal_side = crossing
@@ -185,7 +185,7 @@ def play(
                 continue
             elif np.min(d.qpos[[2, 38]]) < 0.41:
                 reason = "fall"
-            elif abs(d.qpos[-7]) >= 5.11 or abs(d.qpos[-6]) >= 3.51:
+            elif abs(d.qpos[-7]) >= 7.61 or abs(d.qpos[-6]) >= 5.21:
                 reason = "escape"
             elif d.time + 1e-8 >= 5.0 and d.time - last_motion + 1e-8 >= 4.0:
                 reason = "stalled"

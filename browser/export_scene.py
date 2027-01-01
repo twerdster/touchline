@@ -13,7 +13,7 @@ from engine import create, scene_xml  # noqa: E402
 from ball_paths import ball_xml  # noqa: E402
 from full_match import kickoff  # noqa: E402
 from export_glb import File, robot, football  # noqa: E402
-from pitch import _Ground  # noqa: E402
+from pitch import _Ground, WALL_X, WALL_Y  # noqa: E402
 
 
 class WebFile(File):
@@ -84,7 +84,7 @@ class WebGround(_Ground):
 def ground():
     park = WebGround()
     park.boards()
-    park.goals()
+    park.goals(rigid_nets=False)
     park.landscape()
     park.planting()
     park.lawn()
@@ -121,7 +121,7 @@ def export(out):
         # The camera-side cutaway avoids obscuring the ball across the near line.
         if k in ("wood", "trim"):
             tris = arr.reshape(-1, 3, 10)
-            mask = (tris[:, :, 1] < -3.64).all(axis=1) & (np.abs(tris[:, :, 0]) < 5.34).all(axis=1)
+            mask = (tris[:, :, 1] < -WALL_Y + 0.02).all(axis=1) & (np.abs(tris[:, :, 0]) < WALL_X + 0.08).all(axis=1)
             tris[mask, :, 2] *= 0.08
         f.node(k, park, mesh=f.mesh(k, arr))
     f.scenery = False

@@ -25,15 +25,15 @@ float noise(vec2 p){
 float paint(vec2 p){
     p=abs(p);
     float c=length(p);
-    float pen=length(p-vec2(3.99,0));
+    float pen=length(p-vec2(6.49,0));
     float line=min(min(abs(c-1.04),p.x),abs(c-.064)+.008);
-    line=min(line,abs(max(p.x-5.,p.y-3.4)));
-    line=min(line,min(max(abs(p.x-3.64),p.y-2.21),max(abs(p.y-2.21),3.64-p.x)));
-    if(p.x<3.64)line=min(line,abs(pen-.68));
+    line=min(line,abs(max(p.x-7.5,p.y-5.1)));
+    line=min(line,min(max(abs(p.x-6.14),p.y-2.21),max(abs(p.y-2.21),6.14-p.x)));
+    if(p.x<6.14)line=min(line,abs(pen-.68));
     line=min(line,pen-.045);
-    line=min(line,abs(length(p-vec2(5.,3.4))-.265));
+    line=min(line,abs(length(p-vec2(7.5,5.1))-.265));
     float w=clamp(fwidth(line)*.62,.0008,.09);
-    return (1.-smoothstep(.021-w,.021+w,line))*(1.-smoothstep(.019,.023+w,max(p.x-5.,p.y-3.4)));
+    return (1.-smoothstep(.021-w,.021+w,line))*(1.-smoothstep(.019,.023+w,max(p.x-7.5,p.y-5.1)));
 }
 float sunlight(vec3 n) {
     vec3 p=(light*vec4(wp+n*.0022,1.)).xyz*.5+.5;
@@ -53,6 +53,9 @@ vec3 environment(vec3 r){
     return c;
 }
 void main(){
+    // Keep the southern camera lane clear on wide shots. The trees still
+    // cast their normal shadows and remain visible from the reverse angle.
+    if((kind==5||kind==7) && eye.y < -6. && wp.y < -5.9)discard;
     vec3 n=normalize(wn), v=normalize(eye-wp);
     if(dot(v,n)<0.)n=-n;
     vec3 base=surf.rgb;
@@ -76,7 +79,7 @@ void main(){
             float size=i==4?.125:.184;
             ao*=1.-.655*exp(-dot(rel.xy,rel.xy)/(size*size)-max(0.,-rel.z-.058)*6.);
         }
-        ao*=.76+.24*smoothstep(.0,.23,min(abs(abs(p.y)-3.69),max(1.5-abs(p.y),abs(abs(p.x)-5.29))));
+        ao*=.76+.24*smoothstep(.0,.23,min(abs(abs(p.y)-5.39),max(1.5-abs(p.y),abs(abs(p.x)-7.79))));
         rough=.93;
     }else if(kind==2){
         float u=abs(n.y)>.45?wp.x:wp.y;

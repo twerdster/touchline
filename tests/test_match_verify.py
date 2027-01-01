@@ -147,12 +147,13 @@ class MatchReplay(unittest.TestCase):
         def point(x, y=0, z=0.11):
             return np.array([x, y, z])
 
-        pending, goal = _crossing(point(4.99), point(5.10), 0)
+        self.assertEqual(_crossing(point(4.99), point(5.12), 0), (0, 0))
+        pending, goal = _crossing(point(7.49), point(7.60), 0)
         self.assertEqual((pending, goal), (1, 0))
-        self.assertEqual(_crossing(point(5.10), point(5.12), pending), (0, 1))
-        self.assertEqual(_crossing(point(-4.9), point(-5.2), 0), (0, -1))
-        self.assertEqual(_crossing(point(4.9, 1.4), point(5.2, 1.4), 0), (0, 0))
-        self.assertEqual(_crossing(point(4.9, z=2.0), point(5.2, z=2.0), 0), (0, 0))
+        self.assertEqual(_crossing(point(7.60), point(7.62), pending), (0, 1))
+        self.assertEqual(_crossing(point(-7.4), point(-7.7), 0), (0, -1))
+        self.assertEqual(_crossing(point(7.4, 1.4), point(7.7, 1.4), 0), (0, 0))
+        self.assertEqual(_crossing(point(7.4, z=2.0), point(7.7, z=2.0), 0), (0, 0))
 
 
 if __name__ == "__main__":

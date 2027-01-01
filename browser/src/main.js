@@ -38,6 +38,18 @@ let cage=null,inCage=false,resumeAfterCage=false,cageTime=0;
 const embedded=!!$('file-arena');
 const canHost=!embedded && /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname)&&params.has('mode');
 let mode=canHost&&params.get('mode')==='host'?'host':'local';
+const styles=['auto','possession','first'];
+let style=params.get('style');
+if(!styles.includes(style))style='auto';
+function describeStyle(){
+ const choice=$('style').value;
+ $('styleNote').textContent=choice==='auto'?'Possession on Earth, First Touch in Moon gravity.':
+   choice==='possession'?'Follow each touch and look for space to carry the ball.':'Step in sooner and shoot when a lane opens.';
+}
+$('style').value=style;
+$('style').onchange=describeStyle;
+$('policyMenu').hidden=mode==='host';
+describeStyle();
 let seed=Number(params.get('seed'))||43;
 if(![2027,318,43,22,2028,99].includes(seed))seed=43;
 let ground,engine,ready=false,playing=true,done=false,hasFrame=false,sound=false,ac,noticeTimer;
@@ -134,6 +146,12 @@ function paintGravity(){
  assist.hidden=!lunarGravity||btn.hidden;
  assist.disabled=assist.hidden||btn.disabled;
  assist.setAttribute('aria-checked',String(boosters));
+ const quick=$('quickBoost');
+ quick.hidden=assist.hidden;
+ quick.disabled=assist.disabled;
+ quick.setAttribute('aria-checked',String(boosters));
+ quick.setAttribute('aria-busy',String(pendingGravity!==null));
+ quick.title='Descent boosters '+(boosters?'on':'off')+' (B)';
  document.body.dataset.boosters=lunarGravity&&boosters?'on':'off';
  $('cage').disabled=!ready||pendingGravity!==null;
 }
@@ -157,6 +175,7 @@ $('boosters').onclick=()=>{
  if(!lunarGravity||$('boosters').disabled||ground.ballControl.active||pendingPlacement!==null)return;
  changeGravity(lunarGravity,scenery,!boosters);
 };
+$('quickBoost').onclick=()=>{settings(false);$('boosters').click()};
 function bindBall(){
  const control=ground.ballControl;
  control.begin=()=>{
@@ -204,7 +223,7 @@ function kickoff(first=false){
  $('orange').textContent=$('blue').textContent='0';showRoles(null);
  ground.plan(null);ground.cut=true;
  pendingScene=pendingGravity=null;paintGravity();
- send({type:first?'start':'reset',seed,generation:gen,lunar:lunarGravity,boosters});playState();
+ send({type:first?'start':'reset',seed,generation:gen,lunar:lunarGravity,boosters,style});playState();
 }
 function pause(toggle){
  if(!ready||ground.ballControl.active)return;
@@ -236,6 +255,7 @@ function handle(f){
    pendingScene=pendingGravity=null;paintGravity();status('Gravity change unavailable');return;
  }
  if(f.type!=='frame')return;
+ if(f.style&&document.body.dataset.style!==f.style)document.body.dataset.style=f.style;
  if(f.gravityChange!==undefined&&f.gravityChange===pendingGravity){
    // Flush buffered old-gravity frames, including any unshown scoring events.
    // Replacing the latest frame also makes the new state visible while paused.
@@ -368,7 +388,7 @@ $('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():doc
 document.addEventListener('fullscreenchange',()=>{$('expand').innerHTML=icon(document.fullscreenElement?'restore':'maximize');$('expand').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen')});
 function settings(open){
  $('settings').hidden=!open;$('engine').setAttribute('aria-expanded',String(open));
- if(open){$('seed').value=String(seed);$('mode').value=mode;explain()}
+ if(open){$('style').value=style;describeStyle();$('seed').value=String(seed);$('mode').value=mode;explain()}
 }
 $('engine').onclick=()=>settings($('settings').hidden);
 function prepareCage(){
@@ -401,6 +421,11 @@ $('about').onclick=()=>{settings(false);$('info').showModal()};
 $('dismiss').onclick=()=>$('info').close();
 $('kickoff').onclick=()=>{
  const newMode=$('mode').value;seed=Number($('seed').value);
+ style=$('style').value;
+ const next=new URL(location.href);
+ next.searchParams.set('seed',seed);
+ if(style==='auto')next.searchParams.delete('style');else next.searchParams.set('style',style);
+ try{history.replaceState(history.state,'',next)}catch{}
  settings(false);
  if(newMode!==mode){
   const url=new URL(location.href);url.searchParams.set('mode',newMode);url.searchParams.set('seed',seed);location.href=url.href;

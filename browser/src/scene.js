@@ -2,6 +2,7 @@ import {RenderBudget} from './resolution.js';
 import {makeContacts,placeContacts,bakePark} from './lighting.js';
 import {finishMoon} from './moonFinish.js';
 import {finishPitch} from './pitchFinish.js';
+import {makeNet} from './net.js';
 import {BallControl,HeadCameras} from './cameras.js';
 import {finishRobots} from './finishes.js';
 import {buildSpectators} from './spectators.js';
@@ -55,7 +56,8 @@ export class Ground{
     const sun=new T.DirectionalLight(0xffebcf,2.69);
     sun.position.set(-4.5,9,5.8);sun.castShadow=true;
     sun.shadow.mapSize.setScalar(this.mobile?1024:2048);
-    Object.assign(sun.shadow.camera,{left:-7.7,right:7.7,top:7.1,bottom:-7.1,near:.1,far:28});
+    Object.assign(sun.shadow.camera,{left:-10.5,right:10.5,top:9.4,bottom:-9.4,near:.1,far:28});
+    sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.normalBias=.005;sun.shadow.bias=-.00012;sun.shadow.radius=this.mobile?1.25:2.2;
     s.add(sun);
     const fill=new T.DirectionalLight(0xcadfff,.64);fill.position.set(3,2,-4);s.add(fill);
@@ -128,8 +130,10 @@ export class Ground{
     // Each GLB mesh contains both ends. Split their indices once so a near
     // net can be faded independently when the end-on camera looks through it.
     this.goals=[];
-    for(const id of ['goals','nets']){
-      const goal=this.root.getObjectByName(id);
+    this.nets=[makeNet(-1),makeNet(1)];
+    for(const net of this.nets){this.root.add(net.mesh);this.goals.push(net)}
+    {
+      const goal=this.root.getObjectByName('goals');
       for(const source of goal.isMesh?[goal]:[...goal.children]){
         const geo=source.geometry;
         const pos=geo.attributes.position,idx=geo.index;
@@ -144,7 +148,7 @@ export class Ground{
           half.setIndex(indices);
           const mesh=new T.Mesh(half,source.material.clone());
           mesh.castShadow=source.castShadow;mesh.receiveShadow=source.receiveShadow;
-          this.goals.push({mesh,side:i*2-1,net:id==='nets'});
+          this.goals.push({mesh,side:i*2-1,net:false});
           source.parent.add(mesh);
         }
         source.visible=false;
@@ -284,6 +288,7 @@ export class Ground{
     if(this.ballControl.preview)this.bodies[61].position.copy(this.ballControl.preview);
     placeContacts(this.contacts,this.bodies);
     const pts=[1,31,61].map(i=>this.bodies[i].position),ball=pts[2];
+    for(const net of this.nets)net.frame(packet?.t,play,ball,this.previewing);
     const targetShot=packet?.shotTarget;
     this.shotArrow.visible=!!(this.guides.visible&&targetShot);
     if(this.shotArrow.visible){
@@ -314,7 +319,7 @@ export class Ground{
       const back=v(cp*sy,sp,cp*ca),right=v(ca,0,-sy),up=v(-sp*sy,cp,-sp*ca);
       const fov=horizon?(portrait?68:wide?56:51):portrait?56:innerHeight<500?52:43;
       const tan=Math.tan(fov*PI/360);
-      const full=wide?[-6,6].flatMap(x=>[-3.85,3.85].map(y=>v(x,y,0))):pts;
+      const full=wide?[-8.55,8.55].flatMap(x=>[-5.55,5.55].map(y=>v(x,y,0))):pts;
       let fit=top?7.4:portrait?4.1:3.75;
       for(const [i,p] of full.entries()) for(const h of [0,wide?1.65:i===2?p.z+.19:1.72]){
         const delta=v(p.x,h,-p.y).sub(this.target),z=delta.dot(back);
@@ -325,7 +330,7 @@ export class Ground{
       this.distance=mix(this.distance,fit,cut?1:1-Math.exp(-dt*(fit>this.distance?13:3.4)));
       const distance=this.distance*this.zoom;
       // Keep the eye in front of perimeter trees, widening the lens when following the far rail.
-      const limit=!this.lunar&&back.z>.5?(10.6-this.target.z)/back.z:Infinity;
+      const limit=!this.lunar&&back.z>.5?(13.6-this.target.z)/back.z:Infinity;
       const actual=Math.max(2.4,Math.min(distance,limit));
       this.camera.fov=Math.atan(tan*distance/actual)*360/PI;
       this.camera.updateProjectionMatrix();
@@ -336,10 +341,11 @@ export class Ground{
       this.camera.lookAt(this.target);
     }
     for(const {mesh,side,net} of this.goals){
-      const fade=this.lunar&&this.camera.position.x*side>4.94&&this.pitch<.5;
+      const fade=this.lunar&&this.camera.position.x*side>7.44&&this.pitch<.5;
       const mat=mesh.material;
+      if(net){mat.opacity=fade?.12:1;continue}
       if(mat.transparent!==fade){
-        mat.transparent=fade;mat.depthWrite=!fade;mat.opacity=fade?(net?.09:.21):1;mat.needsUpdate=true;
+        mat.transparent=fade;mat.depthWrite=!fade;mat.opacity=fade?.21:1;mat.needsUpdate=true;
       }
     }
     if(this.lunar)this.moon.frame(this.camera,portrait,angle,packet?.t??0);

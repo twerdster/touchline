@@ -35,7 +35,7 @@ function panelCoating(){
 // albedo. The open mouths of the two goals stay unobstructed.
 function boardShade(canvas){
   const c=canvas.getContext('2d');
-  c.save();c.setTransform(canvas.width/11.92,0,0,canvas.height/7.56,canvas.width/2,canvas.height/2);
+  c.save();c.setTransform(canvas.width/16.92,0,0,canvas.height/10.96,canvas.width/2,canvas.height/2);
   function shade(z,a,b){
     const g=c.createLinearGradient(0,z-.17,0,z);
     g.addColorStop(0,'rgba(2,10,18,0)');
@@ -44,9 +44,9 @@ function boardShade(canvas){
     c.fillStyle=g;c.fillRect(a,z-.17,b-a,.18);
   }
   for(let side=0;side<2;side++){
-    shade(3.66,-5.32,5.32);
+    shade(5.36,-7.82,7.82);
     c.rotate(Math.PI/2);
-    shade(5.26,-3.65,-1.5);shade(5.26,1.5,3.65);
+    shade(7.76,-5.35,-1.5);shade(7.76,1.5,5.35);
     c.rotate(Math.PI/2);
   }
   c.restore();
@@ -64,7 +64,7 @@ function coatCourt(m,maxAnisotropy){
     shader.uniforms.panelDetail={value:detail};
     shader.fragmentShader='uniform sampler2D panelDetail;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`#include <map_fragment>
-        vec4 coat=texture2D(panelDetail,(vMapUv-.5)*vec2(11.92,7.56));
+        vec4 coat=texture2D(panelDetail,(vMapUv-.5)*vec2(16.92,10.96));
         diffuseColor.rgb*=.68+.64*coat.b;`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=.40+.49*coat.a;')
       // The fixed deck's U and V axes point along +X and -Z. Avoid constructing

@@ -42,7 +42,7 @@ function meadow(mesh,detail,renderer,mobile){
     shader.fragmentShader='uniform sampler2D pileMap;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`
         #include <map_fragment>
-        vec2 field=(vMapUv-0.5)*vec2(11.92,7.56);
+        vec2 field=(vMapUv-0.5)*vec2(16.92,10.96);
         vec4 tuft=texture2D(pileMap,field*.96)-0.5;
         float pigment=${mobile?'tuft.b':'texture2D(pileMap,field*.132).b-0.5'};
         float paint=smoothstep(.13,.68,diffuseColor.r);
@@ -50,7 +50,7 @@ function meadow(mesh,detail,renderer,mobile){
         vec3 green=vec3(.95,.97,.91)+vec3(.48,.26,-.035)*pigment+.52*tuft.a;
         diffuseColor.rgb*=mix(green,vec3(.97+.19*tuft.a),paint);
         // Baked board contact falloff in field coordinates, open across each goal.
-        vec2 edge=vec2(5.26,3.66)-abs(field);
+        vec2 edge=vec2(7.76,5.36)-abs(field);
         float shade=smoothstep(0.,.21,abs(edge.y))*
           mix(1.,smoothstep(0.,.21,abs(edge.x)),smoothstep(1.42,1.55,abs(field.y)));
         diffuseColor.rgb*=.68+.32*shade;

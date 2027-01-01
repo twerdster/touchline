@@ -9,7 +9,7 @@ __pycache__/
 .env.*
 runs/
 checks/
-node_modules/
+node_modules
 browser/Touchline.html
 browser/public/*.xml
 browser/public/*.json

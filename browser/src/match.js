@@ -173,12 +173,12 @@ export class Match {
       mj.mj_step(m,d);
       if(!this.direction&&Math.hypot(v[70]-vx,v[71]-vy)>.24)this.logImpact(sub,vx,vy);
       if(!this.direction){
-        if(Math.abs(q[72])<5) this.pending=0;
-        else if(Math.abs(x)<5){
-          const sign=Math.sign(q[72]), f=(5*sign-x)/(q[72]-x), height=z+f*(q[74]-z);
+        if(Math.abs(q[72])<7.5) this.pending=0;
+        else if(Math.abs(x)<7.5){
+          const sign=Math.sign(q[72]), f=(7.5*sign-x)/(q[72]-x), height=z+f*(q[74]-z);
           if(Math.abs(y+f*(q[73]-y))<=1.35 && height>0 && height<=1.7) this.pending=sign;
         }
-        if(this.pending*q[72]>=5.11){
+        if(this.pending*q[72]>=7.61){
           this.direction=this.pending;
           this.score[this.pending>0?0:1]++;
           this.scored=4*this.tick+sub;
@@ -193,13 +193,13 @@ export class Match {
     const x=q[72],y=q[73];
     if(!this.direction&&lost(x,y,q[74])){
       if(place(this,x,y)){this.returns++;this.event='return'}
-    }else if(this.direction||(Math.abs(x)<=5&&Math.abs(y)<=3.4)||Math.hypot(v[70],v[71])>.37){
+    }else if(this.direction||(Math.abs(x)<=7.5&&Math.abs(y)<=5.1)||Math.hypot(v[70],v[71])>.37){
       this.out=null;
     }else if(!this.out||Math.hypot(x-this.out.x,y-this.out.y)>.18){
       this.out={x,y,t:this.tick};
     }else if(this.tick-this.out.t>=100){
       const bound=(v,b)=>Math.max(-b,Math.min(b,v));
-      if(place(this,bound(x,4.45),bound(y,2.85))){this.returns++;this.event='return'}
+      if(place(this,bound(x,6.95),bound(y,4.55))){this.returns++;this.event='return'}
     }
     for(let i=0;i<2;i++)recover(this,i);
     if(this.tick<9000){

@@ -124,7 +124,7 @@ export class BallControl{
       const x=2*(e.clientX-a.dx)/innerWidth-1,y=1-2*(e.clientY-a.dy)/innerHeight;
       this.ray.setFromCamera({x,y},ground.camera);
       const point=this.ray.ray.intersectPlane(this.plane,new Vector3());
-      if(point)this.preview.set(Math.max(-4.78,Math.min(4.78,point.x)),Math.max(-3.2,Math.min(3.2,-point.z)),.11);
+      if(point)this.preview.set(Math.max(-7.28,Math.min(7.28,point.x)),Math.max(-4.90,Math.min(4.90,-point.z)),.11);
     });
     for(const event of ['pointerup','pointercancel','lostpointercapture']){
       canvas.addEventListener(event,e=>{

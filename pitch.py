@@ -10,6 +10,12 @@ from collections import defaultdict
 
 import numpy as np
 
+# Line extents, with the same 26 cm runoff and regulation small goals at each end.
+GOAL_X, TOUCH_Y = 7.5, 5.1
+WALL_X, WALL_Y = GOAL_X + 0.26, TOUCH_Y + 0.26
+NET_DEPTH, POST_Y, BAR_Z = 0.85, 1.50, 1.85
+TURF_X, TURF_Y = 2 * (GOAL_X + 0.96), 2 * (TOUCH_Y + 0.38)
+
 TAU = 2 * np.pi
 Z = np.array([0.0, 0.0, 1.0])
 
@@ -95,10 +101,14 @@ class _Ground:
 
     def boards(self):
         # Vertically backed cedar with a flush inside face and recessed stainless fixings.
-        self.box("grass", (0, 0, -0.035), (11.92, 7.56, 0.07), "579447", 0.97)
+        self.box("grass", (0, 0, -0.035), (TURF_X, TURF_Y, 0.07), "579447", 0.97)
         pins = []
         for s in (-1, 1):
-            runs = [(1, 3.69, -5.32, 5.32), (0, 5.29, -3.66, -1.50), (0, 5.29, 1.50, 3.66)]
+            runs = [
+                (1, WALL_Y + 0.03, -WALL_X - 0.06, WALL_X + 0.06),
+                (0, WALL_X + 0.03, -WALL_Y, -POST_Y),
+                (0, WALL_X + 0.03, POST_Y, WALL_Y),
+            ]
             for axis, plane, start, end in runs:
 
                 def point(t, depth, height):
@@ -133,10 +143,10 @@ class _Ground:
                 panel("wood", mid, 0.031, 0.471, width + 0.005, 0.078, 0.018, "d19259")
         self.tubes("trim", *np.transpose(pins, (1, 0, 2)), 0.0042, "695748", n=6, rough=0.47)
 
-    def goals(self):
+    def goals(self, *, rigid_nets=True):
         for s in (-1, 1):
-            front, rear = s * 5.0, s * 5.85
-            y, h = 1.50, 1.85
+            front, rear = s * GOAL_X, s * (GOAL_X + NET_DEPTH)
+            y, h = POST_Y, BAR_Z
             white, metal = "f4f5ef", "c1c9c9"
             self.tubes(
                 "goals",
@@ -191,6 +201,8 @@ class _Ground:
                 self.box("goals", [front + 0.04 * s, yy, 0.009], [0.21, 0.136, 0.018], metal, 0.5)
                 self.box("goals", [rear - 0.04 * s, yy, 0.007], [0.21, 0.1, 0.014], metal, 0.5)
 
+            if not rigid_nets:  # The web player builds a deformable mesh once at load.
+                continue
             # Continuous seams at the four edges. Gentle catenaries keep the mesh
             # taut at the posts but allow slack between rear and top supports.
             edges = []
@@ -233,7 +245,7 @@ class _Ground:
     @staticmethod
     def terrain_height(x, y):
         r = np.hypot(x, y)
-        blend = np.minimum(1.0, np.maximum(0.0, (r - 8.0) / 10.0))
+        blend = np.minimum(1.0, np.maximum(0.0, (r - 12.5) / 9.0))
         hill = (
             np.sin(x * 0.29 + y * 0.06) * 0.59
             + np.cos(y * 0.33) * 0.49
@@ -271,16 +283,16 @@ class _Ground:
             for i in range(-6, 6):
                 self.box(
                     "park",
-                    [(i + 0.5) * 1.56, side * 4.99, -0.016],
+                    [(i + 0.5) * 1.56, side * 6.69, -0.016],
                     [1.552, 1.36, 0.035],
                     _color("b5b3a4") * self.rng.uniform(0.96, 1.035),
                     0.98,
                 )
-            for off in (4.28, 5.7):
+            for off in (5.98, 7.4):
                 self.box("park", [0.0, side * off, -0.003], [18.72, 0.064, 0.04], "d3cfc0", 0.9)
         for x in (-4.3, 2.85):
-            self.bench(x, 6.17)
-        for x, y in [(-7.7, 5.84), (6.1, 5.87), (8.3, -4.1), (-9.7, -4.2)]:
+            self.bench(x, 7.87)
+        for x, y in [(-8.0, 7.58), (6.5, 7.6), (9.8, -5.8), (-9.7, -5.9)]:
             self.light(x, y)
 
     def bench(self, x, y):
@@ -438,8 +450,9 @@ class _Ground:
             (2.9, -12.85, 6.7, "517637"),
             (-3.45, -13.45, 8.1, "526e34"),
         ]
-        for args in near:
-            self.tree(*args)
+        for x, y, h, shade in near:
+            # Keep the two goal runoffs and the walking paths clear.
+            self.tree(x * 1.31, y * 1.29, h, shade)
         shades = ["506237", "476338", "4c613d", "3f5a3b", "636933", "77733b", "7e6232"]
         for i in range(59):
             theta = i * 2.4 + rng.uniform(-0.06, 0.06)
@@ -465,6 +478,7 @@ class _Ground:
             (8.3, -2.4),
             (6.4, -7.6),
         ]:
+            x, y = x * 1.31, y * 1.29
             self.beds.append((x, y))
             for i in range(10):
                 base = np.array([x + rng.normal(0, 0.68), y + rng.normal(0, 0.34), 0.0])
@@ -505,7 +519,7 @@ class _Ground:
             ambient = np.minimum(ambient, 1.0 - 0.44 * np.exp(-d2 / 0.89))
             mulch = np.maximum(mulch, np.exp(-d2 / 1.54))
         for bx in (-4.3, 2.85):
-            d2 = ((x - bx) * 0.41) ** 2 + (y - 6.17) ** 2
+            d2 = ((x - bx) * 0.41) ** 2 + (y - 7.87) ** 2
             ambient = np.minimum(ambient, 1.0 - 0.44 * np.exp(-d2 / 0.20))
         varying = 0.94 + 0.08 * np.sin(0.65 * x) * np.cos(0.5 * y) + rng.normal(0, 0.036, x.shape)
         mix = np.minimum(1.0, mulch[..., None] * 1.58)

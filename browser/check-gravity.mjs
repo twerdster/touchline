@@ -29,7 +29,7 @@ function observe(){
           log.edits.push({time:f.t,id:f.gravityChange,lunar:f.lunar,boosters:f.boosters,plan:!!f.plan});
         }
         f.jets?.forEach((x,i)=>{if(x>0&&!(last?.jets?.[i]>0))log.pulses[i]++});
-        Object.assign(log,{t:f.t,gravity:f.lunar,boosters:f.boosters,generation:f.generation});last=f;log.frames++;
+        Object.assign(log,{style:f.style,t:f.t,gravity:f.lunar,boosters:f.boosters,generation:f.generation});last=f;log.frames++;
       });
     }
   };
@@ -51,7 +51,7 @@ try{
       const confirm=async (lunar,count,boosters=true)=>{
         await page.waitForFunction(([wanted,n,enabled])=>gravityAudit.edits.length===n&&gravityAudit.gravity===wanted&&
           gravityAudit.boosters===enabled&&document.body.dataset.boosters===(wanted&&enabled?'on':'off')&&
-          document.querySelector('#boosters').hidden===!wanted&&document.querySelector('#boosters').disabled===!wanted&&
+          document.querySelector('#quickBoost').hidden===!wanted&&document.querySelector('#quickBoost').getAttribute('aria-checked')===String(enabled)&&document.querySelector('#boosters').hidden===!wanted&&document.querySelector('#boosters').disabled===!wanted&&
           document.querySelector('#boosters').getAttribute('aria-checked')===String(enabled)&&
           document.body.dataset.gravity===(wanted?'moon':'earth')&&document.querySelector('#gravity').ariaPressed===String(wanted)&&
           document.querySelector('#gravity').disabled===(document.body.dataset.scenery==='park')&&
@@ -83,15 +83,15 @@ try{
       await page.keyboard.press('b');await page.keyboard.press('g');await confirm(false,4,false);
       await snap('park');
       await click('scenery');await confirm(true,5,false);
-      await page.keyboard.press('b');await confirm(true,6);
+      await click('quickBoost');await confirm(true,6);
       assert.equal(await page.evaluate(()=>localStorage.getItem('touchline.boosters')),'on');
       assert.equal(await page.evaluate(()=>gravityAudit.t),at);
       await click('headcams');
-      for(const [width,height] of [[1280,720],[1170,795],[1024,768],[900,670],[844,390],[708,450],[667,375],[611,460],[568,320],[508,360],[507,830],[390,844],[320,620]]){
+      for(const [width,height] of [[1651,945],[1501,930],[1461,920],[1440,900],[1371,850],[1330,900],[1280,720],[1266,860],[1250,800],[1200,780],[1161,800],[1031,795],[966,720],[965,720],[880,720],[826,720],[780,700],[768,1024],[696,730],[800,390],[780,390],[1170,795],[1024,768],[900,670],[844,390],[708,450],[667,375],[611,460],[568,320],[508,360],[507,830],[390,844],[320,620]]){
         await page.setViewportSize({width,height});
         await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
         const collisions=await page.evaluate(()=>{
-          const selectors=['#gravity','#scenery','#engine','.score','.ribbon','.feed:not([hidden])'];
+          const selectors=['#quickBoost','#gravity','#scenery','#engine','.score','.ribbon','.feed:not([hidden])'];
           const box=selectors.flatMap(selector=>Array.from(document.querySelectorAll(selector)).map(e=>[selector,e.getBoundingClientRect()])).filter(([,r])=>r.width&&r.height);
           const problems=[];
           box.forEach(([key,a],i)=>{
@@ -109,7 +109,7 @@ try{
       await page.waitForFunction(t=>gravityAudit.t>t+2,at);await click('gravity');await confirm(false,7);
       await click('gravity');await confirm(true,8);
       await page.waitForFunction(()=>gravityAudit.t>4);
-      await click('engine');await click('boosters');await confirm(true,9,false);
+      await click('quickBoost');await confirm(true,9,false);
       const disabledAt=await page.evaluate(()=>gravityAudit.edits.at(-1).time);
       await page.waitForFunction(t=>gravityAudit.t>t+.5,disabledAt);
       assert.ok(await page.evaluate(()=>gravityAudit.unassistedFrames>=25));
@@ -131,6 +131,17 @@ try{
       await click('gravity');await confirm(false,3);
       await click('scenery');await confirm(false,3);await click('scenery');await confirm(false,3);
       assert.equal(await page.locator('#gravity').isVisible(),true);
+      if(mode!=='host'){
+        assert.equal(await page.evaluate(()=>gravityAudit.style),'possession');
+        for (const choice of ['first','possession','auto']){
+          const generation=await page.evaluate(()=>gravityAudit.generation);
+          await click('engine');
+          await page.selectOption('#style',choice);
+          await click('kickoff');
+          await page.waitForFunction(g=>gravityAudit.generation>g&&gravityAudit.t>.1,generation);
+          assert.equal(await page.evaluate(()=>gravityAudit.style),choice==='auto'?'possession':choice);
+        }
+      }
       const restored=await page.evaluate(()=>gravityAudit);
       errors.push(...restored.errors);
       errors.push(...audit.errors);

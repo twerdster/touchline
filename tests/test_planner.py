@@ -18,8 +18,8 @@ class SoccerPlanner(unittest.TestCase):
         # Two small boundary checks. A ball rolling through the centre of the goal
         # must not see the rebound board. A ball on the wing should bounce back.
         v = np.array([2.0, 0.0])
-        self.assertGreater(predict(np.array([4.9, 0.0]), v, 0.4)[0], 5.15)
-        self.assertLess(predict(np.array([4.9, 2.0]), v, 0.4)[0], 5.15)
+        self.assertGreater(predict(np.array([7.4, 0.0]), v, 0.4)[0], 7.65)
+        self.assertLess(predict(np.array([7.4, 2.0]), v, 0.4)[0], 7.65)
         np.testing.assert_allclose(predict(np.zeros(2), np.zeros(2), 0.4), np.zeros(2))
 
     def test_no_state_writes_during_search(self):

@@ -28,10 +28,10 @@ class BallForecastTest(unittest.TestCase):
     def test_unopposed_roll_board_post_net(self):
         for case, xyz, v in (
             ("roll", [0, 0, 0.11], [1.0, 0.5, 0]),
-            ("sideline", [0, 2.8, 0.11], [0.3, 3.8, 0]),
-            ("post", [3.0, 1.5, 0.11], [4.0, 0, 0]),
-            ("net", [3.3, 0.3, 0.15], [4.9, 0.0, 0.4]),
-            ("end board", [2.4, -2.8, 0.11], [5.0, 0.1, 0.8]),
+            ("sideline", [0, 4.5, 0.11], [0.3, 3.8, 0]),
+            ("post", [5.5, 1.5, 0.11], [4.0, 0, 0]),
+            ("net", [5.8, 0.3, 0.15], [4.9, 0.0, 0.4]),
+            ("end board", [4.9, -4.5, 0.11], [5.0, 0.1, 0.8]),
         ):
             with self.subTest(case=case):
                 m, d = self.initial(xyz, v)

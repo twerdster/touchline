@@ -19,18 +19,18 @@ class ContinuousMatch(unittest.TestCase):
     def test_board_bounces_stay_live(self):
         paths = np.zeros((3, 25, 3))
         paths[:, :, 2] = 0.11
-        paths[:, 4, :2] = [[5.14, 2.2], [0, 3.54], [5.14, 0]]
+        paths[:, 4, :2] = [[7.64, 2.2], [0, 5.24], [7.64, 0]]
         active = live_paths(paths, continuous=True)
         self.assertTrue(active[:2].all())
         self.assertTrue(active[2, :4].all())
         self.assertFalse(active[2, 4:].any())
         np.testing.assert_array_equal(paths[0, -1], [0, 0, 0.11])
-        np.testing.assert_array_equal(paths[2, -1], [5.14, 0, 0.11])
+        np.testing.assert_array_equal(paths[2, -1], [7.64, 0, 0.11])
 
     def test_kick_in_after_settling_and_lost_ball_return(self):
         m, d, _ = create(match=True)
         court = Continuity(m, d)
-        d.qpos[-7:-5] = [5.13, 2.25]
+        d.qpos[-7:-5] = [7.63, 2.25]
         d.qvel[-6] = 0.60
         before = d.qpos[:-7].copy()
         for _ in range(125):
@@ -44,12 +44,12 @@ class ContinuousMatch(unittest.TestCase):
         d.time += 0.02
         court.advance(False)
         self.assertEqual(court.events[0]["event"], "kick-in")
-        np.testing.assert_array_equal(d.qpos[-7:-5], [4.45, 2.25])
-        d.qpos[-7:-5] = [0.15, -4.01]
+        np.testing.assert_array_equal(d.qpos[-7:-5], [6.95, 2.25])
+        d.qpos[-7:-5] = [0.15, -5.71]
         d.qvel[-6:] = 1
         court.advance(False)
         self.assertEqual(court.events[-1]["event"], "return")
-        np.testing.assert_array_equal(d.qpos[-7:-5], [0.15, -3.20])
+        np.testing.assert_array_equal(d.qpos[-7:-5], [0.15, -4.90])
         np.testing.assert_array_equal(d.qvel[-6:], np.zeros(6))
         np.testing.assert_array_equal(d.qpos[:-7], before)
 

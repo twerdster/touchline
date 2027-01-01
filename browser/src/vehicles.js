@@ -283,7 +283,7 @@ export function buildVehicles(){
   // the local match. Sample the clock directly, including seeks and pauses.
   function frame(camera,portrait,angle,t=0){
     truck.rotation.y=(portrait?.62:.44)+angle;
-    truck.position.set(portrait?-.99:-.44,-.024,portrait?-9.24:-8.95).applyAxisAngle(axisY,angle);
+    truck.position.set(portrait?-.99:-.44,-.024,portrait?-12.04:-10.65).applyAxisAngle(axisY,angle);
     // Keep the truck out of the way when a manual orbit goes behind it.
     truck.visible=camera.position.dot(truck.position)<57 || camera.position.y>4;
     // One inclined ellipse per three-minute match. Use a sky-relative centre

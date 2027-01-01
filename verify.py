@@ -129,15 +129,15 @@ def verify(path):
 
             # First interpolate the center-plane crossing to check the actual
             # opening, then require the trailing edge to pass in the same direction.
-            if abs(after[0]) < 5.0:
+            if abs(after[0]) < 7.5:
                 crossed = None
-            elif abs(before[0]) < 5.0:
+            elif abs(before[0]) < 7.5:
                 direction = 1 if after[0] > 0 else -1
-                f = (direction * 5.0 - before[0]) / (after[0] - before[0])
+                f = (direction * 7.5 - before[0]) / (after[0] - before[0])
                 _, y, z = before + f * (after - before)
                 if abs(y) + radius <= 1.46 and 0 < z <= 1.81 - radius:
                     crossed = direction
-            if crossed and crossed * before[0] < 5.0 + radius <= crossed * after[0]:
+            if crossed and crossed * before[0] < 7.5 + radius <= crossed * after[0]:
                 goals.append((round(d.time, 4), "+X" if crossed == 1 else "-X", after.copy()))
                 crossed = None
         max_q = max(max_q, np.abs(q[tick] - d.qpos).max())

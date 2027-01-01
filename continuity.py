@@ -28,7 +28,7 @@ def _sites(origin, bounds, spacing, rings):
 def lost_ball(x, y, z):
     # The low boards are beyond the white lines. Do not intercept a rebound
     # or count a ball inside either goal as a touchline escape.
-    return abs(y) > 3.9 or abs(x) > 6.05 or (abs(x) > 5.55 and (abs(y) > 1.5 or z > 1.85))
+    return abs(y) > 5.6 or abs(x) > 8.55 or (abs(x) > 8.05 and (abs(y) > 1.5 or z > 1.85))
 
 
 class Continuity:
@@ -56,7 +56,7 @@ class Continuity:
         """Drop on the ground without spawning inside a foot or a fallen limb."""
         d, m, trial = self.d, self.m, self.check
         trial.qpos[:] = d.qpos
-        bounds = (4.45, 2.85) if kind == "kick-in" else (4.78, 3.20)
+        bounds = (6.95, 4.55) if kind == "kick-in" else (7.28, 4.90)
         for xy in _sites((x, y), bounds, 0.16, 12):
             if min(hypot(*(xy - d.qpos[j : j + 2])) for j in (0, 36)) < 0.48:
                 continue
@@ -81,7 +81,7 @@ class Continuity:
         other = q[36 * (1 - i) : 36 * (1 - i) + 2]
         ball = q[-7:-5]
         target = self.target[i] = self.standing[i].copy()
-        for xy in _sites(start[:2], (4.55, 3.02), 0.30, 6):
+        for xy in _sites(start[:2], (7.05, 4.72), 0.30, 6):
             if hypot(*(xy - other)) >= 0.90 and hypot(*(xy - ball)) >= 0.56:
                 break
         target[:2] = xy
@@ -118,7 +118,7 @@ class Continuity:
         xy = d.qpos[-7:-5]
         if not scored and lost_ball(*d.qpos[-7:-4]):
             self.returned = self.place(*xy, kind="return")
-        elif scored or (abs(xy[0]) <= 5 and abs(xy[1]) <= 3.4) or hypot(*d.qvel[-6:-4]) > 0.37:
+        elif scored or (abs(xy[0]) <= 7.5 and abs(xy[1]) <= 5.1) or hypot(*d.qvel[-6:-4]) > 0.37:
             self.out_anchor = None
             self.out_ticks = 0
         elif self.out_anchor is None or hypot(*(xy - self.out_anchor)) > 0.18:

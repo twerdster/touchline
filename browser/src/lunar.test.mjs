@@ -85,7 +85,7 @@ test('real GLB fans track both ends, shift weight and plant before and after ste
   }
   const idle=up('Chest',2),look=forward('Visor',2);
   const shoes=sides.map(s=>point(s+' shoe',2));
-  ball.x=4.1;
+  ball.x=6.15;
   for(let i=1;i<=20;i++)step(i/20);
   assert.ok(forward('Visor',2).x>look.x+.25,'head follows the dragged ball');
   players[0].x=-.27;players[1].x=.27;ball.x=0;
@@ -106,7 +106,7 @@ test('real GLB fans track both ends, shift weight and plant before and after ste
   assert.ok(up('Chest',2).angleTo(idle)<.09);
   step(6.35,false);
   for(let i=0;i<8;i++)for(const s of sides)assert.ok(Math.abs(sole(s,i)-.002)<1e-5);
-  camera.position.set(0,1,-5);step(6.6,false);
+  camera.position.set(0,1,-7);step(6.6,false);
   assert.equal(group.visible,false);
   camera.position.set(0,1,5);step(0,false);
   assert.equal(group.visible,true);
@@ -145,9 +145,9 @@ test('a fast ball toward goal causes anticipation and a blocked shot gets its ow
   const {step,ball,point,up}=await audience();
   step(0);
   const idle=up('Chest',3);
-  for(let k=1;k<=52;k++){ball.x=4.45*k/52;step(k/50)}
+  for(let k=1;k<=52;k++){ball.x=6.95*k/52;step(k/50)}
   assert.ok(up('Chest',3).angleTo(idle)>.12,'fans anticipate a shot before it reaches the line');
-  for(let k=1;k<=40;k++){ball.x=4.45-.073*k;step((52+k)/50)}
+  for(let k=1;k<=40;k++){ball.x=6.95-.073*k;step((52+k)/50)}
   assert.ok(point('Left hand',2).y>1.15&&point('Right hand',2).y>1.15,'hands rise toward the face on a block');
   for(let k=93;k<=190;k++)step(k/50);
   assert.ok(point('Left hand',2).y<1,'a miss does not leave fans celebrating');

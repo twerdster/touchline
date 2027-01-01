@@ -17,7 +17,7 @@ from planner import clip, predict, unit
 
 H = 24
 TIME = np.arange(H + 1) * 0.05
-GOAL = np.array([5.0, 0.0])
+GOAL = np.array([7.5, 0.0])
 NAMES = ("Press", "Cut off", "Intercept", "Screen", "Cover left", "Cover right", "Recover")
 
 
@@ -30,13 +30,13 @@ def live_paths(paths, continuous=False):
     x, y, z = np.abs(paths).transpose(2, 0, 1)
     if continuous:
         out = (
-            ((x >= 5.11) & (y <= 1.35) & (z <= 1.70))
-            | (y > 3.9)
-            | (x > 6.05)
-            | ((x > 5.55) & ((y > 1.5) | (z > 1.85)))
+            ((x >= 7.61) & (y <= 1.35) & (z <= 1.70))
+            | (y > 5.6)
+            | (x > 8.55)
+            | ((x > 8.05) & ((y > 1.5) | (z > 1.85)))
         )
     else:
-        out = (x >= 5.11) | (y >= 3.51)
+        out = (x >= 7.61) | (y >= 5.21)
     crossed = np.maximum.accumulate(out, axis=1)
     for row in np.flatnonzero(crossed[:, -1]):
         stop = np.argmax(out[row])
@@ -90,7 +90,7 @@ class Defense:
         # parts of the opening. No hypothetical impulse enters the game.
         point = b + v * delay
         aim_y = np.array([-1.13, 0.0, 1.13])
-        targets = np.column_stack((np.full(3, 5.0), aim_y))
+        targets = np.column_stack((np.full(3, 7.5), aim_y))
         launch = targets - point
         speed = clip(3.7 + 0.89 * hypot(*av), 3.8, 6.8)
         launch *= speed / np.maximum(0.05, norm(launch))[:, None]
@@ -134,23 +134,23 @@ class Defense:
         near = raw[7] + 0.46 * unit(GOAL - raw[7])
         far = raw[20] + 0.86 * unit(GOAL - raw[20])
         depth = clip((p - spot) @ safe, 0.48, 1.48)
-        left = spot + depth * unit(np.array([5.0, 1.26]) - spot) + 0.25 * side
-        right = spot + depth * unit(np.array([5.0, -1.26]) - spot) - 0.25 * side
+        left = spot + depth * unit(np.array([7.5, 1.26]) - spot) + 0.25 * side
+        right = spot + depth * unit(np.array([7.5, -1.26]) - spot) - 0.25 * side
         recover = spot + safe * min(0.78 * hypot(*(GOAL - spot)), 2.6)
         if (p - spot) @ safe < -0.07:
             near = spot + 0.39 * safe + sign * 0.47 * side
             far = spot + 0.50 * safe - sign * 0.47 * side
-        if abs(spot[1]) > 3.0:
+        if abs(spot[1]) > 4.7:
             press[1] = spot[1] * 0.971
         targets = np.clip(
-            np.array([press, near, far, middle, left, right, recover]), [-4.75, -3.28], [4.75, 3.28]
+            np.array([press, near, far, middle, left, right, recover]), [-7.25, -4.98], [7.25, 4.98]
         )
         yaw = brain.streams[i].heading
         heading = rotation * np.array([np.cos(yaw), np.sin(yaw)])
         names = list(NAMES)
         release = brain.release(i)
         if release is not None:
-            targets[6] = np.clip(rotation * release[0], [-4.75, -3.28], [4.75, 3.28])
+            targets[6] = np.clip(rotation * release[0], [-7.25, -4.98], [7.25, 4.98])
             names[6] = "Release"
         self.names = names
         tracks = routes(p, vel, targets, speed, heading)
@@ -253,7 +253,7 @@ def shooting_lane(i, point, pos, opponent, opponent_speed, lane, previous=None):
     best = None
     for y in (0.0, 0.56, -0.56, 1.08, -1.08):
         y *= sign * lane
-        delta = np.array([5.0 * sign, y]) - point
+        delta = np.array([7.5 * sign, y]) - point
         length = max(hypot(*delta), 1e-6)
         ray = delta / length
         future = rel + opponent_speed * clip((rel @ ray) / 4.3, 0.0, 0.32)
@@ -273,7 +273,7 @@ def shooting_lane(i, point, pos, opponent, opponent_speed, lane, previous=None):
 
 
 class MatchBrain(Athletic):
-    pitch_width_limit = 3.28
+    pitch_width_limit = 4.98
 
     def __init__(self, *args, adaptive=True, two_way=True, attacker=0, lunar=False, boosters=True, **kwargs):
         super().__init__(*args, online=False, **kwargs)
@@ -285,6 +285,8 @@ class MatchBrain(Athletic):
             self.sides = [self.lane, self.lane]
         self.hold_since = self.challenge = 0
         self.scored = False
+        self.wall = None
+        self.last_wall = [None, None]
         self.turnovers = []
         self.defender_searches = 0
         self.attack_ticks = [0, 0]
@@ -330,11 +332,88 @@ class MatchBrain(Athletic):
     def roles(self):
         return ["Defend", "Attack"] if self.attacker else ["Attack", "Defend"]
 
+    def _board_plan(self):
+        """Elect one available runner near a rail. The plan never writes to physics."""
+        b, v = self.d.qpos[-7:-5], self.d.qvel[-6:-4]
+        dx = 7.65 - abs(b[0]) if abs(b[1]) > 1.54 else np.inf
+        dy = 5.25 - abs(b[1])
+        old = self.wall
+        if (
+            self.scored or self.d.qpos[-5] > 0.34
+            or min(dx, dy) > (0.69 if old else 0.51)
+            or hypot(*v) > (1.65 if old else 1.22)
+        ):
+            return None
+        axis = int(dy <= dx)
+        normal = np.zeros(2)
+        normal[axis] = -np.sign(b[axis])
+        if v @ normal > 0.55:
+            return None
+        pos = (self.d.qpos[:2], self.d.qpos[36:38])
+        dist = [np.inf if self.recovery[j] else hypot(*(p - b)) for j, p in enumerate(pos)]
+        owner = old["owner"] if old else self.attacker
+        if dist[owner] > dist[1 - owner] + (1.05 if old else 0.12):
+            owner = 1 - owner
+        if not np.isfinite(dist[owner]):
+            return None
+        if (
+            old and old["owner"] == owner and normal @ old["normal"] > 0
+            and hypot(*(old["start"] - b)) < 0.65
+        ):
+            if old["arrived"] is None and dist[owner] < 0.82:
+                old["arrived"] = self.d.time
+            return old
+        cross = 1 - axis
+        corner = (dx if axis else dy) < 0.82
+        desired = 1 - 2 * owner if axis else -np.sign(b[1])
+        tangent = np.zeros(2)
+        if corner:
+            tangent[cross] = -np.sign(b[cross])
+        else:
+            tangent[cross] = np.sign(b[cross] - pos[owner][cross] + 0.44 * desired) or desired
+        return dict(owner=owner, start=b.copy(), normal=normal, tangent=tangent,
+                    corner=corner, arrived=self.d.time if dist[owner] < 0.82 else None)
+
+    def _board_move(self, i):
+        plan = self.wall
+        b, v = self.d.qpos[-7:-5], self.d.qvel[-6:-4]
+        p = self.d.qpos[36 * i : 36 * i + 2]
+        toward = unit(b - p)
+        normal = plan["normal"]
+        if i != plan["owner"]:
+            goal_side = unit((2 * i - 1) * GOAL - b)
+            return b + 1.42 * normal + 0.94 * goal_side, toward, "wall screen", 2.55
+        wait = self.d.time - plan["arrived"] if plan["arrived"] is not None else 0.0
+        attempt, phase = divmod(wait, 2.1 if self.lunar else 1.55)
+        lane = plan["tangent"]
+        if attempt % 2 and not plan["corner"]:
+            lane = -lane
+        ray = unit((0.84 if plan["corner"] else 0.66) * normal + 0.78 * lane)
+        distance = hypot(*(p - b))
+        ahead = b + clip((distance - 0.28) / 2.2, 0.03, 0.31) * v
+        self.aim[i] = b + 2.7 * ray
+        if attempt and phase < 0.48:
+            return ahead + 0.62 * normal - 0.50 * lane, toward, "wall setup", 1.92
+        if wait < 0.45 and distance > 0.87 and (p - b) @ normal > 0.55 and not plan["corner"]:
+            return ahead + 0.26 * normal - 0.40 * lane, toward, "wall setup", 2.72
+        dest = ahead + 0.24 * toward + 0.135 * lane - 0.13 * normal
+        return dest, unit(0.45 * toward + 0.55 * ray), "wall escape", 2.42
+
     def assign(self):
         """Require a sustained advantage. A shot at home calls for a save."""
         q, v = self.d.qpos, self.d.qvel
         ball, speed = q[-7:-5], v[-6:-4]
         challenger = 1 - self.attacker
+        self.wall = self._board_plan()
+        if self.wall:
+            # Act immediately, but preserve the native replay's minimum role
+            # hold. A close defender can make a clearance before a turnover.
+            self.challenge = 0
+            self.finish_to[:] = [-1, -1]
+            self.shot_y[:] = [None, None]
+            if self.wall["owner"] != self.attacker and self.nframe - self.hold_since >= 26:
+                self._switch_roles(challenger)
+            return
         if (
             self.scored
             or self.nframe - self.hold_since < 22
@@ -362,6 +441,9 @@ class MatchBrain(Athletic):
         if self.challenge < 5:
             return
         self.challenge = 0
+        self._switch_roles(challenger)
+
+    def _switch_roles(self, challenger):
         self.hold_since = self.nframe
         self.attacker = challenger
         self.finish_to[:] = [-1, -1]
@@ -373,6 +455,7 @@ class MatchBrain(Athletic):
 
     def replan_ball(self):
         """Invalidate a stale swing and route immediately after a ball edit."""
+        self.wall = None
         self.swing[:] = [None, None]
         self.finish_to[:] = [-1, -1]
         self.shot_y[:] = [None, None]
@@ -393,6 +476,8 @@ class MatchBrain(Athletic):
 
     def _refresh_plan(self):
         self.replan_ball()
+        if self.two_way:
+            self.wall = self._board_plan()
         history = self.defense.history
         if history and history[-1]["t"] == round(self.d.time, 4):
             history.pop()
@@ -421,6 +506,14 @@ class MatchBrain(Athletic):
     def choose(self, i):
         if self.recovery[i]:
             return
+        if self.two_way:
+            wall_mode = self.intent[i] if self.wall else None
+            if self.last_wall[i] != wall_mode:
+                self.last_wall[i] = wall_mode
+                self.swing[i] = None
+                self.recheck[i] = self.d.time
+            if wall_mode and wall_mode != "wall escape":
+                return
         before = len(self.candidates)
         super().choose(i)
         if i != self.attacker:
@@ -449,7 +542,7 @@ class MatchBrain(Athletic):
         pos = self.d.qpos[36 * i : 36 * i + 2]
         opp = self.d.qpos[36 * (1 - i) : 36 * (1 - i) + 2]
         distance = hypot(*(b - pos))
-        if distance > 1.65 or self.d.qpos[-5] > 0.42 or (1 - 2 * i) * b[0] > 4.99:
+        if distance > 1.65 or self.d.qpos[-5] > 0.42 or (1 - 2 * i) * b[0] > 7.49:
             self.finish_to[i] = -1
             self.shot_y[i] = None
             return None
@@ -457,13 +550,13 @@ class MatchBrain(Athletic):
         point = predict(b, speed, eta)
         locked = self.nframe < self.finish_to[i] and hypot(*(b - self.finish_from[i])) < 0.40
         if locked:
-            shot = unit(np.array([5.0 * (1 - 2 * i), self.shot_y[i]]) - point)
+            shot = unit(np.array([7.5 * (1 - 2 * i), self.shot_y[i]]) - point)
         else:
             y, shot, free, aligned = shooting_lane(
                 i, point, pos, opp, self.filtered[1 - i], self.lane, self.shot_y[i]
             )
             self.shot_y[i] = y
-            self.aim[i] = [5.0 * (1 - 2 * i), y]
+            self.aim[i] = [7.5 * (1 - 2 * i), y]
             if free < 0.38 or aligned < 0.42:
                 return None
             cross = (point - pos) @ np.array([-shot[1], shot[0]])
@@ -473,7 +566,7 @@ class MatchBrain(Athletic):
             if distance < 0.73:
                 self.finish_to[i] = self.nframe + 11
                 self.finish_from[i] = b
-        self.aim[i] = [5.0 * (1 - 2 * i), self.shot_y[i]]
+        self.aim[i] = [7.5 * (1 - 2 * i), self.shot_y[i]]
         lateral = np.array([-shot[1], shot[0]])
         lead = clip(0.30 - 0.21 * distance, 0.01, 0.23)
         target = point + lead * shot - 0.075 * self.finish_side[i] * lateral
@@ -492,6 +585,8 @@ class MatchBrain(Athletic):
                 self.last_move = self.d.time
         if i != self.attacker and self.defense is not None:
             dest, face, mode, limit = self.defense.decision(self)
+        if self.wall:
+            return self._board_move(i)
         wait = self.d.time - self.last_move
         if self.two_way and i == self.attacker and not self.scored and not self.recovery[i]:
             attempt = self.finish(i)
@@ -515,7 +610,7 @@ class MatchBrain(Athletic):
             if self.recovery[taker]:
                 taker = 1 - taker
             pos = self.d.qpos[36 * i : 36 * i + 2]
-            normal = np.clip(b, [-4.1, -2.55], [4.1, 2.55]) - b
+            normal = np.clip(b, [-6.6, -4.25], [6.6, 4.25]) - b
             inward = unit(normal) if hypot(*normal) > 0.05 else np.array([2 * taker - 1, 0])
             tangent = np.array([-inward[1], inward[0]]) * (1 - 2 * ((cycle // 2) % 2))
             if i != taker:

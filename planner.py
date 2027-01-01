@@ -33,7 +33,7 @@ def predict(b, v, horizon):
     speed = hypot(*v)
     t = min(horizon, speed / 0.43)
     dest = b + v * (t * (1.0 - 0.215 * t / max(speed, 1e-5)))
-    for axis, limit in ((1, 3.55), (0, 5.15)):
+    for axis, limit in ((1, 5.25), (0, 7.65)):
         if abs(dest[axis]) > limit and (axis or abs(dest[1]) > 1.5):
             dest[axis] = np.sign(dest[axis]) * (limit - 0.55 * (abs(dest[axis]) - limit))
     return dest
@@ -105,7 +105,7 @@ class Planner:
         dx = 1 if i == 0 else -1
         # Choose an open half of the goal mouth and guard the line to the far post.
         corner = self.lane if abs(other[1]) < 0.32 else -np.sign(other[1])
-        goal = np.array((dx * 5.0, corner * 0.98 if not i else -0.48 * self.lane))
+        goal = np.array((dx * 7.5, corner * 0.98 if not i else -0.48 * self.lane))
         self.aim[i] = goal
         horizon = clip((dist - 0.23) / 1.2, 0.08, 0.63)
         q = predict(b, v, horizon)
@@ -132,8 +132,8 @@ class Planner:
             dest = q - 0.095 * aim - side * 0.077 * left
             facing = unit(aim * 0.62 + unit(to_ball) * 0.38)
             mode = "pursue" if dist > 0.77 else "line up"
-        if i == 1 and b[0] < 3.6:
-            stop = np.array((5.0, 0.0))
+        if i == 1 and b[0] < 6.1:
+            stop = np.array((7.5, 0.0))
             threat = max(0.0, v[0])
             if dist > 0.84 and b[0] < 1.6 and threat < 0.5:
                 dest = q + (stop - q) * (0.44 - 0.35 * self.press)
@@ -147,7 +147,7 @@ class Planner:
                 dest = np.array((intercept[0] + 0.08, intercept[1] - 0.045 * self.lane))
                 facing = unit(b - pos)
                 mode = "intercept"
-        dest = np.clip(dest, [-4.91, -3.19], [4.91, 3.19])
+        dest = np.clip(dest, [-7.41, -4.89], [7.41, 4.89])
         self.desired[i] = dest
         err = dest - pos
         speed = min(pace, hypot(*err) * 2.65)

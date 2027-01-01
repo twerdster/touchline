@@ -17,7 +17,7 @@ from match_verify import verify
 class DefensivePlanning(unittest.TestCase):
     def test_exit_ends_reachability_even_after_a_rebound(self):
         paths = np.zeros((4, 25, 3))
-        paths[:, 2, :2] = [[5.11, 0], [-5.11, 0], [0, 3.51], [0, -3.51]]
+        paths[:, 2, :2] = [[7.61, 0], [-7.61, 0], [0, 5.21], [0, -5.21]]
         paths[:, 1] = paths[:, 2] * 0.999
         active = live_paths(paths)
         self.assertTrue(active[:, :2].all())

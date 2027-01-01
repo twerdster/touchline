@@ -189,7 +189,7 @@ class BrowserServer(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(changed["generation"], last["generation"])
             self.assertEqual(changed["xyz"][:-7], last["xyz"][:-7])
             self.assertEqual(changed["ball"], [0, 0, 0])
-            expected = [min(4.78, x), max(-3.20, y), 0.11]
+            expected = [min(7.28, x), max(-4.90, y), 0.11]
             np.testing.assert_allclose(changed["xyz"][-7:-4], expected)
             self.assertEqual(changed["plan"]["t"], last["t"])
             for forecast in changed["plan"]["ball_paths"]:
@@ -199,7 +199,7 @@ class BrowserServer(unittest.IsolatedAsyncioTestCase):
         await ws.send_json({"type": "resume"})
         resumed = await ws.receive_json(timeout=2)
         self.assertAlmostEqual(resumed["t"], last["t"] + 0.02)
-        self.assertEqual(resumed["xyz"][-7:-5], [4.78, -3.20])
+        self.assertEqual(resumed["xyz"][-7:-5], [7.28, -4.90])
 
     async def test_real_goal_whistle_and_full_time(self):
         ws = await self.client.ws_connect("/live")

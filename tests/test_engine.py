@@ -5,6 +5,7 @@ import unittest
 import mujoco as mj
 import numpy as np
 
+from ball_paths import _ball_arena
 from engine import create
 from simulate import play
 
@@ -46,8 +47,40 @@ class SoccerDynamics(unittest.TestCase):
         self.assertTrue(1.35 < vx < 1.8)
         self.assertAlmostEqual(vy / vx, 0.35 / 2.0, delta=0.01)
 
+    def test_enlarged_arena_and_forecast_agree(self):
+        for model in (create()[0], _ball_arena()):
+            for s in (-1, 1):
+                for name, axis, boundary in (
+                    (f"side_{s}", 1, 5.36),
+                    (f"end_{s}_1", 0, 7.76),
+                    (f"net_back_{s}", 0, 8.35),
+                ):
+                    geom = model.geom(name)
+                    self.assertAlmostEqual(s * geom.pos[axis] - geom.size[axis], boundary)
+                np.testing.assert_allclose(model.geom(f"bar_{s}").pos, [s * 7.5, 0, 1.85])
+                for t in (-1, 1):
+                    np.testing.assert_allclose(model.geom(f"post_{s}_{t}").pos[:2], [s * 7.5, t * 1.5])
+
+    def test_faster_shots_stretch_the_net_more_and_lose_speed(self):
+        m = _ball_arena()
+        for side in (-1, 1):
+            stretches = []
+            for speed in (4, 10, 20):
+                d = mj.MjData(m)
+                d.qpos[:3] = [side * 8.15, 0, 0.54]
+                d.qvel[0] = side * speed
+                samples = []
+                for _ in range(50):
+                    mj.mj_step(m, d)
+                    samples.append((side * d.qpos[0], side * d.qvel[0]))
+                stretches.append(max(x for x, _ in samples) - 8.24)
+                rebound = min(v for _, v in samples)
+                self.assertTrue(-0.25 * speed < rebound < 0)
+            a, b, c = stretches
+            self.assertTrue(0.05 < a < b < c < 0.6)
+
     def test_net_and_boards(self):
-        for name, axis, start, speed in [("net_back_1", 0, 4.0, 6.0), ("side_1", 1, 3.0, 4.0)]:
+        for name, axis, start, speed in [("net_back_1", 0, 6.5, 6.0), ("side_1", 1, 4.7, 4.0)]:
             with self.subTest(surface=name):
                 m, d, players = create()
                 d.qpos[-7 + axis], d.qvel[-6 + axis] = start, speed
@@ -58,7 +91,7 @@ class SoccerDynamics(unittest.TestCase):
                 self.assertTrue(hit)
                 self.assertLess(d.qvel[-6 + axis], 0.0)
                 if axis == 0:
-                    self.assertTrue(5.11 < d.qpos[-7] < 5.85)
+                    self.assertTrue(7.61 < d.qpos[-7] < 8.35)
 
     def test_opposing_walkers_collide(self):
         m, d, players = create()

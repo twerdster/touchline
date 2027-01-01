@@ -125,7 +125,7 @@ class Renderer:
         self.full = c.vertex_array(self.post, [])
         self.sky = c.vertex_array(self.bg, [])
         self.sun = normalize(np.array([-0.48, -0.55, 0.82]))
-        light = np.diag([1 / 8.45, 1 / 8.0, -1 / 22.0, 1.0])
+        light = np.diag([1 / 11.1, 1 / 10.2, -1 / 22.0, 1.0])
         light[2, 3] = -20.0 / 22.0
         self.light = light @ look_at(self.sun * 20.0, np.zeros(3))
         for pr in (p, s):
@@ -164,7 +164,7 @@ class Renderer:
         for name, mesh in groups.items():
             add(
                 pack(mesh, 0),
-                {"grass": 1, "wood": 2, "foliage": 5}.get(name, 0),
+                {"grass": 1, "wood": 2, "foliage": 5, "nets": 6, "trunks": 7}.get(name, 0),
                 name not in ("grass", "hills", "nets"),
             )
         self.toes = []

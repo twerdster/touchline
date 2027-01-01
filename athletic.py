@@ -34,7 +34,7 @@ class Athletic(Planner):
         self.state = np.empty(mj.mj_stateSize(m, mj.mjtState.mjSTATE_FULLPHYSICS))
         self.lean = np.zeros((2, 2))
 
-    pitch_width_limit = 3.03
+    pitch_width_limit = 4.73
     two_way = False
 
     def tactics(self, i, dest, face, mode, limit):
@@ -58,7 +58,7 @@ class Athletic(Planner):
             q = predict(b, v, t)
         corner = self.lane * direction if abs(opp[1]) < 0.35 else -np.sign(opp[1])
         aim_y = 0.88 * corner if self.two_way or i == 0 else -0.65 * self.lane
-        self.aim[i] = [direction * 5.0, aim_y]
+        self.aim[i] = [direction * 7.5, aim_y]
         shot = unit(self.aim[i] - q)
         normal = np.array([-shot[1], shot[0]])
         delta = q - pos
@@ -78,9 +78,9 @@ class Athletic(Planner):
             face = unit(0.54 * unit(dest - pos) + 0.46 * unit(delta))
             mode = "turn"
             limit = min(limit, 2.15)
-        if not self.two_way and i and b[0] < 3.8:
+        if not self.two_way and i and b[0] < 6.3:
             if b[0] < 1.1 and dist > 0.8 and v[0] < 0.52:
-                dest = q + (np.array([5.0, 0]) - q) * (0.51 - 0.39 * self.press)
+                dest = q + (np.array([7.5, 0]) - q) * (0.51 - 0.39 * self.press)
                 dest[1] += 0.13 * self.lane
                 face = unit(delta)
                 mode = "screen"
@@ -91,11 +91,12 @@ class Athletic(Planner):
                 face = unit(b - pos)
                 mode = "intercept"
         dest, face, mode, limit = self.tactics(i, dest, face, mode, limit)
-        unpin = mode == "unpin"
+        unpin = mode in ("unpin", "wall setup", "wall escape")
+        edges = (7.54, 5.14) if mode == "wall escape" else (7.51, 5.11) if unpin else (7.3, 4.92)
         if unpin:
-            dest = np.clip(dest, [-5.01, -3.41], [5.01, 3.41])
+            dest = np.clip(dest, np.negative(edges), edges)
         else:
-            dest = np.clip(dest, [-4.75, -self.pitch_width_limit], [4.75, self.pitch_width_limit])
+            dest = np.clip(dest, [-7.25, -self.pitch_width_limit], [7.25, self.pitch_width_limit])
         self.desired[i] = dest
         err = dest - pos
         # The inference window and the dynamic tracker both introduce delay.
@@ -105,7 +106,7 @@ class Athletic(Planner):
         speed = min(limit, travel * 1.67)
         if arrive:
             speed = clip(0.87 + 1.22 * travel, 1.08, limit)
-        if mode == "shoot":
+        if mode in ("shoot", "wall escape"):
             speed = clip(0.85 + 1.2 * travel, 1.12, limit)
         cmd = speed * unit(err)
         along = unit(err)
@@ -116,15 +117,15 @@ class Athletic(Planner):
         closing = cmd @ toward
         other_speed = max(0.0, -self.filtered[1 - i] @ toward)
         safe = (gap - 0.63) * 1.48 - 0.46 * other_speed
-        if mode == "shoot":
+        if mode in ("shoot", "wall escape"):
             safe = (gap - 0.58) * 1.9 - 0.42 * other_speed
         if closing > safe:
             cmd -= toward * (closing - safe)
             if gap < 1.05 and dist > 0.42:
                 cmd += np.array([-toward[1], toward[0]]) * 0.48 * self.lane
-        if gap < 0.65:
+        if gap < 0.65 and not mode.startswith("wall "):
             mode = "separate"
-        for j, edge in enumerate((5.01, 3.41) if unpin else (4.8, 3.22)):
+        for j, edge in enumerate(edges):
             cmd[j] = clip(cmd[j], (-edge - pos[j]) * 1.62, (edge - pos[j]) * 1.62)
             if self.two_way:
                 # Brake earlier when actual speed would carry us into a rail.
@@ -181,8 +182,9 @@ class Athletic(Planner):
             self.swing[i] = None
         if now + 1e-8 < self.recheck[i]:
             return
+        escape = self.intent[i] == "wall escape"
         shooting = self.intent[i] == "shoot"
-        self.recheck[i] = now + (0.04 if shooting else 0.06)
+        self.recheck[i] = now + (0.04 if shooting or escape else 0.06)
         p = self.players[i]
         b, v = self.d.qpos[-7:-5], self.d.qvel[-6:-4]
         pos = self.d.qpos[p.q0 : p.q0 + 2]
@@ -207,7 +209,7 @@ class Athletic(Planner):
                 if cost < gap:
                     gap = cost
                     option = (t, side, err, toe)
-        if gap > (0.28 if shooting else 0.238):
+        if gap > (0.28 if shooting or escape else 0.238):
             return
         tau, side, err, toe = option
         lat = clip(err[:2] @ side_axis / 0.56, -0.20, 0.20)
@@ -271,6 +273,10 @@ class Athletic(Planner):
             score = (
                 vel @ aim - 0.87 * sideways - 3.0 * np.sqrt(closest) - 5.0 * tilt - 0.046 * power**2
             )
+            if escape:
+                # Compare actual solver outcomes, including rebounds.
+                x, y = states[j, -1, 73:75]
+                score += 2.8 * min(0.75, 7.65 - abs(x), 5.25 - abs(y))
             if shooting:
                 # Reward a projected crossing between the posts after contact.
                 origin = states[j, -1, 73:75]

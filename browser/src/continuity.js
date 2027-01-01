@@ -10,13 +10,13 @@ function* sites(x,y,bx,by,step,rings=12) {
   }
 }
 export function lost(x,y,z) {
-  return abs(y)>3.9||abs(x)>6.05||(abs(x)>5.55&&(abs(y)>1.5||z>1.85));
+  return abs(y)>5.6||abs(x)>8.55||(abs(x)>8.05&&(abs(y)>1.5||z>1.85));
 }
 export function place(match,x,y,kind='return') {
   const {live:d,model:m,fk:trial,mj}=match,q=d.qpos;
   if(!Number.isFinite(x)||!Number.isFinite(y)||match.direction||match.tick>=9000)return false;
   trial.qpos.set(q);
-  for(const [a,b] of sites(x,y,4.78,3.20,.16)){
+  for(const [a,b] of sites(x,y,7.28,4.90,.16)){
     if([0,36].some(j=>hypot(a-q[j],b-q[j+1])<.48))continue;
     trial.qpos.set([a,b,.11,1,0,0,0],72);
     mj.mj_fwdPosition(m,trial);
@@ -43,7 +43,7 @@ export function place(match,x,y,kind='return') {
 }
 function target(match,i,from){
   const q=match.live.qpos,n=36*(1-i),to=match.cfg.qpos.slice(i*36,i*36+36);
-  for(const [x,y] of sites(from[0],from[1],4.55,3.02,.30,6)){
+  for(const [x,y] of sites(from[0],from[1],7.05,4.72,.30,6)){
     if(hypot(x-q[n],y-q[n+1])<.90||hypot(x-q[72],y-q[73])<.56)continue;
     to[0]=x;to[1]=y;break;
   }

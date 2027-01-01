@@ -133,7 +133,7 @@ function reaction(){
     }else if(elapsed>0&&elapsed<.27&&now-goalAt>.94){
       const vx=(ball.x-previous.x)/elapsed,vz=(ball.z-previous.z)/elapsed;
       const side=Math.sign(ball.x),speed=Math.hypot(vx,vz);
-      const gap=5-Math.abs(ball.x),eta=gap/(side*vx);
+      const gap=7.5-Math.abs(ball.x),eta=gap/(side*vx);
       // Ignore manual ball placement and line returns, which can move
       // several metres between two samples without a strike.
       if(speed>13||Math.abs(side*vx)>11)shotSide=0;
@@ -141,8 +141,8 @@ function reaction(){
         if(!shotSide||side!==shotSide||now-shotAt>1.1)shotAt=now;
         shotSide=side;shotZ=ball.z+vz*eta;
       }else if(shotSide&&now-shotAt<1.35){
-        const offPost=Math.abs(shotZ)>1.34&&shotSide*ball.x>4.9;
-        const block=shotSide*previous.x>3.65&&shotSide*vx<-.34;
+        const offPost=Math.abs(shotZ)>1.34&&shotSide*ball.x>7.4;
+        const block=shotSide*previous.x>6.15&&shotSide*vx<-.34;
         if(offPost||block){missAt=now;shotSide=0}
       }else shotSide=0;
     }
@@ -151,7 +151,7 @@ function reaction(){
     const [a,b]=players;
     const far=Math.max(Math.hypot(ball.x-a.x,ball.z-a.z),Math.hypot(ball.x-b.x,ball.z-b.z));
     const duel=(1-smooth(far,.66,1.86))*(1-smooth(Math.hypot(a.x-b.x,a.z-b.z),.87,2.16));
-    const threat=smooth(Math.abs(ball.x),2.94,4.76)*(1-smooth(Math.abs(ball.z),.95,2.36));
+    const threat=smooth(Math.abs(ball.x),5.44,7.26)*(1-smooth(Math.abs(ball.z),.95,2.36));
     return {reset,dt,goalAt,missAt,shotAt,pressure:Math.max(duel,.87*threat)};
   };
 }
@@ -163,8 +163,8 @@ export function buildSpectators(bodies,compact=false) {
   const {geometry,floor,pelvis,ankle,arms,legs,waist,neck}=rig;
   // Each small group has a different mix of reactions. Left and right here
   // describe the robot, so the spectator's left is screen right from the pitch.
-  const fans=[[-4.55,-4.86,'pump'],[-3.8,-4.52,'clap'],[-2.86,-4.68,'jump'],[-1.93,-4.46,'wave'],
-    [1.39,-4.7,'clap'],[2.23,-4.51,'jump'],[3.34,-4.65,'pump'],[4.18,-4.88,'both']].map(([x,z,style],i)=>({
+  const fans=[[-6.24,-6.56,'pump'],[-5.28,-6.22,'clap'],[-3.91,-6.38,'jump'],[-2.45,-6.16,'wave'],
+    [1.8,-6.4,'clap'],[3.1,-6.21,'jump'],[4.84,-6.35,'pump'],[6.13,-6.58,'both']].map(([x,z,style],i)=>({
     x,z,style,heading:Math.atan2(-x,-z),scale:1+.021*Math.sin(i*13.837),
     phase:i*2.39996,lag:.05+(i*7%11)*.035,gaze:0,focus:0,side:i%3===0?-1:1,
     rate:.84+.06*((i*3)%7),threshold:.44+.041*((i*5)%8),stepTime:.41+.024*(i%5),stepLength:.139+.02*(i%4)
@@ -178,7 +178,7 @@ export function buildSpectators(bodies,compact=false) {
     mesh.name=names[i];
     mesh.castShadow=!compact;mesh.receiveShadow=true;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    mesh.boundingSphere=new T.Sphere(v(0,1,-4.64),5.35);
+    mesh.boundingSphere=new T.Sphere(v(0,1,-6.34),7.55);
     group.add(mesh);
     return mesh;
   });
@@ -229,7 +229,7 @@ export function buildSpectators(bodies,compact=false) {
   function frame({time,score,lunar,camera,players,ball}){
     const now=time||0;
     const {reset,dt,goalAt,missAt,shotAt,pressure}=observe(now,score,ball,players);
-    group.visible=!(camera.position.z< -3.9&&camera.position.y<4.5);
+    group.visible=!(camera.position.z< -5.6&&camera.position.y<4.5);
     for(const [i,f] of fans.entries()){
       const {x,z,heading,scale,phase,lag,rate,side,style}=f;
       const dist=Math.hypot(ball.x-x,ball.z-z);

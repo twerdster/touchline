@@ -153,7 +153,7 @@ function basalt(group,compact) {
   const random = seeded(183356);
   const samples = [[],[],[],[]];
   function place(x,z,r) {
-    if(abs(x)<6.14+r && abs(z)<4.02+r) return;
+    if(abs(x)<8.95+r && abs(z)<5.82+r) return;
     if(x>8.5-r && x<17.5+r && abs(z)<8.4+r) return;
     if(abs(x)<12.5+r && z< -6.55+r && z> -15.5-r) return;
     if(x*x+z*z > 18.5**2) return;

@@ -1,6 +1,6 @@
 import init from '@mujoco/mujoco';
 import * as ort from 'onnxruntime-web/wasm';
-import {Match} from './match.js';
+import {Football as Match} from '../control/football.js';
 let match, timer, running=false, busy=false, speed=1, due=0, reset, generation=0;
 const fail=e=>{running=false;reset=undefined;edits.length=0;clearTimeout(timer);postMessage({type:'error',message:String(e?.message||e),trace:e?.stack})};
 const read=buf=>new TextDecoder().decode(buf);
@@ -30,7 +30,7 @@ async function run(){
   busy=true;
   try{
     if(reset!==undefined){
-      match.start(reset.seed,reset.lunar===true,reset.boosters!==false);generation=reset.generation??(generation+1);reset=undefined;
+      match.start(reset.seed,reset.lunar===true,reset.boosters!==false,reset.style);generation=reset.generation??(generation+1);reset=undefined;
       send();due=performance.now()+20/speed;
     }else if(edits.length){
       const {type,requestId,lunar,boosters,x,y,generation:g}=edits.shift();

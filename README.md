@@ -6,6 +6,18 @@
 
 [Watch the highlights](https://twerdster.github.io/touchline/media/highlights.mp4) · [Download the offline player](https://github.com/twerdster/touchline/releases/latest) · [Full match and highlights](https://github.com/twerdster/touchline/releases/tag/v1.0.0)
 
+## Playing the boards in 1.3
+
+[Play in the Park](https://twerdster.github.io/touchline/?v=21&scene=park) · [Play on the Moon](https://twerdster.github.io/touchline/?v=21&scene=moon&gravity=moon&boosters=on) · [Try the Moon without boosters](https://twerdster.github.io/touchline/?v=21&scene=moon&gravity=moon&boosters=off)
+
+Both pitches now measure 15 × 10.2 m. Each side is 50% longer, with the same robots, ball and goal mouth. A hard shot pushes out the mesh and sends a ripple along the cords. The ball stays in play against the net for a moment before kickoff.
+
+Tap **Boosters** or press **B** to switch landing assistance without restarting. The switch appears in lunar gravity. Open **Match settings → Playing style** for Possession or First Touch. Auto chooses Possession under Earth gravity and First Touch under lunar gravity.
+
+At the boards, one robot approaches at an angle while the other covers the exit. Across 40 paired starts on the larger field, the robots cleared 25 balls in six seconds with this feature and five with it disabled. Tight corners can still trap the ball. [Read the test method](browser/README.md#playing-the-boards).
+
+To play offline, unzip [Touchline-Offline.zip](https://github.com/twerdster/touchline/releases/download/v1.3.0/Touchline-Offline.zip), keep the licenses folder beside **Touchline.html** and open the HTML file in a desktop browser. Use the play links on phones.
+
 ## Rendering in 1.2
 
 [Compare matched frames](https://github.com/twerdster/touchline/releases/download/v1.2.0/Touchline-Comparison.jpg) · [Download performance data](https://github.com/twerdster/touchline/releases/download/v1.2.0/Touchline-Rendering.json)
@@ -22,7 +34,7 @@ A modern browser with WebGL 2 and WebAssembly runs the match locally. The first 
 
 The on-device edition uses JavaScript and Three.js for presentation. MuJoCo and ONNX Runtime Web run as WebAssembly in a worker. Python drives the native simulation and optional streaming host. Neither edition requires an NVIDIA GPU. The tracker is pretrained.
 
-On the Moon, open **Match settings** and tap **Descent boosters**, or press **B**. This removes the packs and turns off the forces in live play and kick forecasts. Gravity stays at 1.62 m/s². The browser saves your choice. [Start unassisted](https://twerdster.github.io/touchline/?scene=moon&gravity=moon&boosters=off). Falls are more common without assistance. The Python viewer also supports **B** and the `--lunar --no-boosters` launch options.
+In lunar gravity, tap **Boosters**, use **Match settings → Descent boosters**, or press **B**. This removes the packs and turns off the forces in live play and kick forecasts. Gravity stays at 1.62 m/s². The browser saves your choice. [Start unassisted](https://twerdster.github.io/touchline/?scene=moon&gravity=moon&boosters=off). Falls are more common without assistance. The Python viewer also supports **B** and the `--lunar --no-boosters` launch options.
 
 Tap the small gold octagon in **Match settings** or press **X**. Three robots charge Titan in a choreographed arena loop. **Back to match** or **Esc** restores the same score, time and play state. The arena runs on its own clock, separate from the physical soccer simulation.
 
