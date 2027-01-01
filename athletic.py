@@ -3,7 +3,7 @@
 from math import atan2, hypot
 import mujoco as mj
 from mujoco.rollout import Rollout
-from engine import create
+from engine import create, has_traction
 import numpy as np
 from cycle_stream import Cyclic
 from planner import DT, Planner, ROLES, Swing, clip, predict, rotate, unit
@@ -27,7 +27,7 @@ class Athletic(Planner):
         self.window = None
         self.candidates = []
         self.hist = []
-        self.arena = create(toe_readout=True)[0]
+        self.arena = create(toe_readout=True, match=has_traction(m))[0]
         self.arena.opt.iterations = m.opt.iterations
         self.simulations = Rollout(nthread=7)
         self.work = [mj.MjData(self.arena) for _ in range(7)]
@@ -159,7 +159,7 @@ class Athletic(Planner):
         tracker.last[:] = self.streams[i].tracker.last
         controls = []
         feet = []
-        jets = self.jets.clone() if getattr(self, "lunar", False) else None
+        jets = self.jets.clone() if getattr(self, "lunar", False) and self.boosters else None
         if jets:
             self.predicted_forces = np.zeros((n, self.m.nv))
         for k in range(n):
@@ -243,7 +243,7 @@ class Athletic(Planner):
         # Each trial begins with the same live state and solver warm start.
         mj.mj_getState(self.m, self.d, self.state, mj.mjtState.mjSTATE_FULLPHYSICS)
         control_spec = mj.mjtState.mjSTATE_CTRL
-        if getattr(self, "lunar", False):
+        if getattr(self, "lunar", False) and self.boosters:
             # Hold the nominal jet schedule fixed across candidates, like
             # the gait reference. Recompute from measured state in live play.
             pulse = np.broadcast_to(self.predicted_forces, (7, n, self.m.nv))

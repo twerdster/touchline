@@ -6,6 +6,7 @@ import time
 import numpy as np
 
 from simulate import play, save
+from engine import TRACTION_VERSION
 from planner import DT
 from team_names import TEAMS
 
@@ -52,6 +53,7 @@ class Stadium:
 
         self.view = Viewer()
         self.view.toggle_gravity = self.toggle_gravity
+        self.view.toggle_boosters = self.toggle_boosters
         self.stopped = False
         self.clock = 0.0
         self.score = [0, 0]
@@ -60,11 +62,18 @@ class Stadium:
         self.brain.set_lunar(not self.brain.lunar, replan=False)
         self.title()
 
+    def toggle_boosters(self):
+        if self.brain.lunar:
+            self.brain.set_lunar(True, not self.brain.boosters, replan=False)
+            self.title()
+
     def title(self):
         brain = self.brain
         s = int(self.clock + brain.d.time)
         team = TEAMS[brain.attacker]
         gravity = "Moon 1.62" if brain.lunar else "Earth 9.81"
+        if brain.lunar:
+            gravity += " · B  Boosters " + ("on" if brain.boosters else "off")
         self.view.w.set_window_title(
             self.view.window,
             f"Red {self.score[0]} – {self.score[1]} Blue    |    {s // 60}:{s % 60:02d}"
@@ -86,7 +95,7 @@ class Stadium:
         return True
 
 
-def game(seconds=180.0, seed=2027, adaptive=True, viewer=None, verbose=True, two_way=True, lunar=False):
+def game(seconds=180.0, seed=2027, adaptive=True, viewer=None, verbose=True, two_way=True, lunar=False, boosters=True):
     two_way = bool(adaptive and two_way)
     ticks = round(seconds / DT)
     if ticks <= 0:
@@ -106,11 +115,13 @@ def game(seconds=180.0, seed=2027, adaptive=True, viewer=None, verbose=True, two
         defense=[],
         restarts=[],
         kickoffs=starts,
+        traction=TRACTION_VERSION,
         plans=[],
         seed=seed,
         controller="cycles",
         adaptive=adaptive,
         lunar=lunar,
+        boosters=boosters,
         gravity_changes=[],
         two_way=two_way,
         continuous=two_way,
@@ -143,6 +154,7 @@ def game(seconds=180.0, seed=2027, adaptive=True, viewer=None, verbose=True, two
             attacker=attacker,
             match=True,
             lunar=lunar,
+            boosters=boosters,
             live=viewer,
             **config,
         )
@@ -156,8 +168,8 @@ def game(seconds=180.0, seed=2027, adaptive=True, viewer=None, verbose=True, two
             end_vel.append(parts[-1]["qvel"][-1].copy())
             log["restarts"].append(dict(t=now, reason=last_reason, score=score.copy()))
         parts.append(a)
-        starts.append(dict(t=now, config=config, attacker=attacker, lunar=lunar))
-        lunar = r["lunar"]
+        starts.append(dict(t=now, config=config, attacker=attacker, lunar=lunar, boosters=boosters))
+        lunar, boosters = r["lunar"], r["boosters"]
         attack_ticks += r["attack_ticks"]
         for key in ("goals", "contacts", "defense", "plans", "turnovers", "interventions", "gravity_changes"):
             for event in r[key]:
@@ -227,6 +239,7 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=2027)
     ap.add_argument("--out", type=Path, default=Path("runs/Game"))
     ap.add_argument("--live", action="store_true")
+    ap.add_argument("--no-boosters", action="store_true", help="Disable descent jets while keeping lunar gravity")
     ap.add_argument("--lunar", action="store_true", help="Use 1.62 m/s² gravity and descent jets")
     ap.add_argument(
         "--baseline", action="store_true", help="Use the previous single defensive waypoint"
@@ -240,7 +253,7 @@ if __name__ == "__main__":
     viewer = Stadium() if args.live else None
     try:
         data, log = game(
-            args.duration, args.seed, not args.baseline, viewer, two_way=not args.fixed_roles, lunar=args.lunar
+            args.duration, args.seed, not args.baseline, viewer, two_way=not args.fixed_roles, lunar=args.lunar, boosters=not args.no_boosters
         )
         save(args.out, data, log)
         print("Final", log["score"], log["seconds"], "s", log["route_evaluations"], "routes")

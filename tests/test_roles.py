@@ -18,6 +18,35 @@ class TwoWayMatch(unittest.TestCase):
         m, d, players = create(match=True)
         return MatchBrain(m, d, players, pace=3.15, press=0.58, attacker=attacker, **kwargs)
 
+    def test_kickoff_approach_is_not_a_scrum(self):
+        brain = self.ready(lunar=True)
+        brain.d.qpos[-7:-5] = [0, 0]
+        brain.d.qpos[:2] = [-2.2, 0]
+        brain.d.qpos[36:38] = [1.62, 0]
+        brain.d.time = 3.74
+        move = brain.tactics(0, np.zeros(2), np.array([1, 0]), "pursue", 2.5)
+        self.assertEqual(move[2], "pursue")
+        self.assertFalse(brain.reached)
+        self.assertEqual(brain.last_move, brain.d.time)
+        brain.d.qpos[36] = 0.72
+        brain.tactics(0, np.zeros(2), np.array([1, 0]), "pursue", 2.5)
+        self.assertTrue(brain.reached)
+
+    def test_corner_taker_survives_clock_change_and_yields_on_fall(self):
+        brain = self.ready(lunar=True)
+        brain.mark = np.array([4.37, 2.71])
+        brain.d.qpos[-7:-5] = brain.mark
+        brain.d.qpos[:2] = [3.7, 2.60]
+        brain.d.qpos[36:38] = [2, 2.18]
+        brain.d.time = 4.2
+        args = (0, np.zeros(2), np.array([1, 0]), "pursue", 2.5)
+        self.assertEqual(brain.tactics(*args)[2], "unpin")
+        brain.d.time = 6.5
+        brain.d.qpos[36:38] = [3.95, 2.68]
+        self.assertEqual(brain.tactics(*args)[2], "unpin")
+        brain.recovery[0] = {"stage": "down"}
+        self.assertEqual(brain.tactics(*args)[2], "make room")
+
     def test_rotated_live_plans(self):
         """A rotated play must yield the same race, goal target and defense."""
         records = []

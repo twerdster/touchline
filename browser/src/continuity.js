@@ -32,7 +32,7 @@ export function place(match,x,y,kind='return') {
     q.set(trial.qpos.subarray(72),72);d.qvel.fill(0,70);d.qacc_warmstart.fill(0,70);
     match.pending=0;match.out=null;
     const brain=match.brain;
-    brain.clearShot();brain.mark=[a,b];brain.lastMove=brain.tick;brain.next=brain.tick;brain.advantageTicks=0;brain.plan=null;
+    brain.clearShot();brain.mark=[a,b];brain.reached=false;brain.lastMove=brain.tick;brain.next=brain.tick;brain.advantageTicks=0;brain.plan=null;
     for(let i=0;i<2;i++)match.cancelStrike(i);
     // Refresh FK on interactive edits without changing the players' solver state.
     if(kind==='placement')mj.mj_kinematics(m,d);

@@ -1,41 +1,44 @@
 // Only goals reset the world. Explicit ball edits and assisted stands are
 // separated from ordinary motor control in continuity.js.
 import {recover,lost,place} from './continuity.js';
-import {Gait} from './gait.js';
+import {Gait,PairedTracker} from './gait.js';
 import {Tactics} from './tactics.js';
 import {Forecast} from './forecast.js';
 import {Strikes} from './strike.js';
 import {gravity,Thrusters} from './gravity.js';
 
 export class Match {
-  constructor(mj, ort, session, cfg, pitch, scene, ball) {
+  constructor(mj, ort, session, cfg, pitch, scene, ball, {mobile=false}={}) {
     Object.assign(this,{mj,ort,session,cfg,pitch});
     this.model=mj.MjModel.from_xml_string(scene);
     if(this.model.nq!==79 || this.model.nv!==76 || this.model.nu!==58 || this.model.nbody!==62)
       throw Error('Unexpected match model');
     this.live=new mj.MjData(this.model);
     this.forecast=new Forecast(mj,ball);
+    this.mobile=mobile;
+    this.tracker=new PairedTracker(cfg,ort,session);
     this.fk=new mj.MjData(this.model);
   }
 
-  setField(lunar){
+  setField(lunar,boosters=this.boosters??true){
+    this.boosters=boosters;
     this.lunar=lunar;
     gravity(this.model,lunar);
     gravity(this.forecast.model,lunar);
     this.thrusters=new Thrusters([this.model.body_subtreemass[1],this.model.body_subtreemass[31]]);
     this.live.qfrc_applied[2]=this.live.qfrc_applied[37]=0;
   }
-  changeGravity(lunar){
-    if(typeof lunar!=='boolean'||this.tick>=9000)return false;
-    this.setField(lunar);
+  changeGravity(lunar,boosters=this.boosters??true){
+    if(typeof lunar!=='boolean'||typeof boosters!=='boolean'||this.tick>=9000)return false;
+    this.setField(lunar,boosters);
     this.brain.next=this.brain.tick;
     this.brain.plan=null;
     for(let i=0;i<2;i++)this.cancelStrike(i);
     this.prepare(true);
     return true;
   }
-  start(seed=2027,lunar=false){
-    this.setField(lunar);
+  start(seed=2027,lunar=false,boosters=true){
+    this.setField(lunar,boosters);
     this.jetTicks=[0,0];
     this.seed=seed; this.direction=0;this.changed=null; this.tick=0; this.play=-1; this.score=[0,0];
     this.decisions=0; this.rollouts=0; this.falls=0; this.peak=0;
@@ -67,7 +70,7 @@ export class Match {
     this.brain=new Tactics(form,kicks=>this.forecast.project(d,kicks));
     this.gait=[0,1].map(i=>new Gait(i,q,cfg,this.ort,this.session));
     if(this.strikes) this.strikes.dispose();
-    this.strikes=new Strikes(mj,m,d,pitch.toes);
+    this.strikes=new Strikes(mj,m,d,pitch.toes,this.mobile);
     this.begin=this.tick;this.assists=[null,null];this.out=null;this.low=[0,0];
     this.pending=0; this.direction=0; this.scored=-1;
     this.reason=reason; this.latest=null;
@@ -86,6 +89,7 @@ export class Match {
   }
   prepare(edit=false){
     const {brain,gait,live:d}=this;
+    brain.lunar=this.lunar;
     const before=brain.attacker;
     this.decision=brain.step(d.qpos,d.qvel,gait.map(g=>g.heading),this.direction!==0,edit,this.assists);
     if(before!==brain.attacker)this.turnovers++;
@@ -125,15 +129,26 @@ export class Match {
     const {mj,model:m,live:d,brain,gait,strikes}=this;
     const q=d.qpos,v=d.qvel;
     const decision=this.decision;
-    strikes.thrusters=this.lunar?this.thrusters:null;
+    strikes.thrusters=this.lunar&&this.boosters?this.thrusters:null;
     strikes.assists=this.assists;
     this.attackTicks[brain.attacker]++;
     const windows=gait.map((g,i)=>this.assists[i]?null:g.advance(q,v,decision[i].vel,decision[i].face,decision[i].filtered));
-    const count=strikes.rollouts;
-    for(let i=0;i<2;i++){
+    // Do not apply motor commands until both sides have searched from the
+    // same physical state. The first nominal forecast action is also the
+    // live action, so compute it only once, before forking policy histories.
+    const nominal=this.tracker.targets;
+    if(windows[0]&&windows[1]){
+      for(let i=0;i<2;i++)gait[i].observe(q,v,windows[i]);
+      await this.tracker.act(gait[0],gait[1]);
+    }else{
+      for(let i=0;i<2;i++)if(windows[i])await gait[i].act(q,v,windows[i],0,nominal[i]);
+    }
+    const count=strikes.rollouts, first=strikes.priority;
+    for(let turn=0;turn<2;turn++){
+      const i=turn===0?first:1-first;
       if(this.assists[i])continue;
       const trials=strikes.rollouts, swings=strikes.kicks;
-      await strikes.choose(i,gait[i],windows[i],decision[i]);
+      await strikes.choose(i,gait[i],windows[i],decision[i],nominal[i]);
       this.trialsByPlayer[i]+=strikes.rollouts-trials;
       this.swingsByPlayer[i]+=strikes.kicks-swings;
       if(strikes.kicks>swings)(brain.attacker===i?this.attackSwings:this.defensiveSwings)[i]++;
@@ -144,11 +159,11 @@ export class Match {
         this.intent[i]=this.assists[i].stage;
         gait[i].apply(d.ctrl,q.subarray(36*i+7,36*i+36));continue;
       }
-      const angles=await gait[i].act(q,v,windows[i]);
+      const angles=nominal[i];
       this.intent[i]=strikes.apply(i,angles)||decision[i].intent;
       gait[i].apply(d.ctrl,angles);
     }
-    if(this.lunar){
+    if(this.lunar&&this.boosters){
       this.thrusters.apply(d,this.assists);
       for(let i=0;i<2;i++)if(this.thrusters.level[i])this.jetTicks[i]++;
     }
@@ -202,7 +217,7 @@ export class Match {
       for(let k=0;k<4;k++) xyz[7*i+k+3]=r[4*i+k];
     }
     const msg={type:'frame',xyz,t:this.tick/50,play:this.play,score:this.score,ball:Array.from(d.qvel.slice(70,73)),roles:this.roles,intent:this.intent,done:this.tick===9000,reason:this.reason,plan:this.changed};
-    msg.lunar=this.lunar;
+    msg.lunar=this.lunar;msg.boosters=this.boosters;
     msg.jets=this.thrusters.level.slice();
     msg.shotTarget=msg.done||this.direction||this.assists[this.brain.attacker]
       ?null:this.brain.shotTarget;
@@ -213,7 +228,7 @@ export class Match {
     return msg;
   }
   stats(){
-    return {lunar:this.lunar,jetTicks:this.jetTicks,turnovers:this.turnovers,attackSeconds:this.attackTicks.map(k=>k/50),defenseByPlayer:this.defenseByPlayer,
+    return {lunar:this.lunar,boosters:this.boosters,jetTicks:this.jetTicks,turnovers:this.turnovers,attackSeconds:this.attackTicks.map(k=>k/50),defenseByPlayer:this.defenseByPlayer,
       trialsByPlayer:this.trialsByPlayer,swingsByPlayer:this.swingsByPlayer,
       attackSwings:this.attackSwings,defensiveSwings:this.defensiveSwings,ballImpacts:this.ballImpacts,
       seconds:this.tick/50,score:this.score,plays:this.play+1,goalTimes:this.goalTimes,falls:this.falls,stands:this.stands,returns:this.returns,placements:this.placements,peak:this.peak,defense:this.decisions,routes:this.decisions*7,kickTrials:this.rollouts,restarts:this.restarts};

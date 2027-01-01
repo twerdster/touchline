@@ -14,7 +14,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/Ap
 try{
  const page=await browser.newPage();page.on('console',s=>console.log(s.text().slice(0,550)));page.on('pageerror',console.error);
  await page.goto('http://127.0.0.1:'+app.address().port);
- const result=await page.evaluate(async({seed,lunar})=>{
+ const result=await page.evaluate(async({seed,lunar,mobile})=>{
   const get=async k=>new Response((await fetch(k+'.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const data={};await Promise.all(['gait','ort','mujoco','match','ball','tracker','pitch'].map(async k=>data[k]=await get(k)));
   const worker=new Worker(URL.createObjectURL(new Blob([await get('worker')],{type:'text/javascript'})));
@@ -82,9 +82,9 @@ try{
       if(prev%500===0||f.reason||[50,100,150].includes(prev))console.log(f.t,f.play,f.reason||'',f.score.join('-'),f.xyz[9].toFixed(2),f.xyz[219].toFixed(2),'wall',Math.round(performance.now()-start));
       if(f.done){clearTimeout(timeout);ok({activity,events,closeSpells,approach,intentTicks,observedJets,jetBursts,longestPulse,firstBurn,highestPelvis,maxStationary:quiet/50,frames,plans,changes,peak,ball,touch,wall:(performance.now()-start)/1000,...f.stats});worker.terminate();}
     };
-    worker.postMessage({type:'boot',data},Object.values(data));
+    worker.postMessage({type:'boot',data:{...data,mobile}},Object.values(data));
   });
- },{seed:Number(process.argv[3]||2027),lunar:process.env.MOON==='1'});
+ },{seed:Number(process.argv[3]||2027),lunar:process.env.MOON==='1',mobile:process.env.MOBILE==='1'});
  result.nearIdleSeconds=Number(result.closeSpells.reduce((sum,c)=>sum+c.seconds,0).toFixed(2));
  result.longestNearIdle=Math.max(0,...result.closeSpells.map(c=>c.seconds));
  // Read actual impulses, counting consecutive contacts from one swing only once.

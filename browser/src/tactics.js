@@ -156,6 +156,7 @@ export class Tactics {
     this.tick = 0;
     this.mark = [0, 0];
     this.lastMove = 0;
+    this.reached = false;
     this.plan = null;
     this.decisions = 0;
     this.next = 0;
@@ -351,8 +352,23 @@ export class Tactics {
     if(attempt&&(wait<2||this.tick<145)){
       ({dest,face,intent,limit}=attempt);
     }else if(wait>1.25&&this.tick>145&&!this.scored){
-      const cycle=Math.floor((wait-1.25)/2.1),phase=wait-1.25-2.1*cycle;
+      // Let the first run-up finish. A timer can call a player away just
+      // before contact, especially after a change of direction in low gravity.
+      // At 1 g the runners can change direction within the original 2.1 s
+      // interval. Keep alternating approach angles in an Earth-gravity scrum.
+      const cycle=this.lunar?0:Math.floor((wait-1.25)/2.1);
+      const phase=wait-1.25-2.1*cycle;
       let taker=(this.attacker+cycle)%2;
+      if(this.lunar&&wait>3.35){
+        if(this.takeAt!==this.lastMove){
+          this.takeAt=this.lastMove;
+          this.taker=length(this.pos[0],b)<length(this.pos[1],b)?0:1;
+        }
+        const j=this.taker;
+        if(!this.assists[1-j]&&(this.assists[j]||length(this.pos[j],b)>length(this.pos[1-j],b)+1.05))
+          this.taker=1-j;
+        taker=this.taker;
+      }
       if(this.assists[taker])taker=1-taker;
       const inward=sub([clamp(b[0],-4.1,4.1),clamp(b[1],-2.55,2.55)],b);
       const dir=size(inward)>.05?unit(inward):[2*taker-1,0];
@@ -406,6 +422,11 @@ export class Tactics {
       this.mark = this.ball;
       this.lastMove = this.tick;
     }
+    // A stationary kickoff or placement is not a scrum. In lunar gravity
+    // the approach can take several seconds. Only start timing a failed
+    // release once a player has actually arrived within striking distance.
+    if(this.lunar&&!this.reached&&this.pos.every(p=>length(p,this.ball)>.8))this.lastMove=this.tick;
+    else this.reached=true;
     const measured=[pair(qvel,0),pair(qvel,35)];
     if(!edit)this.filtered=this.filtered.map((v,i)=>add(v,.18,sub(measured[i],v)));
     if (!goalScored) {

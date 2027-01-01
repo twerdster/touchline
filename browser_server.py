@@ -36,7 +36,8 @@ class Stream:
 
     on_plan = True
 
-    def __init__(self, publish, speed=1.0, lunar=False):
+    def __init__(self, publish, speed=1.0, lunar=False, boosters=True):
+        self.boosters = boosters
         self.lunar = lunar
         self.publish = publish
         self.speed = speed
@@ -150,6 +151,7 @@ class Stream:
             ),
             recovery=brain.recovery.copy(),
             lunar=brain.lunar,
+            boosters=brain.boosters,
             jets=brain.jets.level.copy() if not done else [0.0, 0.0],
         )
         history = brain.defense.history
@@ -159,7 +161,7 @@ class Stream:
         return packet
 
     def run(self, seed, duration):
-        data, log = game(seconds=duration, seed=seed, viewer=self, verbose=False, lunar=self.lunar)
+        data, log = game(seconds=duration, seed=seed, viewer=self, verbose=False, lunar=self.lunar, boosters=self.boosters)
         with self.ready:
             self.finished = True
             queued = list(self.edits)
@@ -302,11 +304,12 @@ def app_for(dist=DIST, duration=180.0, lan_ip=None, token=None):
                         if type(seed) is not int or not 0 <= seed < 2**32:
                             raise ValueError
                         lunar = cmd.get("lunar", False)
-                        if type(lunar) is not bool:
+                        boosters = cmd.get("boosters", True)
+                        if type(lunar) is not bool or type(boosters) is not bool:
                             raise ValueError
                         await stop()
                         generation += 1
-                        stream = Stream(publish, speed, lunar)
+                        stream = Stream(publish, speed, lunar, boosters)
                         task = asyncio.create_task(simulate(stream, seed))
                     elif name == "speed":
                         value = cmd.get("speed")
@@ -317,12 +320,15 @@ def app_for(dist=DIST, duration=180.0, lan_ip=None, token=None):
                             stream.command(name, speed)
                     elif name == "gravity":
                         lunar, rid = cmd.get("lunar"), cmd.get("requestId")
+                        boosters = cmd.get("boosters")
+                        if "boosters" in cmd and type(boosters) is not bool:
+                            raise ValueError
                         if type(lunar) is not bool or type(rid) is not int or not 0 <= rid < 2**53:
                             raise ValueError
                         if (
                             not stream
                             or cmd.get("generation", generation) != generation
-                            or not stream.enqueue("gravity", rid, lunar)
+                            or not stream.enqueue("gravity", rid, lunar, boosters)
                         ):
                             await ws.send_json(
                                 dict(type="gravityRejected", requestId=rid, generation=generation)

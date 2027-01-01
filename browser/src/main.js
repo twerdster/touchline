@@ -1,4 +1,5 @@
 import {Ground} from './scene.js';
+import {buildCage} from './cage.js';
 import {grokDispatch} from './grok.js';
 
 const $=id=>document.getElementById(id);
@@ -29,6 +30,11 @@ if(!['park','moon'].includes(scenery)){
 // Commit a location and its gravity together when the engine confirms the change.
 let moonPreference=scenery==='park'||params.get('gravity')!=='earth',lunarGravity=scenery==='moon'&&moonPreference;
 let gravityId=0,pendingGravity=null,pendingScene=null;
+let boosters=true;
+try{boosters=localStorage.getItem('touchline.boosters')!=='off'}catch{}
+if(['on','off'].includes(params.get('boosters')))boosters=params.get('boosters')==='on';
+const mobile=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>1||Math.min(screen.width,screen.height)<700;
+let cage=null,inCage=false,resumeAfterCage=false,cageTime=0;
 const embedded=!!$('file-arena');
 const canHost=!embedded && /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname)&&params.has('mode');
 let mode=canHost&&params.get('mode')==='host'?'host':'local';
@@ -124,26 +130,37 @@ function paintGravity(){
  btn.disabled=btn.hidden||!ready||done||pendingGravity!==null;
  $('scenery').disabled=!ready||pendingGravity!==null;
  document.body.dataset.gravity=lunarGravity?'moon':'earth';
+ const assist=$('boosters');
+ assist.hidden=!lunarGravity||btn.hidden;
+ assist.disabled=assist.hidden||btn.disabled;
+ assist.setAttribute('aria-checked',String(boosters));
+ document.body.dataset.boosters=lunarGravity&&boosters?'on':'off';
+ $('cage').disabled=!ready||pendingGravity!==null;
 }
 function syncLocation(){
  const url=new URL(location.href);
  url.searchParams.set('scene',scenery);
  url.searchParams.set('gravity',lunarGravity?'moon':'earth');
+ url.searchParams.set('boosters',boosters?'on':'off');
  try{history.replaceState(history.state,'',url)}catch{}
 }
-function changeGravity(lunar,nextScene){
- settings(false);
+function changeGravity(lunar,nextScene,assist=boosters){
+ if(assist===boosters)settings(false);
  pendingScene=nextScene;pendingGravity=++gravityId;paintGravity();
- send({type:'gravity',generation:gen,requestId:pendingGravity,lunar});
+ send({type:'gravity',generation:gen,requestId:pendingGravity,lunar,boosters:assist});
 }
 $('gravity').onclick=()=>{
  if(scenery!=='moon'||!ready||done||pendingGravity!==null||ground.ballControl.active||pendingPlacement!==null)return;
  changeGravity(!lunarGravity,scenery);
 };
+$('boosters').onclick=()=>{
+ if(!lunarGravity||$('boosters').disabled||ground.ballControl.active||pendingPlacement!==null)return;
+ changeGravity(lunarGravity,scenery,!boosters);
+};
 function bindBall(){
  const control=ground.ballControl;
  control.begin=()=>{
-   if(!ready||done||!prev||pendingPlacement||pendingGravity!==null||prev.play===goalPlay)return false;
+   if(inCage||!ready||done||!prev||pendingPlacement||pendingGravity!==null||prev.play===goalPlay)return false;
    wasPlaying=playing;
    if(playing)pause(false);
    document.body.dataset.dragging='true';$('ballTarget').classList.remove('hint');
@@ -187,7 +204,7 @@ function kickoff(first=false){
  $('orange').textContent=$('blue').textContent='0';showRoles(null);
  ground.plan(null);ground.cut=true;
  pendingScene=pendingGravity=null;paintGravity();
- send({type:first?'start':'reset',seed,generation:gen,lunar:lunarGravity});playState();
+ send({type:first?'start':'reset',seed,generation:gen,lunar:lunarGravity,boosters});playState();
 }
 function pause(toggle){
  if(!ready||ground.ballControl.active)return;
@@ -223,12 +240,16 @@ function handle(f){
    // Flush buffered old-gravity frames, including any unshown scoring events.
    // Replacing the latest frame also makes the new state visible while paused.
    while(frames.length)show(frames.shift());
-   const nextScene=pendingScene;
+   const nextScene=pendingScene,boostChanged=boosters!==f.boosters;
+   if(typeof f.boosters==='boolean'){
+     boosters=f.boosters;
+     if(boostChanged)try{localStorage.setItem('touchline.boosters',boosters?'on':'off')}catch{}
+   }
    pendingScene=pendingGravity=null;lunarGravity=f.lunar;head=null;
    if(nextScene==='moon')moonPreference=lunarGravity;
    if(nextScene!==scenery)setScenery(nextScene);
    displayTime=f.t;arrival=performance.now();show(f);paintGravity();syncLocation();
-   if(!done)status(lunarGravity?'Moon gravity · 1.62 m/s²':'Earth gravity · 9.81 m/s²');
+   if(!done)status(boostChanged?(boosters?'Boosters on':'Boosters off'):lunarGravity?'Moon gravity · 1.62 m/s²':'Earth gravity · 9.81 m/s²');
    return;
  }
  if(f.placement!==undefined&&f.placement===pendingPlacement){
@@ -274,6 +295,10 @@ function show(f){
 let last=performance.now();
 function animate(time){
  const dt=Math.max(0,Math.min(.124,(time-last)/1000));last=time;
+ if(inCage){
+   cageTime+=Math.min(dt,.06);cage.render(cageTime);
+   requestAnimationFrame(animate);return;
+ }
  if((playing||!prev)&&frames.length){
    let limit=frames.at(-1).t;
    if(time-arrival>65)displayTime+=dt*speed;
@@ -285,7 +310,7 @@ function animate(time){
    const f=head&&head.play===prev.play?Math.max(0,Math.min(1,(displayTime-prev.t)/(head.t-prev.t||1))):0;
    ground.pose(prev.xyz,f?head.xyz:prev.xyz,f);
  }
- ground.plan(ground.ballControl.preview?null:plan);ground.render(dt,prev?.play||0,prev);
+ ground.plan(ground.ballControl.preview?null:plan);ground.render(dt,prev?.play||0,prev,!playing);
  requestAnimationFrame(animate);
 }
 paintGravity();
@@ -339,6 +364,26 @@ function settings(open){
  if(open){$('seed').value=String(seed);$('mode').value=mode;explain()}
 }
 $('engine').onclick=()=>settings($('settings').hidden);
+function prepareCage(){
+ if(!cage)cage=buildCage(ground);
+ return cage;
+}
+function enterCage(){
+ if(inCage||!ready||pendingGravity!==null||pendingPlacement!==null||ground.ballControl.active)return;
+ settings(false);prepareCage();
+ resumeAfterCage=playing&&!done;
+ if(resumeAfterCage)pause(false);
+ cageTime=0;inCage=true;document.body.dataset.cage='true';$('fightHud').hidden=false;
+ $('pitch').style.pointerEvents='none';$('leaveCage').focus({preventScroll:true});
+}
+function leaveCage(){
+ if(!inCage)return;
+ inCage=false;document.body.dataset.cage='false';$('fightHud').hidden=true;$('pitch').style.pointerEvents='';
+ ground.cut=true;
+ if(resumeAfterCage&&!done)pause(true);
+ $('engine').focus({preventScroll:true});
+}
+$('cage').onclick=enterCage;$('leaveCage').onclick=leaveCage;
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.right'))settings(false)});
 $('about').onclick=()=>{settings(false);$('info').showModal()};
 $('dismiss').onclick=()=>$('info').close();
@@ -350,16 +395,20 @@ $('kickoff').onclick=()=>{
  }else kickoff();
 };
 document.addEventListener('keydown',e=>{
+ if(inCage){
+   if(e.key==='Escape'||e.key.toLowerCase()==='x'){e.preventDefault();leaveCage()}
+   return;
+ }
  if(e.key==='Escape')settings(false);
  if(e.target===$('radio')&&(e.key===' '||e.key==='Enter'))return;
  if(e.repeat||e.metaKey||e.altKey||e.ctrlKey||$('info').open||/INPUT|SELECT/.test(e.target.tagName))return;
  if(e.key==='Escape'&&ground.ballControl.active){ground.ballControl.clear();ground.ballControl.end(null);return}
  if(ground.ballControl.active)return;
- const key={h:'headcams','1':'orangeCam','2':'blueCam',' ':'play',r:'reset',c:'camera',d:'routes',m:'audio',l:'scenery',g:'gravity',f:'expand'}[e.key.toLowerCase()];
+ const key={h:'headcams','1':'orangeCam','2':'blueCam',' ':'play',r:'reset',c:'camera',d:'routes',m:'audio',l:'scenery',g:'gravity',b:'boosters',x:'cage',f:'expand'}[e.key.toLowerCase()];
  if(key){e.preventDefault();$(key).click()}
 });
 document.addEventListener('visibilitychange',()=>{
- if(!ready||done)return;
+ if(!ready||done||inCage)return;
  if(document.hidden&&ground.ballControl.active){
    pausedByTab=wasPlaying;wasPlaying=false;
    ground.ballControl.clear();ground.ballControl.end(null);
@@ -374,7 +423,7 @@ async function asset(name){
    const bytes=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),s=>s.charCodeAt(0));
    tag.remove();stream=new Blob([bytes]).stream();
  }else{
-   const response=await fetch('./'+name+'.bin');
+   const response=await (window.touchlineAssets?.[name]??fetch('./'+name+'.bin'));
    if(!response.ok)throw Error('Asset unavailable: '+name+' ('+response.status+')');
    stream=response.body;
  }
@@ -383,8 +432,20 @@ async function asset(name){
  return buf;
 }
 async function boot(){
+ // Start transfers and decoding before GPU initialization. The worker can
+ // compile physics, load the policy and warm inference as the field builds.
+ const assets={};
+ for(const name of (mode==='host'?['arena']:['worker','mujoco','ort','tracker','arena','match','ball','pitch','gait'])){
+   assets[name]=asset(name);
+ }
  ground=new Ground($('pitch'));bindBall();
- const stadium=asset('arena').then(b=>ground.load(b)).then(()=>{setScenery(scenery);requestAnimationFrame(animate);$('phase').textContent='Starting the match'});
+ const stadium=assets.arena.then(b=>ground.load(b)).then(()=>{
+   setScenery(scenery);requestAnimationFrame(animate);
+   $('phase').textContent='Starting the match';
+   // Build the bonus scene while the policy is loading, not on the first tap.
+   if('requestIdleCallback' in window)requestIdleCallback(prepareCage,{timeout:650});
+   else setTimeout(prepareCage,60);
+ });
  if(mode==='host'){
    await stadium;
    engine=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live');
@@ -392,12 +453,22 @@ async function boot(){
    engine.onerror=()=>fail(Error('Unable to connect to the Mac. Check the host terminal.'));
    engine.onclose=()=>{if(!done)fail(Error('Stream closed. Reopen the link from the host terminal.'))};
  }else{
-   const data={};await Promise.all([stadium,...['match','ball','pitch','gait','mujoco','tracker','ort','worker'].map(async name=>data[name]=await asset(name))]);
-   const src=URL.createObjectURL(new Blob([data.worker],{type:'text/javascript'}));delete data.worker;
-   engine=new Worker(src);
-   engine.onmessage=e=>{if(e.data.type==='ready')URL.revokeObjectURL(src);handle(e.data)};
-   engine.onerror=e=>fail(Error(e.message||'The simulation worker could not start.'));
-   engine.postMessage({type:'boot',data},Object.values(data));
+   const data={};
+   const workerBoot=async()=>{
+     const src=URL.createObjectURL(new Blob([await assets.worker],{type:'text/javascript'}));
+     engine=new Worker(src);
+     engine.onmessage=e=>{
+       if(e.data.type==='ready'){
+         URL.revokeObjectURL(src);
+         stadium.then(()=>handle(e.data)).catch(fail);
+       }else handle(e.data);
+     };
+     engine.onerror=e=>fail(Error(e.message||'The simulation worker could not start.'));
+     await Promise.all(['match','ball','pitch','gait','mujoco','tracker','ort'].map(async name=>data[name]=await assets[name]));
+     const transfer=Object.values(data);data.mobile=mobile;
+     engine.postMessage({type:'boot',data},transfer);
+   };
+   await Promise.all([stadium,workerBoot(),...Object.values(assets)]);
  }
 }
 boot().catch(fail);

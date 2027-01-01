@@ -98,3 +98,25 @@ test('blocked, high and post-whistle balls never display an open shot',()=>{
   a.step();assert.equal(a.brain.shotTarget,null);
   a.q[74]=.11;a.step(true);assert.equal(a.brain.shotTarget,null);
 });
+test('a long kickoff approach never asks the closest player to yield before reaching the ball',()=>{
+  const a=state();
+  a.q[0]=-2.2;a.q[36]=1.62;a.q[72]=0;
+  a.brain.lunar=true;a.brain.tick=187;
+  for(const d of a.step())assert(!['make room','run-up','unpin'].includes(d.intent));
+  assert.equal(a.brain.reached,false);
+  assert.equal(a.brain.lastMove,187);
+  a.q[36]=.72;a.step();assert.equal(a.brain.reached,true);
+  a.brain.tick+=95;a.step();assert.equal(a.brain.lastMove,187);
+});
+test('an upright taker keeps the corner approach through a timer change and yields on a fall',()=>{
+  const a=state();
+  a.q[0]=3.7;a.q[1]=2.60;a.q[36]=2;a.q[37]=2.18;
+  a.q[72]=4.37;a.q[73]=2.71;
+  Object.assign(a.brain,{tick:210,lunar:true,lastMove:0,reached:true,mark:[4.37,2.71]});
+  a.step();assert.equal(a.brain.taker,0);
+  a.brain.tick=325;
+  a.q[36]=3.95;a.q[37]=2.68;
+  a.step();assert.equal(a.brain.taker,0);
+  a.brain.step(a.q,a.v,a.h,false,false,[{stage:'down'},null]);
+  assert.equal(a.brain.taker,1);
+});

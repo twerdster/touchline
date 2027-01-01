@@ -11,8 +11,8 @@ function seeded(seed) {
 
 // A seamless 12 m tile. Bake tiny impact bowls and the grazing illumination
 // into the albedo once, leaving the per-frame work to the standard material.
-function dustTexture() {
-  const size = 512, mask = size - 1, random = seeded(5369);
+function dustTexture(size) {
+  const mask = size - 1, random = seeded(5369);
   const tone = new Float32Array(size * size);
   const pixels = new Uint8Array(size * size * 4);
   for (let n = 4; n <= 128; n *= 2) {
@@ -29,7 +29,7 @@ function dustTexture() {
       }
     }
   }
-  for (let i = 0; i < 1450; i++) {
+  for (let i = 0; i < (size===512?1450:400); i++) {
     const cx = random() * size, cy = random() * size;
     const radius = 1.1 + 9 * random() ** 5, dia = 1.6 * radius;
     const strength = 9 + 33*random();
@@ -69,7 +69,7 @@ function mountains(angle, radius, phase) {
   return [center, width, radius * (.017 + .078*crest)];
 }
 
-function basin() {
+function basin(compact) {
   const random = seeded(22054);
   const impacts = [];
   for (let i=0; i<92; i++) {
@@ -77,7 +77,7 @@ function basin() {
     const r = min(radius*.11, (radius-19)*.63, 1.3+6*random()**2);
     impacts.push([radius*cos(angle), radius*sin(angle), r, r*(.11+random()*.12)]);
   }
-  const count = 288, rings = 135;
+  const count = compact?168:288, rings = compact?76:135;
   const positions = [], colors = [], uv = [], indices = [];
   const ranges = Array.from({length: count}, (_,j) => [
     mountains(tau*j/count, 42, .5),
@@ -85,7 +85,11 @@ function basin() {
     mountains(tau*j/count, 158, 3.3),
   ]);
   for (let k=0; k<=rings; k++) {
-    const radius = k<2 ? k*19 : 19 + .36*(k-1) + .0092*(k-1)**2;
+    const step = (k-1)*134/(rings-1);
+    const radius = k<2 ? k*19 : 19 + .36*step + .0092*step**2;
+    // Test only craters whose bounding circles intersect this annulus.
+    const reach = .5*(.29+.013*k);
+    const nearby = impacts.filter(([x,z,s])=>abs(Math.hypot(x,z)-radius)<=1.55*s+reach);
     for (let j=0;j<count;j++) {
       const t = j*tau/count;
       const r = radius + (k>1 ? (random()-.5)*(.29+.013*k) : 0);
@@ -99,7 +103,7 @@ function basin() {
           const slope = abs(r-center) / width;
           if (slope < 1) h += peak * (1-slope)**1.3;
         }
-        if (r<110) for (const [cx,cz,size,depth] of impacts) {
+        if (r<110) for (const [cx,cz,size,depth] of nearby) {
           const dx = x-cx, dz = z-cz, dd = dx*dx + dz*dz;
           if (dd>size*size*2.4) continue;
           const u = sqrt(dd)/size;
@@ -138,14 +142,14 @@ function basin() {
     albedo.setXYZ(i,gain*albedo.getX(i),gain*albedo.getY(i),gain*albedo.getZ(i));
   }
   const mesh = new T.Mesh(g,new T.MeshStandardMaterial({
-    map:dustTexture(),vertexColors:true,roughness:1,metalness:0,
+    map:dustTexture(compact?256:512),vertexColors:true,roughness:1,metalness:0,
   }));
   mesh.receiveShadow = true;
   mesh.name = 'Impact basin';
   return mesh;
 }
 
-function basalt(group) {
+function basalt(group,compact) {
   const random = seeded(183356);
   const samples = [[],[],[],[]];
   function place(x,z,r) {
@@ -157,7 +161,7 @@ function basalt(group) {
     samples[variant].push([x,z,r]);
   }
   // Broken boulders cast off clusters of smaller fragments.
-  for(let j=0;j<285;j++) {
+  for(let j=0;j<(compact?110:285);j++) {
     const a = random()*tau, d = 4.9+13.2*random(), x = d*cos(a), z = d*sin(a);
     const size=.041+.39*random()**4;
     place(x,z,size);
@@ -213,10 +217,10 @@ function basalt(group) {
   group.add(shadow);
 }
 
-export function buildRegolith() {
+export function buildRegolith(compact=false) {
   const terrain=new T.Group();
   terrain.name='Lunar terrain';
-  terrain.add(basin());
-  basalt(terrain);
+  terrain.add(basin(compact));
+  basalt(terrain,compact);
   return terrain;
 }

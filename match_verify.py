@@ -18,7 +18,7 @@ import mujoco as mj
 import numpy as np
 
 from continuity import Continuity
-from engine import create
+from engine import TRACTION_VERSION, create
 from verify import require
 from team_names import team_index
 from lunar import DescentJets, MAX_ACCEL, select_gravity
@@ -196,6 +196,9 @@ def verify(path, seconds=180.0):
     """Check the duration, physical steps, declared interventions and restarts."""
     path = Path(path)
     log = json.loads(path.with_suffix(".json").read_text())
+    # Earlier full-match recordings used the unmodified G1 shoe material.
+    traction = log.get("traction")
+    require(traction in (None, TRACTION_VERSION), "unsupported traction model")
     with np.load(path, allow_pickle=False) as data:
         q, v, u, ends, end_v = (data[k] for k in ("qpos", "qvel", "ctrl", "ends", "end_velocities"))
         dt = float(data["dt"])
@@ -249,6 +252,8 @@ def verify(path, seconds=180.0):
     falls = []
     wrench = np.empty(6)
     continuous = log.get("continuous", False)
+    boosters = log.get("boosters", True)
+    require(type(boosters) is bool, "invalid booster selection")
     lunar = log.get("lunar", False)
     require(type(lunar) is bool, "invalid starting gravity")
     if thrust is not None:
@@ -266,7 +271,8 @@ def verify(path, seconds=180.0):
             "gravity edit off clock",
         )
         last_change = k
-        changes.setdefault(k, []).append(row["lunar"])
+        require(type(row.get("boosters", True)) is bool, "invalid booster edit")
+        changes.setdefault(k, []).append((row["lunar"], row.get("boosters", True)))
     lunar_ticks = 0
     jet_starts = np.zeros(2, dtype=int)
     observed = []
@@ -281,9 +287,10 @@ def verify(path, seconds=180.0):
             require(court.place(*edit["requested"]), "invalid ball placement")
 
     for play, (start, stop) in enumerate(zip(boundaries, boundaries[1:])):
-        m, d, players = create(match="kickoffs" in log)
+        m, d, players = create(match="kickoffs" in log, traction=traction == TRACTION_VERSION)
         if "kickoffs" in log:
             require(log["kickoffs"][play].get("lunar", False) is lunar, "wrong kickoff gravity")
+            require(log["kickoffs"][play].get("boosters", True) is boosters, "wrong kickoff boosters")
         select_gravity(m, lunar)
         jets = DescentJets(m)
         permitted = np.zeros(m.nv)
@@ -313,15 +320,16 @@ def verify(path, seconds=180.0):
         anchor, anchor_at = d.qpos[-7:-5].copy(), 0.0
         fell = False
         for tick in range(start + 1, stop + 1):
-            for enabled in changes.get(tick - 1, ()):
-                require(enabled != lunar, "redundant gravity change")
-                lunar = enabled
+            for enabled, thrust_enabled in changes.get(tick - 1, ()):
+                require((enabled, thrust_enabled) != (lunar, boosters), "redundant field change")
+                lunar, boosters = enabled, thrust_enabled
                 select_gravity(m, lunar)
                 jets.reset()
             gravity = mass * h * m.opt.gravity
             d.ctrl[:] = u[tick - 1]
             if lunar:
                 lunar_ticks += 1
+            if lunar and boosters:
                 previous = np.array(jets.level)
                 jets.advance(d, court.stage if continuous else (None, None))
                 jet_starts += (previous == 0) & (np.asarray(jets.level) > 0)

@@ -23,6 +23,7 @@ _SCALE = np.asarray(_CFG["action_scale"])
 _LIMITS = np.array([_CFG["ranges"][k] for k in ("lin_vel_x", "lin_vel_y", "ang_vel_z")]).T
 _DT = _CFG["step_dt"]
 _PERIOD = _CFG["gait_period"]
+TRACTION_VERSION = "grip-v1"
 
 
 def _load():
@@ -184,7 +185,12 @@ def _pitch(world):
         )
 
 
-def scene_xml(*, toe_readout=False, match=False):
+def has_traction(model):
+    """Kick rollouts must use the same sole material as the live match."""
+    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_PAIR, "turf_a_left_foot1_collision") >= 0
+
+
+def scene_xml(*, toe_readout=False, match=False, traction=True):
     """Shared MJCF for the desktop and WebAssembly engines."""
     source = ET.parse(_ASSETS / "g1.xml").getroot()
     scene = ET.Element("mujoco", model="Small-sided soccer")
@@ -236,6 +242,24 @@ def scene_xml(*, toe_readout=False, match=False):
         solref=".030 .20",
         solimp=".50 .95 .004",
     )
+    if match and traction:
+        # The original shoe's higher priority overrides the pitch material.
+        # Give only its sole capsules firmer, faster-settling turf contacts.
+        # Keep sliding possible and leave ball, shin and player impacts alone.
+        for shoe in world.iter("geom"):
+            if shoe.get("class") == "foot_capsule":
+                ET.SubElement(
+                    contact,
+                    "pair",
+                    name="turf_" + shoe.get("name"),
+                    geom1="floor",
+                    geom2=shoe.get("name"),
+                    condim="3",
+                    friction="1.3 1.3 .005 .0001 .0001",
+                    solref=".016 1",
+                    solreffriction=".010 1",
+                    solimp=".97 .98 .001",
+                )
     if toe_readout:
         # The parallel trial solver can read all four toe centres at each
         # substep without invoking Python. These sensors add no forces.
@@ -245,9 +269,11 @@ def scene_xml(*, toe_readout=False, match=False):
     return ET.tostring(scene, encoding="unicode")
 
 
-def create(*, toe_readout=False, match=False):
+def create(*, toe_readout=False, match=False, traction=True):
     """Return the model, initial state and two opposing controllers at 200 Hz."""
-    m = mj.MjModel.from_xml_string(scene_xml(toe_readout=toe_readout, match=match))
+    m = mj.MjModel.from_xml_string(
+        scene_xml(toe_readout=toe_readout, match=match, traction=traction)
+    )
     d = mj.MjData(m)
     players = [Player(m, d, prefix) for prefix in ("a_", "d_")]
     for player in players:

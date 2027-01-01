@@ -163,8 +163,8 @@ export class Gait {
     return frames;
   }
 
-  async act(qpos,qvel,frames) {
-    if (frames.length<10) throw new RangeError('BONES-SEED needs at least 10 reference samples');
+  observe(qpos,qvel,frames,offset=0) {
+    if (frames.length-offset<10) throw new RangeError('BONES-SEED needs at least 10 reference samples');
     const {q0,v0,qadr,vadr}=this.player;
     const x=this.inputs;
     anchor(x.current_anchor_rot,0,qpos,q0+3,qpos,qadr[12]);
@@ -174,23 +174,56 @@ export class Gait {
     }
     for (let j=0;j<3;j++) x.current_root_local_ang_vel[j]=qvel[v0+3+j];
     for (let j=0;j<4;j++) {
-      const k=FUTURE[j], row=frames[k], prev=frames[k-1], next=frames[k+1];
+      const k=offset+FUTURE[j], row=frames[k], prev=frames[k-1], next=frames[k+1];
       anchor(x.mimic_future_anchor_rot,4*j,row,3,row,19);
       for (let n=0;n<29;n++) {
         x.mimic_future_dof_pos[j*29+n]=row[n+7];
         x.mimic_future_dof_vel[j*29+n]=(next[n+7]-prev[n+7])/.04;
       }
     }
+  }
+  async act(qpos,qvel,frames,offset=0,targets=new Float32Array(29)) {
+    this.observe(qpos,qvel,frames,offset);
     const out = await this.session.run(this.feeds,['joint_pos_targets']);
     const tensor=out.joint_pos_targets;
     // Save unmodified policy output before applying any residual kick.
     this.last.set(tensor.data);
     tensor.dispose?.();
-    return this.last.slice();
+    targets.set(this.last);
+    return targets;
   }
 
   apply(ctrl,angles) {
     const ids=this.player.aids;
     for (let j=0;j<29;j++) ctrl[ids[j]]=angles[j];
+  }
+}
+
+// Both players use the same dynamic-batch tracker. Reuse the input tensors
+// across control ticks and keep a separate history and command for each body.
+// The ONNX backend only needs to dispatch the shared network once per tick.
+export class PairedTracker {
+  constructor(cfg,ort,session){
+    this.session=session;
+    this.feeds={};
+    this.arrays=[];
+    this.targets=[new Float32Array(29),new Float32Array(29)];
+    for (const [key,dims] of Object.entries(cfg.inputs)){
+      const n=dims.reduce((a,b)=>a*b,1);
+      const data=new Float32Array(2*n);
+      this.feeds[key]=new ort.Tensor('float32',data,[2,...dims.slice(1)]);
+      this.arrays.push({key,data,n});
+    }
+  }
+  async act(a,b){
+    for(const {key,data,n} of this.arrays){
+      data.set(a.inputs[key]);data.set(b.inputs[key],n);
+    }
+    const {joint_pos_targets:t}=await this.session.run(this.feeds,['joint_pos_targets']);
+    a.last.set(t.data.subarray(0,29));b.last.set(t.data.subarray(29));
+    t.dispose?.();
+    this.targets[0].set(a.last);
+    this.targets[1].set(b.last);
+    return this.targets;
   }
 }

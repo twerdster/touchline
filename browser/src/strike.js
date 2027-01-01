@@ -61,7 +61,10 @@ function distanceSquared(tip, j, toe) {
 }
 
 export class Strikes {
-  constructor(mj, m, d, toes) {
+  constructor(mj, m, d, toes, mobile=false) {
+    this.mobile=mobile;
+    this.lastSearch=-Infinity;
+    this.priority=0;
     this.mj = mj;
     this.m = m;
     this.d = d;
@@ -72,7 +75,8 @@ export class Strikes {
     this.recheck = [0, 0];
     this.forks = [null, null];
     this.feet = Array.from({length:HORIZON}, () => new Float64Array(6));
-    this.controls = new Array(HORIZON);
+    this.controls = Array.from({length:HORIZON}, () => new Float32Array(29));
+    this.angles = new Float32Array(29);
     this.searches = 0;
     this.rollouts = 0;
     this.kicks = 0;
@@ -96,8 +100,8 @@ export class Strikes {
     for (let k=0; k<4; k++) this.mj.mj_step(this.m,this.trial);
   }
 
-  async forecast(i, gait, window) {
-    const {mj, m, d, trial, feet, controls, toes} = this;
+  async forecast(i, gait, window, nominal) {
+    const {trial, feet, controls, toes} = this;
     // mj_copyState takes source before destination. Include opponent targets,
     // time and warm starts so all trials begin at the same physical state.
     this.copyTrial();
@@ -105,8 +109,9 @@ export class Strikes {
     tracker.last.set(gait.last);
     const left = toes[2*i], right = toes[2*i+1];
     for (let k=0; k<HORIZON; k++) {
-      const angles = await tracker.act(trial.qpos,trial.qvel,window.slice(k));
-      controls[k] = angles;
+      const angles = controls[k];
+      if (k===0) angles.set(nominal);
+      else await tracker.act(trial.qpos,trial.qvel,window,k,angles);
       tracker.apply(trial.ctrl,angles);
       this.stepTrial();
       const tips = trial.geom_xpos;
@@ -117,8 +122,8 @@ export class Strikes {
     }
   }
 
-  async choose(i, gait, window, steering) {
-    const {mj, m, d, trial, feet, controls, toes} = this;
+  async choose(i, gait, window, steering, nominal) {
+    const {d, trial, feet, controls, toes} = this;
     const now = d.time;
     if (this.swings[i]) {
       if (now < this.swings[i].hit + 0.155) return;
@@ -135,11 +140,20 @@ export class Strikes {
     const eta = clamp((dx*rx+dy*ry)/(rx*rx+ry*ry+1e-6),0,0.22);
     if (hypot(dx-rx*eta,dy-ry*eta)>0.66) return;
 
+    // When both searches are due together, spread the work over adjacent
+    // ticks on phones. A search has at least a two-tick cooldown, so the
+    // second player gets the next slot and rechecks the latest ball state.
+    if (this.mobile && now===this.lastSearch) {
+      this.priority=i; // Alternate priority on the next tie.
+      this.recheck[i]=now+DT;
+      return;
+    }
+    this.lastSearch=now;
     const x = steering.aim[0]-ball[0], y = steering.aim[1]-ball[1];
     const len = max(1e-8,hypot(x,y)), ax = x/len, ay = y/len;
     const w0=q[q0+3], x0=q[q0+4], y0=q[q0+5], z0=q[q0+6];
     const yaw=atan2(2*(w0*z0+x0*y0),1-2*(y0*y0+z0*z0));
-    await this.forecast(i,gait,window);
+    await this.forecast(i,gait,window,nominal);
     this.searches++;
 
     let gap=Infinity, foot, tau, toe, lateral;
@@ -172,7 +186,7 @@ export class Strikes {
     let best=baseline, winner=null;
     const side=foot===0 ? 1 : -1;
     const offset=toes[2*i+(side<0 ? 1 : 0)];
-    const angles=new Float32Array(29);
+    const angles=this.angles;
     for (const [power,correction,shift] of ALTERNATIVES) {
       const motion={side,hit:now+tau+shift,power,lateral:lateral+correction,toe};
       this.copyTrial();

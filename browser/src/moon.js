@@ -12,9 +12,9 @@ function randomStream(seed){
 
 // Draw in the same metre coordinates used by the simulation. The playing
 // surface meets the soles at y=0, a little above the surrounding lunar dust.
-function deck(){
+function deck(small){
   const canvas=document.createElement('canvas');
-  const scale=180, W=canvas.width=Math.round(11.92*scale), H=canvas.height=Math.round(7.56*scale);
+  const scale=small?108:180, W=canvas.width=Math.round(11.92*scale), H=canvas.height=Math.round(7.56*scale);
   const c=canvas.getContext('2d'), rand=randomStream(74);
   const grain=c.createImageData(W,H);
   for(let i=0;i<grain.data.length;i+=4){
@@ -52,7 +52,7 @@ function deck(){
     line(d*5.1,-1.4,d*5.1,1.4);
   }
   const map=new T.CanvasTexture(canvas);
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=small?2:8;
   const mesh=new T.Mesh(new T.PlaneGeometry(11.92,7.56),new T.MeshStandardMaterial({map,roughness:.86}));
   mesh.name='Lunar court';mesh.rotation.x=-PI/2;mesh.receiveShadow=true;
   return mesh;
@@ -105,7 +105,7 @@ function stars(){
   return new T.Points(geo,new T.PointsMaterial({size:1.18,sizeAttenuation:false,vertexColors:true,depthWrite:false}));
 }
 
-function earth(){
+function earth(small){
   const planet=new T.Group(),texture=new T.TextureLoader().load(blueMarble);
   texture.colorSpace=T.SRGBColorSpace;
   const vertexShader=`
@@ -139,9 +139,9 @@ function earth(){
         #include <colorspace_fragment>
       }`
   });
-  const globe=new T.Mesh(new T.SphereGeometry(1,96,64),material);
+  const globe=new T.Mesh(new T.SphereGeometry(1,small?48:96,small?28:64),material);
   globe.rotation.order='ZXY';globe.rotation.z=-.34;globe.rotation.x=.18;globe.rotation.y=-1.81;
-  const halo=new T.Mesh(new T.SphereGeometry(1.085,80,48),new T.ShaderMaterial({
+  const halo=new T.Mesh(new T.SphereGeometry(1.085,small?40:80,small?24:48),new T.ShaderMaterial({
     vertexShader,fragmentShader:`
       varying vec3 n;
       varying vec3 eye;
@@ -156,7 +156,7 @@ function earth(){
 }
 
 export function buildMoon(small){
-  const group=new T.Group(),base=buildHabitat(),sky=stars(),globe=earth();
+  const group=new T.Group(),base=buildHabitat(),sky=stars(),globe=earth(small);
   const sun=new T.DirectionalLight(0xfff5e8,3.22);
   sun.castShadow=true;sun.shadow.mapSize.setScalar(small?1024:2048);
   Object.assign(sun.shadow.camera,{left:-20,right:20,bottom:-18,top:18,far:70});
@@ -165,7 +165,7 @@ export function buildMoon(small){
   sun.position.set(-17,26,20);
   const fill=new T.DirectionalLight(0xb2d6ff,1.07);
   fill.position.set(4,5,-6);
-  group.add(buildRegolith(),deck(),barriers(),sky,globe,base,sun,fill,new T.HemisphereLight(0xcddfff,0x93a7c4,.99));
+  group.add(buildRegolith(small),deck(small),barriers(),sky,globe,base,sun,fill,new T.HemisphereLight(0xcddfff,0x93a7c4,.99));
   const dir=new T.Vector3(),vehicles=buildVehicles();
   group.add(vehicles.truck,vehicles.car);
   let lastAngle, lastAspect;

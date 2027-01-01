@@ -128,3 +128,21 @@ body[data-dragging=true] #pitch{cursor:grabbing}
 #radio{pointer-events:auto;padding:0;align-items:stretch}
 #radio:focus-visible{outline:3px solid #59c4f3;outline-offset:-4px}
 #notice{max-width:min(460px,calc(100vw - 28px));width:max-content;white-space:normal}
+
+.panelTitle{display:flex;align-items:center;justify-content:space-between;margin:-5px -5px 12px 0}
+.panelTitle h3{margin:0}
+#cage{width:42px;height:40px;margin:0;border-radius:9px;color:#ffbf71}
+#cage:hover,#cage:focus-visible{color:#ffd094;background:#fcb45617}
+#boosters{width:100%;justify-content:space-between;margin:0 0 8px;background:#ffffff0b;border:1px solid #ffffff20;border-radius:10px;padding:12px}
+#boosters i{display:flex;width:36px;height:20px;align-items:center;border-radius:11px;background:#6b7983}
+#boosters i:before{content:"";width:16px;height:16px;border-radius:50%;background:#fff;transform:translateX(2px)}
+#boosters[aria-checked=true] i{background:#99def5}
+#boosters[aria-checked=true] i:before{background:#132332;transform:translateX(18px)}
+body[data-cage=true] :is(header,#bottom,#shade,#ballTarget,.feed,#notice,.legend,.scrub){display:none!important}
+#fightHud{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none;padding:var(--top) var(--margin);background:linear-gradient(#04051185,transparent 22%,transparent 80%,#04051166)}
+#fightHud div{display:grid;gap:4px;text-shadow:0 1px 4px #000}
+#fightHud strong{font:italic 950 clamp(15px,3.5vw,27px)/1.1 "Avenir Next",system-ui,sans-serif}
+#fightHud div span{color:#ffbf71;font-weight:750;letter-spacing:.17em;font-size:13px}
+#leaveCage{padding:8px 13px;height:43px;border-radius:10px;border:1px solid #fff4;background:#090e19dc;pointer-events:auto}
+#leaveCage span{font-size:23px;font-weight:400}
+@media(pointer:coarse){.glass,dialog{-webkit-backdrop-filter:none;backdrop-filter:none;background:#0a1920f5}}

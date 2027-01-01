@@ -275,7 +275,7 @@ def shooting_lane(i, point, pos, opponent, opponent_speed, lane, previous=None):
 class MatchBrain(Athletic):
     pitch_width_limit = 3.28
 
-    def __init__(self, *args, adaptive=True, two_way=True, attacker=0, lunar=False, **kwargs):
+    def __init__(self, *args, adaptive=True, two_way=True, attacker=0, lunar=False, boosters=True, **kwargs):
         super().__init__(*args, online=False, **kwargs)
         self.two_way = bool(two_way and adaptive)
         self.continuity = Continuity(self.m, self.d) if self.two_way else None
@@ -291,11 +291,15 @@ class MatchBrain(Athletic):
         self.defense = Defense() if adaptive else None
         self.mark = np.zeros(2)
         self.last_move = 0.0
+        self.take_at = None
+        self.taker = attacker
+        self.reached = False
         self.shot_y = [None, None]
         self.finish_to = [-1, -1]
         self.finish_from = np.zeros((2, 2))
         self.finish_side = [0, 0]
         self.gravity_changes = []
+        self.boosters = boosters
         self.jets = DescentJets(self.m)
         self._gravity(lunar)
 
@@ -307,11 +311,15 @@ class MatchBrain(Athletic):
             select_gravity(self.defense.world.model, enabled)
         self.jets.reset()
 
-    def set_lunar(self, enabled, *, replan=True):
+    def set_lunar(self, enabled, boosters=None, *, replan=True):
         """Apply an edit at a controller boundary without advancing the clock."""
-        if self.lunar != enabled:
+        if boosters is None:
+            boosters = self.boosters
+        if self.lunar != enabled or self.boosters != boosters:
+            self.boosters = boosters
             self._gravity(enabled)
-            self.gravity_changes.append(dict(t=round(self.d.time, 4), lunar=enabled))
+            self.d.qfrc_applied[2] = self.d.qfrc_applied[37] = 0.0
+            self.gravity_changes.append(dict(t=round(self.d.time, 4), lunar=enabled, boosters=boosters))
         if self.defense:
             if replan:
                 self._refresh_plan()
@@ -370,6 +378,7 @@ class MatchBrain(Athletic):
         self.shot_y[:] = [None, None]
         self.recheck[:] = self.d.time
         self.mark = self.d.qpos[-7:-5].copy()
+        self.reached = False
         self.last_move = self.d.time
         self.challenge = 0
         self.defense.last = -1
@@ -476,6 +485,11 @@ class MatchBrain(Athletic):
         if hypot(*(b - self.mark)) > 0.18 or np.linalg.norm(self.d.qvel[-6:-4]) > 0.37:
             self.mark = b.copy()
             self.last_move = self.d.time
+        # Give the runners time to reach a stationary kickoff or placement.
+        if self.two_way and self.lunar and not self.reached:
+            self.reached = any(hypot(*(self.d.qpos[j:j + 2] - b)) <= 0.8 for j in (0, 36))
+            if not self.reached:
+                self.last_move = self.d.time
         if i != self.attacker and self.defense is not None:
             dest, face, mode, limit = self.defense.decision(self)
         wait = self.d.time - self.last_move
@@ -484,18 +498,26 @@ class MatchBrain(Athletic):
             if attempt and (wait < 2.0 or self.d.time < 2.9):
                 return attempt
         if self.two_way and wait > 1.25 and self.d.time > 2.9 and not self.scored:
-            # Behind the touchline the ball can be beyond a stationary foot.
-            # Create a run-up and approach obliquely, alternating takers when
-            # a previous attempt did not free the ball. Never teleport it.
-            cycle, phase = divmod(wait - 1.25, 2.1)
-            taker = (self.attacker + int(cycle)) % 2
+            # On a pinned ball, follow through instead of handing off by
+            # timer while the nearer player is still making the approach.
+            cycle = 0 if self.lunar else int((wait - 1.25) // 2.1)
+            phase = wait - 1.25 - 2.1 * cycle
+            taker = (self.attacker + cycle) % 2
+            if self.lunar and wait > 3.35:
+                distances = [hypot(*(self.d.qpos[j:j + 2] - b)) for j in (0, 36)]
+                if self.take_at != self.last_move:
+                    self.taker = int(distances[0] >= distances[1])
+                    self.take_at = self.last_move
+                j = self.taker
+                if not self.recovery[1-j] and (self.recovery[j] or distances[j] > distances[1-j] + 1.05):
+                    self.taker = 1-j
+                taker = self.taker
             if self.recovery[taker]:
                 taker = 1 - taker
-            side = 1 - 2 * (int(cycle // 2) % 2)
             pos = self.d.qpos[36 * i : 36 * i + 2]
             normal = np.clip(b, [-4.1, -2.55], [4.1, 2.55]) - b
             inward = unit(normal) if hypot(*normal) > 0.05 else np.array([2 * taker - 1, 0])
-            tangent = np.array([-inward[1], inward[0]]) * side
+            tangent = np.array([-inward[1], inward[0]]) * (1 - 2 * ((cycle // 2) % 2))
             if i != taker:
                 return b + 1.65 * inward - 0.88 * tangent, unit(b - pos), "make room", 1.55
             if phase < 0.78:

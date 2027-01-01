@@ -131,6 +131,7 @@ class Viewer:
         self.mode = "sideline"
         self.paused = False
         self.toggle_gravity = None
+        self.toggle_boosters = None
         self.smoothed = None
 
         def keyboard(window, key, scancode, action, mods):
@@ -142,6 +143,8 @@ class Viewer:
                 w.set_window_should_close(window, True)
             if key == w.KEY_G and self.toggle_gravity:
                 self.toggle_gravity()
+            if key == w.KEY_B and self.toggle_boosters:
+                self.toggle_boosters()
             if key == w.KEY_SPACE:
                 self.paused = not self.paused
 

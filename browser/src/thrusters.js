@@ -69,7 +69,7 @@ export function buildThrusters(bodies){
   function frame(packet){
     for(let i=0;i<2;i++){
       const {torso,pack,ports}=packs[i];
-      pack.visible=packet?.lunar===true;
+      pack.visible=packet?.lunar===true&&packet.boosters!==false;
       if(!pack.visible)continue;
       const power=T.MathUtils.clamp(packet.jets?.[i]||0,0,1);
       for(const {bell,core,exhaust,sign} of ports){

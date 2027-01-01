@@ -12,6 +12,30 @@ Start with [README.md](README.md) to play, install the Python environment or ver
 
 The repository keeps source and tests on `main`. The standalone GitHub Pages site uses a subtree split of `browser/dist` on `gh-pages`. The [browser guide](browser/README.md) covers building, testing and publication. The Python host reads its bundled viewer from `browser/dist`.
 
+## Faster mobile play and After Hours
+
+The on-device edition uses JavaScript and Three.js for presentation. MuJoCo and ONNX Runtime Web run as WebAssembly in a worker. Python drives the native simulation and optional streaming host. Neither edition requires an NVIDIA GPU. The tracker is pretrained.
+
+On the Moon, open **Match settings** and tap **Descent boosters**, or press **B**. This removes the packs and turns off the forces in live play and kick forecasts. Gravity stays at 1.62 m/s². The browser saves your choice. [Start unassisted](https://twerdster.github.io/touchline/?scene=moon&gravity=moon&boosters=off). Falls are more common without assistance. The Python viewer also supports **B** and the `--lunar --no-boosters` launch options.
+
+Tap the small gold octagon in **Match settings** or press **X**. Three robots charge Titan in a choreographed arena loop. **Back to match** or **Esc** restores the same score, time and play state. The arena runs on its own clock, separate from the physical soccer simulation.
+
+## Runtime and measurements
+
+The HTML starts nine versioned asset fetches as soon as its head is parsed. Loading the field overlaps physics and policy startup. The alternate venue, visor targets, shaders and arena are prepared in the background. The phone renderer adapts pixel count, spaces out shadow and visor updates, and avoids redrawing an unchanged pause. The 50 Hz controller and 200 Hz physics rates stay fixed. The paired policy shares one inference call per ordinary tick. Mobile kick searches that coincide use adjacent control ticks and alternate priority. Each search still evaluates seven candidates.
+
+The web exporter packs seven dense weight arrays as FP16 and casts them to FP32 at load. The unmodified Python tracker stays in the source tree. Rounding, batching and scheduling can change match outcomes. No model was trained for this update.
+
+Only shoe-to-floor pairs get the stronger, faster-settling contact. For a controlled slip audit, run `PYTHONPATH=. python tests/test_traction.py --audit` from the repository root. The metric is the tangential speed of a loaded contact point after 30 ms above 25 N. Free swings, initial impact and the rolling ball are excluded. This measure does not imply perfect foot locking.
+
+Run `CHECKS_DIR=checks node browser/check-mobile.mjs` for an emulated 390 × 844 touch profile at 3× CPU slowdown. Optional arguments supply two build directories for a comparison. This local benchmark measures bytes, startup, first input to WebGL submission, additional requests and the match clock. Hardware, GPU and network conditions on a phone will differ. Run `MOON=1 MOBILE=1 node browser/check-worker.mjs checks/moon.json 43` for a full unpaced three-minute worker check. Serve the build at port 8765 for `node browser/check-cage.mjs local` and `node browser/check-gravity.mjs local`, or set `HOST_ORIGIN`.
+
+## Match planning in low gravity
+
+The lunar approach timer starts when a player reaches 0.8 m from the kickoff or placed ball. After a failed run-up, a stationary ball gets one committed runner. The other player makes space. That decision can change on a fall, when the other player is more than 1.05 m closer, or when the ball moves again. Earth gravity keeps the earlier 2.1-second change of approach. Neither rule adds a non-goal restart.
+
+The arena in `browser/src/cage.js` reuses the articulated geometry built by `spectators.js`. Its two-link arm and leg poses, punches and knockbacks are choreographed. The worker pauses during the arena and resumes only if the match was running when the player entered.
+
 A fresh browser opens the Moon with lunar gravity. In the park, Earth gravity is mandatory and the gravity button and packs disappear. A short hint travels with the ball until the first drag or an eight-second timeout. The Roadster completes a closed orbit in one match.
 
 The match updates control at 50 Hz with four MuJoCo steps per update. Both robots evaluate a shot and take defensive roles as play changes. A defender compares seven routes against four ball forecasts. The kick search tries motor sequences in copied states before applying a selected action. The head cameras provide an observer view. Their images never enter the planners.

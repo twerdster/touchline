@@ -15,19 +15,29 @@ const mix=T.MathUtils.lerp;
 const PI=Math.PI;
 const small=()=>innerWidth<740 || innerHeight<500;
 
+// Always start warming after the first paint. A timeout keeps preparation
+// moving on browsers with no idle periods while the physics worker starts.
+function background(task){
+  requestAnimationFrame(()=>window.requestIdleCallback?
+    requestIdleCallback(task,{timeout:180}):setTimeout(task,1));
+}
+
 export class Ground{
   constructor(canvas){
+    this.mobile=small()||(navigator.maxTouchPoints>0&&Math.min(innerWidth,innerHeight)<1024);
+    this.scale=1;this.frameTime=0;this.samples=0;this.shadowTime=0;
     const r=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
     r.localClippingEnabled=true;
     this.treePlane=new T.Plane(v(0,0,-1),6.4);
     r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
+    r.shadowMap.autoUpdate=!this.mobile;
     const s=this.world=new T.Scene();
     s.background=new T.Color(0xb5d5df);s.fog=new T.FogExp2(0xc6d8e0,.022);
     this.camera=new T.PerspectiveCamera(44,1,.06,115);
     s.add(new T.HemisphereLight(0xf0f6ff,0xcbdebc,1.65));
     const sun=new T.DirectionalLight(0xffeed1,2.26);
     sun.position.set(-4.5,9,5.8);sun.castShadow=true;
-    sun.shadow.mapSize.setScalar(small()?1024:2048);
+    sun.shadow.mapSize.setScalar(this.mobile?1024:2048);
     Object.assign(sun.shadow.camera,{left:-7.7,right:7.7,top:7.1,bottom:-7.1,near:.1,far:28});
     sun.shadow.normalBias=.009;sun.shadow.bias=-.00024;sun.shadow.radius=2;
     s.add(sun);
@@ -61,10 +71,23 @@ export class Ground{
   }
   resize(){
     const w=innerWidth,h=innerHeight;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,small()?1.6:1.55,Math.sqrt(2640000/(w*h))));
-    this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();
+    const budget=this.mobile?620000:2640000;
+    const ratio=Math.min(devicePixelRatio,this.mobile?1.32:1.55,Math.sqrt(budget/(w*h)));
+    this.renderer.setDrawingBufferSize(w,h,ratio*this.scale);
+    this.camera.aspect=w/h;this.camera.updateProjectionMatrix();
     this.lines.forEach(l=>l.material.resolution.set(w,h));
     this.cut=true;
+  }
+  adapt(dt){
+    // Hysteresis keeps near-threshold phones from repeatedly reallocating the
+    // drawing buffer. The physics step and the viewport's CSS size never vary.
+    if(!this.mobile||dt<=0||dt>.1)return;
+    this.samples++;this.frameTime+=dt;
+    if(this.frameTime<1.5)return;
+    const fps=this.samples/this.frameTime;
+    this.samples=this.frameTime=0;
+    const next=clamp(this.scale+(fps<32?-.125:fps>52?.125:0),.625,1);
+    if(next!==this.scale){this.scale=next;this.resize()}
   }
   async load(bytes){
     const {scene}=await new GLTFLoader().parseAsync(bytes,'');
@@ -76,7 +99,7 @@ export class Ground{
       o.receiveShadow=true;
       const name=o.parent.name+' '+o.name;
       o.castShadow=!/hills|grass|park|foliage|trunks|nets/i.test(name);
-      if(o.material.map)o.material.map.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+      if(o.material.map)o.material.map.anisotropy=Math.min(this.mobile?2:8,this.renderer.capabilities.getMaxAnisotropy());
       if(/foliage|hill/i.test(name))o.receiveShadow=false;
       if(/foliage|trunks/i.test(name)){
         o.material=o.material.clone();o.material.clippingPlanes=[this.treePlane];
@@ -84,7 +107,7 @@ export class Ground{
     });
     if(!this.root||this.bodies.length!==62)throw Error('Incomplete stadium geometry');
     this.setFinish=finishRobots(this.bodies,this.renderer);
-    this.crowd=buildSpectators(this.bodies);this.world.add(this.crowd.group);
+    this.crowd=buildSpectators(this.bodies,this.mobile);this.world.add(this.crowd.group);
     this.thrusters=buildThrusters(this.bodies);
     this.park=this.root.getObjectByName('Park').children.filter(o=>!['goals','nets'].includes(o.name));
     // Each GLB mesh contains both ends. Split their indices once so a near
@@ -142,10 +165,14 @@ export class Ground{
     });
   }
   setScenery(name){
+    if(!this.preparing){
+      this.preparing=true;
+      background(()=>this.prepareViews());
+    }
     const lunar=this.lunar=name==='moon';
     this.setFinish?.(lunar);
     if(lunar&&!this.moon){
-      this.moon=buildMoon(small());this.world.add(this.moon.group);
+      this.moon=buildMoon(this.mobile);this.world.add(this.moon.group);
     }
     if(this.moon)this.moon.group.visible=lunar;
     for(const o of [...this.park,...this.parkLights])o.visible=!lunar;
@@ -153,6 +180,42 @@ export class Ground{
     this.world.background=lunar?this.space:this.parkSky;
     this.camera.far=lunar?310:115;
     this.cut=true;
+  }
+  prepareViews(){
+    // Temporarily select the other lights and fog. The renderer reads these
+    // synchronously when it queues programs. Never hold UI state across await.
+    const warm=task=>{
+      const {lunar,cut}=this;
+      try{
+        this.setScenery(lunar?'park':'moon');
+        return task();
+      }finally{
+        this.setScenery(lunar?'moon':'park');
+        this.cut=cut;
+      }
+    };
+    const r=this.renderer;
+    if(this.mobile)this.headsets.prepare(r);
+    const maps=new Set();
+    const programs=warm(()=>{
+      // Queue lighting programs for the screen. A render target would compile
+      // a second linear-output variant of every material and stall live play.
+      this.world.traverseVisible(o=>{
+        const map=o.material?.map;
+        if(map?.image)maps.add(map);
+      });
+      return r.compileAsync(this.world,this.camera);
+    });
+    // Prime image uploads separately so the playing surface is already in
+    // GPU memory at the first switch. Leave the active framebuffer untouched.
+    const upload=()=>{
+      const map=maps.values().next().value;
+      if(!map){this.prepared=true;return}
+      maps.delete(map);
+      r.initTexture(map);
+      background(upload);
+    };
+    programs.then(()=>background(upload)).catch(e=>console.warn('Background shader preparation skipped',e));
   }
   setView(view){this.view=view;this.offset=this.tilt=0;this.zoom=1;this.cut=true}
   plan(plan){
@@ -186,8 +249,21 @@ export class Ground{
       if(t>0)body.quaternion.slerp(qa.set(b[j+4],b[j+5],b[j+6],b[j+3]).normalize(),t);
     }
   }
-  render(dt,play=0,packet){
+  render(dt,play=0,packet,paused=false){
     if(!this.root)return;
+    const feeds=this.headsets.mask();
+    const changed=this.cut||feeds!==this.feeds||this.packet!==packet||this.guides.visible!==this.pathState||
+      this.drag||this.zoom!==this.lastZoom||this.ballControl.preview||this.previewing;
+    this.pathState=this.guides.visible;this.feeds=feeds;this.lastZoom=this.zoom;
+    this.previewing=!!this.ballControl.preview;this.packet=packet;
+    // Allow camera easing to settle. Periodic refresh handles a late texture
+    // decode, while controls, pose packets and pointer drags redraw at once.
+    if((paused||!packet)&&!changed){
+      this.idle+=dt;
+      if(this.idle>1.25&&this.idle<2.25)return;
+      if(this.idle>=2.25)this.idle=1.25;
+    }else this.idle=0;
+    if(!paused&&packet)this.adapt(dt);
     if(this.ballControl.preview)this.bodies[61].position.copy(this.ballControl.preview);
     for(const [i,blob] of this.contacts){
       const p=this.bodies[i].position;
@@ -256,9 +332,17 @@ export class Ground{
     this.thrusters.frame(this.lunar?packet:null);
     const world=pts.map(p=>v(p.x,p.z,-p.y));
     this.crowd.frame({dt,time:packet?.t??0,play,score:packet?.score??[0,0],lunar:this.lunar,portrait,camera:this.camera,players:world.slice(0,2),ball:world[2]});
+    if(this.mobile){
+      this.shadowTime+=dt;
+      // Keep the foot and ball contact decals at display cadence. Update the
+      // directional light atlas at up to 30 Hz and immediately after a cut.
+      if(cut||paused||this.shadowTime>=1/30-1e-4){
+        this.renderer.shadowMap.needsUpdate=true;this.shadowTime=0;
+      }
+    }
     this.renderer.render(this.world,this.camera);
     if(packet){
-      this.headsets.render(this);
+      this.headsets.render(this,dt,cut||paused||this.previewing);
       this.ballControl.frame();
     }
   }

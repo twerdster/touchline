@@ -1,4 +1,5 @@
-import {PerspectiveCamera,Vector3,Raycaster,Plane} from 'three';
+import {PerspectiveCamera,Vector3,Raycaster,Plane,FramebufferTexture,Vector2,
+  OrthographicCamera,ShaderMaterial,PlaneGeometry,Mesh,Scene} from 'three';
 
 // Torso-local mount at the front of the visor. The rigid head has no independent
 // neck actuator. Read its actual transform including roll, never aim at the ball.
@@ -10,10 +11,36 @@ export class HeadCameras {
       camera:new PerspectiveCamera(85,1,.025,310)
     }));
   }
-  render(ground){
-    if(this.views.every(v=>v.frame.hidden))return;
+  mask(){
+    return Number(!this.views[0].frame.hidden)+2*Number(!this.views[1].frame.hidden);
+  }
+  prepare(r){
+    if(this.screen)return;
+    this.screen=new Scene();
+    this.blit=new OrthographicCamera(-1,1,1,-1,0,2);
+    this.blit.position.z=1;
+    // Cache the display-encoded framebuffer. Sampling the RGB values directly
+    // avoids a second colour conversion and a second set of lighting programs.
+    const material=new ShaderMaterial({
+      depthTest:false,depthWrite:false,uniforms:{image:{value:null}},
+      vertexShader:'varying vec2 tex;void main(){tex=uv;gl_Position=vec4(position,1.);}',
+      fragmentShader:'varying vec2 tex;uniform sampler2D image;void main(){gl_FragColor=texture2D(image,tex);}'
+    });
+    this.quad=new Mesh(new PlaneGeometry(2,2),material);
+    this.screen.add(this.quad);
+    r.compileAsync(this.screen,this.blit).catch(()=>{});
+  }
+  render(ground,dt,force){
+    const mask=this.mask();
+    force=force||mask!==this.previous;
+    this.previous=mask;
+    if(!mask)return;
     const {renderer:r,guides,world,bodies}=ground;
     const paths=guides.visible,shadows=r.shadowMap.autoUpdate;
+    const auto=world.matrixWorldAutoUpdate;
+    // The main view already updated the rigid transforms for this pose.
+    world.matrixWorldAutoUpdate=false;
+    if(ground.mobile)this.prepare(r);
     // Broadcast occlusion fixes should never remove objects from a visor.
     const clip=ground.treePlane.constant,crowd=ground.crowd.group,visible=crowd.visible;
     const base=ground.moon?.base,baseVisible=base?.visible;
@@ -24,21 +51,44 @@ export class HeadCameras {
     guides.visible=false;r.shadowMap.autoUpdate=false;
     r.setScissorTest(true);
     try {
-      for(const {frame,id,camera} of this.views){
+      for(const view of this.views){
+        const {frame,id,camera}=view;
         if(frame.hidden)continue;
         const rect=frame.getBoundingClientRect(),m=bodies[id].matrixWorld;
         const w=Math.round(rect.width),h=Math.round(rect.height);
         if(!w||!h)continue;
+        const box=[Math.round(rect.left),innerHeight-Math.round(rect.bottom),w,h];
+        r.setScissor(...box);r.setViewport(...box);
+        if(ground.mobile){
+          // At 60 Hz the two insets each need a new pose about every 2-3
+          // paints. Their last camera images remain visible between updates.
+          const scale=r.getPixelRatio(),pw=Math.round(w*scale),ph=Math.round(h*scale);
+          if(view.cache?.image.width!==pw||view.cache?.image.height!==ph){
+            view.cache?.dispose();
+            view.cache=new FramebufferTexture(pw,ph);
+            force=true;
+          }
+          view.age=(view.age||0)+dt;
+          if(!force&&view.age<1/24){
+            this.quad.material.uniforms.image.value=view.cache;
+            r.render(this.screen,this.blit);
+            continue;
+          }
+          view.age=force?view.id===16?0:1/48:view.age%(1/24);
+        }
         camera.aspect=w/h;camera.updateProjectionMatrix();
         camera.position.copy(lens).applyMatrix4(m);
         camera.up.set(0,0,1).transformDirection(m);
         const forward=new Vector3(1,0,-.31).transformDirection(m);
         camera.lookAt(forward.add(camera.position));
-        const box=[Math.round(rect.left),innerHeight-Math.round(rect.bottom),w,h];
-        r.setScissor(...box);r.setViewport(...box);
         r.render(world,camera);
+        if(ground.mobile){
+          const scale=r.getPixelRatio();
+          r.copyFramebufferToTexture(view.cache,new Vector2(Math.round(box[0]*scale),Math.round(box[1]*scale)));
+        }
       }
     }finally{
+      world.matrixWorldAutoUpdate=auto;
       r.setScissorTest(false);r.setViewport(0,0,innerWidth,innerHeight);
       r.shadowMap.autoUpdate=shadows;guides.visible=paths;
       faded.forEach((m,i)=>m.opacity=opacity[i]);

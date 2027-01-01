@@ -16,8 +16,62 @@ from export_glb import File, robot, football  # noqa: E402
 from pitch import _Ground  # noqa: E402
 
 
+class WebFile(File):
+    """Pack static scenery into GPU-native attributes without a runtime decoder."""
+
+    scenery = True
+
+    def array(self, data, *, target=None, bounds=False, norm=False):
+        if self.scenery and target == 34962 and not bounds:
+            # File.mesh writes normals as unbounded VEC3s, colours as normalized
+            # RGBA16. Leave the position, turf UVs and articulated finishes intact.
+            if data.shape[1] == 3 and not norm:
+                packed = np.zeros((len(data), 4), dtype=np.int8)
+                packed[:, :3] = np.rint(127 * np.clip(data, -1, 1))
+                view = self.view(packed.tobytes(), target)
+                self.g["bufferViews"][view]["byteStride"] = 4
+                self.g["extensionsUsed"] = self.g["extensionsRequired"] = ["KHR_mesh_quantization"]
+                return self.add(
+                    "accessors",
+                    dict(
+                        bufferView=view,
+                        componentType=5120,
+                        count=len(data),
+                        type="VEC3",
+                        normalized=True,
+                    ),
+                )
+            if data.shape[1] == 4 and norm:
+                rgba = np.rint(data / 257).astype(np.uint8)
+                return self.add(
+                    "accessors",
+                    dict(
+                        bufferView=self.view(rgba.tobytes(), target),
+                        componentType=5121,
+                        count=len(data),
+                        type="VEC4",
+                        normalized=True,
+                    ),
+                )
+        return super().array(data, target=target, bounds=bounds, norm=norm)
+
+
 class WebGround(_Ground):
     """Keep full goal meshes and nearby trees. Use fewer distant leaf triangles."""
+
+    def tris(self, key, xyz, n, color, rough=0.88):
+        if key == "park" and rough == 0.99 and xyz.ndim == 4 and xyz.shape[-2] == 6:
+            # Only the decorative ground beyond the boards. Join each 2x2
+            # block into one quad, sampling the original corner shade and normals.
+            def coarse(grid):
+                a = grid[::2, ::2, 0]
+                b = grid[::2, 1::2, 1]
+                c = grid[1::2, 1::2, 2]
+                d = grid[1::2, ::2, 5]
+                return np.stack((a, b, c, a, c, d), axis=-2)
+
+            xyz, n, color = map(coarse, (xyz, n, color))
+        super().tris(key, xyz, n, color, rough)
 
     def crowns(self, xyz, radii, colors, sprays=48):
         super().crowns(xyz, radii, colors, 6 if sprays > 20 else 0)
@@ -60,7 +114,7 @@ def export(out):
     cfg = formations[2027][0]
     d.qpos[[0, 1, 36, 37]] = [-cfg["start"], cfg["width"], cfg["defense"], cfg["cover"]]
     mj.mj_kinematics(m, d)
-    f = File()
+    f = WebFile()
     f.g["asset"]["generator"] = "Touchline | Untimed rigid-body geometry"
     park = f.node("Park")
     for k, arr in ground().items():
@@ -70,6 +124,7 @@ def export(out):
             mask = (tris[:, :, 1] < -3.64).all(axis=1) & (np.abs(tris[:, :, 0]) < 5.34).all(axis=1)
             tris[mask, :, 2] *= 0.08
         f.node(k, park, mesh=f.mesh(k, arr))
+    f.scenery = False
     shells = [robot(k) for k in (0, 1)]
     meshes = {}
     for b in range(1, m.nbody):

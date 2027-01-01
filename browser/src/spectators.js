@@ -8,7 +8,7 @@ const clamp=T.MathUtils.clamp;
 // one reduced, vertex-coloured mesh per articulated section using spatial
 // clustering. Fans inherit the exact player shell without cloning 30 links
 // and all their material passes for every person on the touchline.
-function fanModel(bodies) {
+function fanModel(bodies,compact) {
   const origin=bodies[1].position, point=p=>v(p.y-origin.y,p.z,p.x-origin.x);
   const anchor=id=>point(bodies[id].position);
   const waist=anchor(15), chin=anchor(16).add(v(0,.337,-.01));
@@ -34,7 +34,7 @@ function fanModel(bodies) {
         p.fromBufferAttribute(position,i).applyMatrix4(local);
         n.fromBufferAttribute(normal,i).applyMatrix3(basis);
         const j=link===16&&p.z>=chin.y?2:jointByLink[link];
-        const bin=j===0||j===1?.029:j===2?.018:j>=13?.022:j>=9?.032:j>=7?.013:.019;
+        const bin=(compact?1.38:1)*(j===0||j===1?.029:j===2?.018:j>=13?.022:j>=9?.032:j>=7?.013:.019);
         const key=j*1e9+Math.round((p.x-origin.x)/bin)*1e6+
           Math.round((p.y-origin.y)/bin)*1e3+Math.round(p.z/bin);
         const {positions:a,normals:b,colors:c}=sections[j], pin=pins[j];
@@ -156,10 +156,11 @@ function reaction(){
   };
 }
 
-export function buildSpectators(bodies) {
+export function buildSpectators(bodies,compact=false) {
   const group=new T.Group();
   group.name='Touchline spectators';
-  const {geometry,floor,pelvis,ankle,arms,legs,waist,neck}=fanModel(bodies);
+  const rig=fanModel(bodies,compact);
+  const {geometry,floor,pelvis,ankle,arms,legs,waist,neck}=rig;
   // Each small group has a different mix of reactions. Left and right here
   // describe the robot, so the spectator's left is screen right from the pitch.
   const fans=[[-4.55,-4.86,'pump'],[-3.8,-4.52,'clap'],[-2.86,-4.68,'jump'],[-1.93,-4.46,'wave'],
@@ -175,7 +176,7 @@ export function buildSpectators(bodies) {
     const mesh=new T.InstancedMesh(g,i===2?new T.MeshStandardMaterial({
       vertexColors:true,roughness:.16,metalness:.22}):mat,fans.length);
     mesh.name=names[i];
-    mesh.castShadow=mesh.receiveShadow=true;
+    mesh.castShadow=!compact;mesh.receiveShadow=true;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.boundingSphere=new T.Sphere(v(0,1,-4.64),5.35);
     group.add(mesh);
@@ -336,5 +337,5 @@ export function buildSpectators(bodies) {
     }
     for(const mesh of meshes)mesh.instanceMatrix.needsUpdate=true;
   }
-  return {group,frame};
+  return {group,frame,rig};
 }

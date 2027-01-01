@@ -34,6 +34,7 @@ def play(
     two_way=True,
     attacker=0,
     lunar=False,
+    boosters=True,
 ):
     m, d, players = create(match=match)
     if lunar:
@@ -55,7 +56,7 @@ def play(
     settings = dict(lane=lane, pace=pace, press=press, strength=strength)
     if match:
         settings.update(
-            adaptive=adaptive, two_way=two_way, attacker=attacker, compensate=compensate, lean=lean, lunar=lunar
+            adaptive=adaptive, two_way=two_way, attacker=attacker, compensate=compensate, lean=lean, lunar=lunar, boosters=boosters
         )
     elif controller != "classic":
         settings.update(online=controller == "motionbricks", compensate=compensate, lean=lean)
@@ -115,7 +116,7 @@ def play(
                 brain.intent,
             )
         if match:
-            if brain.lunar:
+            if brain.lunar and brain.boosters:
                 brain.jets.advance(d, brain.recovery)
             jet_log.append(brain.jets.level.copy())
         for sub in range(brain.substeps):
@@ -242,6 +243,7 @@ def play(
         arrays["jets"] = np.asarray(jet_log, dtype=np.float64)
         report["gravity_changes"] = brain.gravity_changes
         report["lunar"] = brain.lunar
+        report["boosters"] = brain.boosters
         report["stop"] = reason
         report["interventions"] = brain.continuity.events if brain.two_way else []
         report["defense"] = brain.defense.history if brain.defense else []

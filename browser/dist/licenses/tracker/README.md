@@ -1,3 +1,5 @@
+**Browser edition.** Touchline packs the seven dense weight matrices as FP16. The graph casts them back to FP32 for inference. These are modified weights with rounding differences. The checksum below identifies the original Python model.
+
 # General G1 motion tracker
 
 The unmodified ONNX model, metadata, model card, license and notice come from

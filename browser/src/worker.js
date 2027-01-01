@@ -5,11 +5,12 @@ let match, timer, running=false, busy=false, speed=1, due=0, reset, generation=0
 const fail=e=>{running=false;reset=undefined;edits.length=0;clearTimeout(timer);postMessage({type:'error',message:String(e?.message||e),trace:e?.stack})};
 const read=buf=>new TextDecoder().decode(buf);
 async function boot(data){
-  const mj=await init({locateFile:path=>path,wasmBinary:new Uint8Array(data.mujoco)});
+  const physics=init({locateFile:path=>path,wasmBinary:new Uint8Array(data.mujoco)});
   ort.env.wasm.numThreads=1; ort.env.wasm.proxy=false;
   ort.env.wasm.wasmBinary=data.ort;
-  const session=await ort.InferenceSession.create(new Uint8Array(data.tracker),{executionProviders:['wasm'],graphOptimizationLevel:'all'});
-  match=new Match(mj,ort,session,JSON.parse(read(data.gait)),JSON.parse(read(data.pitch)),read(data.match),read(data.ball));
+  const tracker=ort.InferenceSession.create(new Uint8Array(data.tracker),{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+  const [mj,session]=await Promise.all([physics,tracker]);
+  match=new Match(mj,ort,session,JSON.parse(read(data.gait)),JSON.parse(read(data.pitch)),read(data.match),read(data.ball),{mobile:!!data.mobile});
   postMessage({type:'ready',duration:180});
 }
 const edits=[];
@@ -29,12 +30,12 @@ async function run(){
   busy=true;
   try{
     if(reset!==undefined){
-      match.start(reset.seed,reset.lunar===true);generation=reset.generation??(generation+1);reset=undefined;
+      match.start(reset.seed,reset.lunar===true,reset.boosters!==false);generation=reset.generation??(generation+1);reset=undefined;
       send();due=performance.now()+20/speed;
     }else if(edits.length){
-      const {type,requestId,lunar,x,y,generation:g}=edits.shift();
+      const {type,requestId,lunar,boosters,x,y,generation:g}=edits.shift();
       if(type==='gravity'){
-        if(g===generation&&Number.isInteger(requestId)&&match.changeGravity(lunar))send(undefined,requestId);
+        if(g===generation&&Number.isInteger(requestId)&&match.changeGravity(lunar,boosters))send(undefined,requestId);
         else postMessage({type:'gravityRejected',requestId,generation});
       }else if(g===generation&&match.placeBall(x,y))send(requestId);
       else postMessage({type:'placementRejected',requestId,generation});

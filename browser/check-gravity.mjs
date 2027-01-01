@@ -9,7 +9,7 @@ const modes=process.argv.length>2?process.argv.slice(2):['local','host','offline
 const out=process.env.CHECKS_DIR;
 if(out)fs.mkdirSync(out,{recursive:true});
 function observe(){
-  const log=window.gravityAudit={frames:0,edits:[],pulses:[0,0],gravity:null,errors:[],t:0};
+  const log=window.gravityAudit={frames:0,edits:[],pulses:[0,0],gravity:null,boosters:null,unassistedFrames:0,errors:[],t:0};
   for(const type of ['Worker','WebSocket'])window[type]=class extends window[type]{
     constructor(...args){
       super(...args);let last;
@@ -17,17 +17,19 @@ function observe(){
         const f=type==='Worker'?event.data:JSON.parse(event.data);
         if(f.type==='error'||f.type==='gravityRejected')log.errors.push(f.message||f.type);
         if(f.type!=='frame')return;
-        if(typeof f.lunar!=='boolean'||f.jets?.length!==2||!f.jets.every(x=>Number.isFinite(x)&&x>=0&&x<=1))
+        if(typeof f.lunar!=='boolean'||typeof f.boosters!=='boolean'||f.jets?.length!==2||!f.jets.every(x=>Number.isFinite(x)&&x>=0&&x<=1))
           log.errors.push('Invalid gravity or jet telemetry');
         if(f.jets?.some(x=>x>0)&&!f.lunar)log.errors.push('Thrust in Earth gravity');
+        if(f.lunar&&!f.boosters)log.unassistedFrames++;
+        if(f.jets?.some(x=>x>0)&&!f.boosters)log.errors.push('Thrust while boosters are off');
         if(f.gravityChange!=null){
           if(!last||last.t!==f.t||last.generation!==f.generation||last.play!==f.play||
             f.score.join()!==last.score.join()||last.xyz.some((x,i)=>x!==f.xyz[i])||
             f.ball.some((x,i)=>x!==last.ball[i]))log.errors.push('An edit jumped the simulation');
-          log.edits.push({time:f.t,id:f.gravityChange,lunar:f.lunar,plan:!!f.plan});
+          log.edits.push({time:f.t,id:f.gravityChange,lunar:f.lunar,boosters:f.boosters,plan:!!f.plan});
         }
         f.jets?.forEach((x,i)=>{if(x>0&&!(last?.jets?.[i]>0))log.pulses[i]++});
-        Object.assign(log,{t:f.t,gravity:f.lunar,generation:f.generation});last=f;log.frames++;
+        Object.assign(log,{t:f.t,gravity:f.lunar,boosters:f.boosters,generation:f.generation});last=f;log.frames++;
       });
     }
   };
@@ -46,11 +48,14 @@ try{
       url.search=new URLSearchParams({mode,scene:'moon',seed:43});
       const click=id=>page.locator('#'+id).tap();
       const snap=async name=>{if(out)await page.screenshot({path:path.join(out,mode+'-gravity-'+name+'.jpg'),quality:94})};
-      const confirm=async (lunar,count)=>{
-        await page.waitForFunction(([wanted,n])=>gravityAudit.edits.length===n&&gravityAudit.gravity===wanted&&
+      const confirm=async (lunar,count,boosters=true)=>{
+        await page.waitForFunction(([wanted,n,enabled])=>gravityAudit.edits.length===n&&gravityAudit.gravity===wanted&&
+          gravityAudit.boosters===enabled&&document.body.dataset.boosters===(wanted&&enabled?'on':'off')&&
+          document.querySelector('#boosters').hidden===!wanted&&document.querySelector('#boosters').disabled===!wanted&&
+          document.querySelector('#boosters').getAttribute('aria-checked')===String(enabled)&&
           document.body.dataset.gravity===(wanted?'moon':'earth')&&document.querySelector('#gravity').ariaPressed===String(wanted)&&
           document.querySelector('#gravity').disabled===(document.body.dataset.scenery==='park')&&
-          document.querySelector('#gravity').hidden===(document.body.dataset.scenery==='park'),[lunar,count],{timeout:20000});
+          document.querySelector('#gravity').hidden===(document.body.dataset.scenery==='park'),[lunar,count,boosters],{timeout:20000});
       };
       await page.goto(url.href,{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>gravityAudit.t>.2&&document.querySelector('#load').hidden);
@@ -61,15 +66,25 @@ try{
       assert.match(await page.locator('#notice').innerText(),/Grok/);
       assert.equal(await page.locator('#state').innerText(),'PAUSED');
       await snap('grok');
-      await click('gravity');await confirm(false,1);
+      // Touch the actual control while paused. Changing flight assistance is
+      // independent of the selected gravity, including when returning from Park.
       const at=await page.evaluate(()=>gravityAudit.t);
-      await page.keyboard.press('g');await confirm(true,2);
+      await click('engine');await click('boosters');await confirm(true,1,false);
+      await snap('boosters-off');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('touchline.boosters')),'off');
+      if(mode!=='offline')assert.equal(new URL(page.url()).searchParams.get('boosters'),'off');
+      await page.keyboard.press('Escape');
+      await click('gravity');await confirm(false,2,false);
+      await page.keyboard.press('b');await page.keyboard.press('g');await confirm(true,3,false);
       assert.equal(await page.evaluate(()=>gravityAudit.t),at);
       assert.equal(await page.locator('#state').innerText(),'PAUSED');
-      await click('scenery');await confirm(false,3);
+      await click('scenery');await confirm(false,4,false);
       assert.equal(await page.locator('#gravity').isVisible(),false);
-      await page.keyboard.press('g');await confirm(false,3);await snap('park');
-      await click('scenery');await confirm(true,4);
+      await page.keyboard.press('b');await page.keyboard.press('g');await confirm(false,4,false);
+      await snap('park');
+      await click('scenery');await confirm(true,5,false);
+      await page.keyboard.press('b');await confirm(true,6);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('touchline.boosters')),'on');
       assert.equal(await page.evaluate(()=>gravityAudit.t),at);
       await click('headcams');
       for(const [width,height] of [[1280,720],[1170,795],[1024,768],[900,670],[844,390],[708,450],[667,375],[611,460],[568,320],[508,360],[507,830],[390,844],[320,620]]){
@@ -91,23 +106,35 @@ try{
       }
       await page.setViewportSize({width:390,height:844});
       await click('headcams');await click('play');
-      await page.waitForFunction(t=>gravityAudit.t>t+2,at);await click('gravity');await confirm(false,5);
-      await click('gravity');await confirm(true,6);
+      await page.waitForFunction(t=>gravityAudit.t>t+2,at);await click('gravity');await confirm(false,7);
+      await click('gravity');await confirm(true,8);
       await page.waitForFunction(()=>gravityAudit.t>4);
+      await click('engine');await click('boosters');await confirm(true,9,false);
+      const disabledAt=await page.evaluate(()=>gravityAudit.edits.at(-1).time);
+      await page.waitForFunction(t=>gravityAudit.t>t+.5,disabledAt);
+      assert.ok(await page.evaluate(()=>gravityAudit.unassistedFrames>=25));
+      await snap('phone-boosters-off');await page.keyboard.press('Escape');
       await snap('phone');await click('reset');
-      await page.waitForFunction(()=>gravityAudit.generation===2&&gravityAudit.t>.16);await confirm(true,6);
+      await page.waitForFunction(()=>gravityAudit.generation===2&&gravityAudit.t>.16);await confirm(true,9,false);
       const audit=await page.evaluate(()=>gravityAudit);
+      // Navigate without a booster parameter to distinguish restoring the
+      // preference from merely reading the URL written by the previous edit.
+      assert.equal(url.searchParams.has('boosters'),false);
       url.searchParams.set('scene','park');url.searchParams.set('gravity','moon');
       await page.goto(url.href,{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>gravityAudit.t>.2&&document.querySelector('#load').hidden);
-      await confirm(false,0);assert.equal(await page.locator('#gravity').isVisible(),false);
-      await click('scenery');await confirm(true,1);
-      await click('gravity');await confirm(false,2);
-      await click('scenery');await confirm(false,2);await click('scenery');await confirm(false,2);
+      await confirm(false,0,false);assert.equal(await page.locator('#gravity').isVisible(),false);
+      await click('scenery');await confirm(true,1,false);
+      await page.waitForFunction(()=>gravityAudit.unassistedFrames>20);
+      await page.keyboard.press('b');await confirm(true,2);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('touchline.boosters')),'on');
+      await click('gravity');await confirm(false,3);
+      await click('scenery');await confirm(false,3);await click('scenery');await confirm(false,3);
       assert.equal(await page.locator('#gravity').isVisible(),true);
-      errors.push(...await page.evaluate(()=>gravityAudit.errors));
+      const restored=await page.evaluate(()=>gravityAudit);
+      errors.push(...restored.errors);
       errors.push(...audit.errors);
-      if(out)fs.writeFileSync(path.join(out,mode+'-gravity.json'),JSON.stringify({audit,errors},null,2)+'\n');
+      if(out)fs.writeFileSync(path.join(out,mode+'-gravity.json'),JSON.stringify({audit,restored,errors},null,2)+'\n');
       console.log(mode,JSON.stringify({audit,errors}));
       assert.deepEqual(errors,[]);
     }finally{await page.close()}
