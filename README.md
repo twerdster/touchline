@@ -4,7 +4,28 @@
 
 [![Touchline kickoff with two humanoids, Earth and the lunar outpost](browser/dist/media/kickoff.jpg)](https://twerdster.github.io/touchline/)
 
-[Watch the highlights](https://twerdster.github.io/touchline/media/highlights.mp4) · [Download the offline player](https://github.com/twerdster/touchline/releases/latest) · [Full match and highlights](https://github.com/twerdster/touchline/releases/tag/v1.0.0)
+[Watch the highlights](https://twerdster.github.io/touchline/media/highlights.mp4) · [Download the offline player](https://github.com/twerdster/touchline/releases/latest/download/Touchline-Offline.zip) · [Full match and highlights](https://github.com/twerdster/touchline/releases/tag/v1.0.0)
+
+## Source, training and licenses
+
+[View on GitHub](https://github.com/twerdster/touchline) · [Training credits and notices](https://twerdster.github.io/touchline/licenses/index.html?v=23) · [Apache 2.0](LICENSE) · [Project notice](NOTICE)
+
+The original Touchline code is licensed under the [Apache License, Version 2.0](LICENSE). **Third-party code, models, weights, data, motion clips and artwork retain their own terms.** Keep the [individual notices](browser/public/licenses/) with each distribution.
+
+### What runs in a match
+
+| Component | How it works |
+| --- | --- |
+| Body control | NVIDIA trained the [G1 tracker](assets/tracker/MODEL_CARD.md) with [ProtoMotions](https://github.com/NVlabs/ProtoMotions) in [Isaac Lab](https://github.com/isaac-sim/IsaacLab), using [PPO](https://arxiv.org/abs/1707.06347) and an [adversarial motion prior](https://xbpeng.github.io/projects/AMP/) on [BONES-SEED](https://huggingface.co/datasets/bones-studio/seed). The pretrained tracker follows reference poses at 50 Hz. |
+| Footwork and tactics | [MotionBricks](https://github.com/NVlabs/motionbricks) generated seven reference cycles offline. A mirrored sidestep supplies the eighth clip. Touchline [plans attacks and defense](browser/src/tactics.js) and [tests foot contacts](browser/src/strike.js) in simulation. |
+| Lunar boosters | A [NumPy](https://numpy.org/) cross-entropy search with a frozen [MimicNow](https://github.com/wangyenjen/MimicNow) tracker fitted the [Sport thrust controller](browser/flight/boost.js). The browser uses the fitted coefficients with BONES-SEED. |
+| Runtime | [MuJoCo](https://github.com/google-deepmind/mujoco) simulates contact and motors at 200 Hz. [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) evaluates the tracker, and [Three.js](https://github.com/mrdoob/three.js) draws the match. |
+
+### Separate experiments
+
+Five custom NumPy PPO trials tested small joint corrections with BONES-SEED or MimicNow. A get-up trial used [RayZhao’s checkpoint](https://huggingface.co/RayZhao/supermimic_getup) from an [independent reproduction](https://github.com/Mr-Zqr/SuperMimic-Reproduced) of [SuperMimic](https://supermimic.github.io/), with [mjlab](https://github.com/mujocolab/mjlab) actuator settings. The browser experiments used [PyTorch](https://pytorch.org/) and [ONNX](https://onnx.ai/) for model export.
+
+A supervised [QMimic](https://github.com/thomasbi1/qmimic) trial fitted only the output layer of a [JAX](https://docs.jax.dev/) policy. [GEAR-SONIC](https://huggingface.co/nvidia/GEAR-SONIC) was evaluated in a [native running drill](assets/runner/README.md). These experimental checkpoints are separate from the public match. See the [experiment credits](https://twerdster.github.io/touchline/licenses/index.html?v=23#experiments) for project and model links.
 
 ## Sole drag-back in 1.3.1
 
@@ -24,7 +45,7 @@ Tap **Boosters** or press **B** to switch landing assistance without restarting.
 
 At the boards, one robot approaches at an angle while the other covers the exit. Across 40 paired starts on the larger field, the robots cleared 25 balls in six seconds with this feature and five with it disabled. Tight corners can still trap the ball. [Read the test method](browser/README.md#playing-the-boards).
 
-To play offline, unzip [Touchline-Offline.zip](https://github.com/twerdster/touchline/releases/download/v1.3.1/Touchline-Offline.zip), keep the licenses folder beside **Touchline.html** and open the HTML file in a desktop browser. Use the play links on phones.
+To play offline, unzip [Touchline-Offline.zip](https://github.com/twerdster/touchline/releases/latest/download/Touchline-Offline.zip), keep the licenses folder beside **Touchline.html** and open the HTML file in a desktop browser. Use the play links on phones.
 
 ## Rendering in 1.2
 
@@ -81,4 +102,4 @@ Source, tests and a ready-to-serve build live on [main](https://github.com/twerd
 
 The simulation uses Unitree G1 mechanics underneath a community Optimus-inspired shell. It is an independent fan project. No Tesla controller or robot telemetry is involved. Each planner receives ground-truth state. MotionBricks generated the reference cycles and a pretrained BONES-SEED tracker follows them with joint targets. MuJoCo computes contact and motion. Fall recovery includes a guided stand and lunar flight assistance applies a simulated force. The browser and native solvers can produce different plays.
 
-See the [code map](SUMMARY.md), [browser build and controls](browser/README.md), [streaming guide](browser/SERVER.md), [robot model](models/README.md) and [third-party notices](browser/public/licenses/index.html). The bundled models, motion data, libraries and artwork retain their individual terms. Review their notices before reuse.
+See the [code map](SUMMARY.md), [browser build and controls](browser/README.md), [streaming guide](browser/SERVER.md), [robot model](models/README.md) and [third-party notices](https://twerdster.github.io/touchline/licenses/index.html?v=23). The bundled models, motion data, libraries and artwork retain their individual terms. Review their notices before reuse.

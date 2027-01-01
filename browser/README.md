@@ -2,6 +2,12 @@
 
 [Start a match](https://twerdster.github.io/touchline/) or serve `browser/dist` over HTTP as described in the [project guide](../README.md). The local mode runs MuJoCo and ONNX Runtime in a Web Worker. The [Python host](SERVER.md) can instead stream poses over a WebSocket.
 
+## Source and training credits
+
+Tap **GitHub** under the match clock for the [repository](https://github.com/twerdster/touchline). **Match settings → Training & licenses** opens the [controller credits](https://twerdster.github.io/touchline/licenses/index.html?v=23), including a separate section on experimental policies. The original Touchline code uses [Apache 2.0](../LICENSE). Third-party materials retain their own terms.
+
+The builder copies [LICENSE](../LICENSE) and [NOTICE](../NOTICE) to `dist/licenses/` and rewrites the two project links in the [credits page](public/licenses/index.html) to point to those local copies. Edit the source page and root notices, then rebuild. The offline player needs the complete `licenses/` folder beside the HTML file. The credits and license texts work offline. External project links require a connection.
+
 ## Controls
 
 | Input | Action |
@@ -139,13 +145,22 @@ python browser/export_scene.py
 python browser/export_gait.py
 cd browser
 npm ci
-node build.mjs --offline Touchline.html
+mkdir -p checks/offline
+node build.mjs --offline checks/offline/Touchline.html
+cp -R dist/licenses checks/offline/
+(cd checks/offline && zip -qr ../Touchline-Offline.zip Touchline.html licenses -x '*/.*')
 node --test test-gait.mjs test-gravity.mjs test-grok.mjs test-tactics.mjs test-worker.mjs src/*.test.mjs
 ```
 
 The exporters regenerate the field, meshes, model definitions, tracker and gait data. The builder writes `dist/` and optionally a portable `Touchline.html`. Keep the `licenses/` directory with each distribution. Use an HTTP server for the multi-file build. Mobile file preview apps may restrict the standalone page.
 
 To run a browser match check with Chrome, set `CHROME_BIN` to its executable if needed and run `mkdir -p checks` followed by `node check-worker.mjs checks/match.json 43` in this directory.
+
+With the local HTTP server running, test the source buttons at phone and desktop widths, including compact landscape settings. This checks the offline license links with networking disabled. Run from `browser/` after the build above.
+
+```sh
+HOST_ORIGIN=http://127.0.0.1:8765/ OFFLINE_PATH="$PWD/checks/offline/Touchline.html" node check-credits.mjs
+```
 
 ## Publish a build
 

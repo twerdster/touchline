@@ -16,6 +16,14 @@ for(const [name,src] of Object.entries({...assets,worker:null})){
   else{compressed[name]=gzipSync(src?fs.readFileSync(src):worker,{level:6});fs.writeFileSync(file,compressed[name]);}
 }
 fs.cpSync('public/licenses','dist/licenses',{recursive:true,filter:f=>!path.basename(f).startsWith('.')});
+// Keep the canonical Apache text and attribution with both browser distributions.
+const creditsPath='dist/licenses/index.html';
+let credits=fs.readFileSync(creditsPath,'utf8');
+for (const [source,local] of [['LICENSE','Apache-2.0.txt'],['NOTICE','NOTICE.txt']]) {
+  fs.copyFileSync('../'+source,'dist/licenses/'+local);
+  credits=credits.replaceAll('href="../../../'+source+'"','href="'+local+'"');
+}
+fs.writeFileSync(creditsPath,credits);
 if(!process.argv.includes('--worker')){
  const app=(await build({...opts,entryPoints:['src/main.js'],format:'iife'})).outputFiles[0].text;
  const html=fs.readFileSync('index.html','utf8').replace('/*CSS*/',()=>fs.readFileSync('style.css','utf8')).replace('/*APP*/',()=>app.replace(/<\/script/gi,'<\\/script'));

@@ -191,3 +191,12 @@ body[data-cage=true] :is(header,#bottom,#shade,#ballTarget,.feed,#notice,.legend
  .feed{top:calc(var(--top) + 128px)}
  #notice{top:calc(var(--top) + 127px)}
 }
+
+/* Source access stays available in Settings when the score ribbon is hidden. */
+#github,.projectLinks a{color:var(--lime);text-decoration:none;touch-action:manipulation}
+#github{pointer-events:auto;white-space:nowrap;letter-spacing:0;padding:6px 3px;margin:-6px -3px}
+.projectLinks{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 12px;margin:-5px 0 6px;border-bottom:1px solid #ffffff21;font-size:.88rem;font-weight:600}
+.projectLinks a{display:inline-flex;align-items:center;min-height:40px}
+#github:hover,.projectLinks a:hover{text-decoration:underline;text-underline-offset:3px}
+#github:focus-visible,.projectLinks a:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+@media(max-width:420px){.ribbon{gap:7px;padding-inline:9px}}

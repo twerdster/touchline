@@ -12,6 +12,12 @@ Start with [README.md](README.md) to play, install the Python environment or ver
 
 The repository keeps source and tests on `main`. The standalone GitHub Pages site uses a subtree split of `browser/dist` on `gh-pages`. The [browser guide](browser/README.md) covers building, testing and publication. The Python host reads its bundled viewer from `browser/dist`.
 
+## Code and training credits in 1.3.2
+
+The scoreboard and Match settings link directly to [GitHub](https://github.com/twerdster/touchline). The [credits page](https://twerdster.github.io/touchline/licenses/index.html?v=23) separates NVIDIA’s tracker training, Touchline’s fitted thrust coefficients and separate controller trials. The original project code uses [Apache 2.0](LICENSE). [NOTICE](NOTICE) and the existing third-party notices describe the scope. Other software, models and assets retain their own terms.
+
+Edit `browser/index.html`, `browser/style.css` and `browser/public/licenses/index.html`. The builder copies the canonical project terms into `browser/dist/licenses/` and localizes the two links. Follow the [browser build guide](browser/README.md#rebuild-and-test) to package both the offline HTML and its companion licenses. Run `browser/check-credits.mjs` against the hosted and extracted builds. Match physics, controller weights and the nine game binaries are unchanged from 1.3.1.
+
 ## Sole drag-back in 1.3.1
 
 The native player uses `drag_back.py` through `defense.py`. The browser uses `browser/control/drag.js` through `browser/control/football.js`. The selector compares proximity, pressure, shot availability and balance before trying a mirrored motor trajectory and measuring sole contacts on a solver copy. Browser players may select the move in regular play. Browser-only practice formations 701 and 702 open side-on with Red or Blue in possession, then resume the standard match camera. They do not force a touch or move the ball. The body networks, 50 Hz controls and 200 Hz physics are unchanged.

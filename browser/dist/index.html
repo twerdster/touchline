@@ -205,6 +205,15 @@ body[data-cage=true] :is(header,#bottom,#shade,#ballTarget,.feed,#notice,.legend
  .feed{top:calc(var(--top) + 128px)}
  #notice{top:calc(var(--top) + 127px)}
 }
+
+/* Source access stays available in Settings when the score ribbon is hidden. */
+#github,.projectLinks a{color:var(--lime);text-decoration:none;touch-action:manipulation}
+#github{pointer-events:auto;white-space:nowrap;letter-spacing:0;padding:6px 3px;margin:-6px -3px}
+.projectLinks{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 12px;margin:-5px 0 6px;border-bottom:1px solid #ffffff21;font-size:.88rem;font-weight:600}
+.projectLinks a{display:inline-flex;align-items:center;min-height:40px}
+#github:hover,.projectLinks a:hover{text-decoration:underline;text-underline-offset:3px}
+#github:focus-visible,.projectLinks a:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+@media(max-width:420px){.ribbon{gap:7px;padding-inline:9px}}
 </style></head>
 <body>
 <canvas id="pitch" aria-label="Live three-dimensional soccer field. Drag the ball to place it, or drag anywhere else to orbit. Double tap to reset the view."></canvas>
@@ -220,7 +229,7 @@ body[data-cage=true] :is(header,#bottom,#shade,#ballTarget,.feed,#notice,.legend
    <strong id="orange">0</strong><button id="radio" aria-label="Match clock · Tap three times for commentary"><time id="clock">00:00</time></button><strong id="blue">0</strong>
    <button id="blueCam" class="team blue" title="Blue head camera (2)" aria-pressed="false" aria-keyshortcuts="2" aria-label="Toggle Blue head camera"><div>Blue<small id="blueRole">—</small></div><i aria-hidden="true"></i></button>
   </div>
-  <div class="ribbon"><b id="state">LOADING</b><span></span><span id="period">1 v 1</span><span></span>03:00</div>
+  <div class="ribbon"><b id="state">LOADING</b><span></span><span id="period">1 v 1</span><span></span>03:00<span></span><a id="github" href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer" aria-label="Touchline source on GitHub">GitHub ↗</a></div>
  </div>
  <div class="right">
   <button id="quickBoost" class="glass" aria-label="Boosters" aria-keyshortcuts="B" role="switch" aria-checked="true" hidden disabled><span>Boosters</span><i aria-hidden="true"></i></button>
@@ -229,6 +238,10 @@ body[data-cage=true] :is(header,#bottom,#shade,#ballTarget,.feed,#notice,.legend
   <button id="engine" class="engine glass" aria-label="Simulation settings" aria-expanded="false"><span data-icon="chip"></span><span id="source">Browser</span><span data-icon="down"></span></button>
   <div class="panel glass" id="settings" hidden>
     <div class="panelTitle"><h3>Match settings</h3><button id="cage" aria-label="Enter the hidden arena" title="After hours · 3 vs 1 (X)" aria-keyshortcuts="X" disabled><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path d="m13 5-6 8h4l-1 6 7-9h-5z" fill="currentColor" stroke="none"/></svg></button></div>
+    <nav class="projectLinks" aria-label="Project">
+      <a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <a id="projectCredits" href="licenses/index.html?v=23" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a>
+    </nav>
     <button id="boosters" aria-keyshortcuts="B" role="switch" aria-checked="true" disabled hidden><span>Descent boosters</span><i aria-hidden="true"></i></button>
     <label for="mode">Simulation</label><select id="mode"><option value="local">On this device</option><option value="host">Stream from Mac</option></select>
     <p id="explain">Physics and motion tracking run in this browser.</p>
@@ -275,7 +288,7 @@ body[data-cage=true] :is(header,#bottom,#shade,#ballTarget,.feed,#notice,.legend
 <p>Tap Cams or press H for both head cameras. Tap a team name or press 1 or 2 to toggle its view. Drag the ball and release to place it. The clock pauses while you drag and both players replan from the new spot.</p>
 <p>Drag the pitch to orbit. Double tap to recenter. The camera button cycles through follow, wide and overhead views. Use the speed control to slow down a tackle.</p>
 <p>Only goals restart play at center. A fallen robot gets a short assisted stand while the opponent plays on. Balls that clear the boards come back near the sideline.</p>
-<p>MuJoCo physics · Unitree G1 mechanics · Community Optimus exterior by Russell Ambriz · NVIDIA MotionBricks and BONES-SEED · ONNX Runtime Web · Three.js</p><a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener">Source code ↗</a> · <a id="licenses" href="licenses/index.html" target="_blank" rel="noopener">Licenses and acknowledgments</a>
+<p>MuJoCo physics · Unitree G1 mechanics · Community Optimus exterior by Russell Ambriz · NVIDIA MotionBricks and BONES-SEED · ONNX Runtime Web · Three.js</p><a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub source ↗</a> · <a id="licenses" href="licenses/index.html?v=23" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a><p>Touchline’s original code is licensed under Apache 2.0. Third-party code, models and assets retain their own terms.</p>
 </dialog>
 <!--EMBED-->
 <script>(()=>{var gc=class{constructor(){this.scale=1,this.frames=this.time=this.stable=0}sample(e){if(!(e>0&&e<=.1))return this.scale;if(this.frames++,this.time+=e,this.time<1.5)return this.scale;let t=this.frames/this.time;if(this.frames=this.time=0,this.stable=t>58.5?this.stable+1:0,t<55){let n=t<29?.625:.78125;this.scale>n&&(this.scale=Math.max(n,this.scale-.109375))}else this.stable>=3&&(this.scale=Math.min(1,this.scale+.109375),this.stable=0);return this.scale}};/**

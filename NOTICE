@@ -1,0 +1,15 @@
+Touchline
+Copyright 2027 Aaron Wetzler
+
+The Apache License, Version 2.0 applies to the original Touchline source code.
+Third-party code, models, weights, datasets, motion clips, imagery and artwork
+retain their respective licenses and notices.
+
+NVIDIA BONES-SEED motion tracker
+Licensed by NVIDIA Corporation under the NVIDIA Open Model License
+
+The MotionBricks model has separate terms under the NVIDIA Open Model
+Agreement. Its generator weights are not included.
+
+See browser/public/licenses/index.html in the source tree or
+licenses/index.html in the browser distribution for credits and notices.
