@@ -12,6 +12,12 @@ Start with [README.md](README.md) to play, install the Python environment or ver
 
 The repository keeps source and tests on `main`. The standalone GitHub Pages site uses a subtree split of `browser/dist` on `gh-pages`. The [browser guide](browser/README.md) covers building, testing and publication. The Python host reads its bundled viewer from `browser/dist`.
 
+## Sole drag-back in 1.3.1
+
+The native player uses `drag_back.py` through `defense.py`. The browser uses `browser/control/drag.js` through `browser/control/football.js`. The selector compares proximity, pressure, shot availability and balance before trying a mirrored motor trajectory and measuring sole contacts on a solver copy. Browser players may select the move in regular play. Browser-only practice formations 701 and 702 open side-on with Red or Blue in possession, then resume the standard match camera. They do not force a touch or move the ball. The body networks, 50 Hz controls and 200 Hz physics are unchanged.
+
+See the [browser guide](browser/README.md#sole-drag-back) for tests, links and limits. Run `python -m unittest discover -s tests`, `node browser/test-drag.mjs` and the phone UI check `node browser/check-drag.mjs` before publishing changes to the goal or stance logic.
+
 ## Playing the boards in 1.3
 
 The public worker runs `browser/control/football.js` over the shared match. See `control/play.js` for First Touch and Possession, `control/sole.js` for shoe contacts and `flight/` for shot selection, defensive motions and the fitted Sport booster controller. Switch boosters with the on-screen button or B in lunar gravity. Playing style applies at kickoff. The base tracker and assisted stand remain unchanged.

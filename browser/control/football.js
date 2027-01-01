@@ -1,5 +1,6 @@
 // Shared controller for the on-device viewer and the browser physics tests.
 // The base tracker stays frozen. Every move passes through MuJoCo torques.
+import {Drag} from './drag.js';
 import {Match} from '../src/match.js';
 import {Flight,SPORT} from '../flight/boost.js';
 import {Defense} from '../flight/defense.js';
@@ -13,6 +14,7 @@ export class Football extends Match {
     this.opt={};
     this.possession=new Play(this);
     this.defense=new Defense(this);
+    this.drag=new Drag(this);
     surface(this.model,'stable');
     super.start(seed,lunar,boosters);
   }
@@ -35,12 +37,20 @@ export class Football extends Match {
     this.bindJets();
     installKicks(this);
     this.possession.setup();
+    this.drag.reset();
+    const choose=this.strikes.choose.bind(this.strikes);
+    this.strikes.choose=(i,gait,window,a,nominal)=>a.drag?undefined:choose(i,gait,window,a,nominal);
     this.lastWall=[null,null];
     const apply=this.strikes.apply.bind(this.strikes);
     this.strikes.apply=(i,angles)=>{
+      if(this.drag.m?.i===i)return this.drag.pose(i,angles);
       const intent=apply(i,angles);
       return this.defense.pose(i,angles)||intent;
     };
+  }
+  cancelStrike(i){
+    super.cancelStrike(i);
+    this.drag?.cancel(i);
   }
   async step(){
     for(let i=0;i<2;i++){
@@ -52,10 +62,17 @@ export class Football extends Match {
     }
     this.possession.plan();
     this.defense.plan();
+    this.drag.plan();
     await super.step();
   }
   packet(){
     const msg=super.packet();
+    const active=this.drag.m;
+    if(active){
+      msg.intent=msg.intent.slice();
+      msg.intent[active.i]='drag-back';
+      msg.shotTarget=null;
+    }
     msg.style=this.effective;
     msg.wall=this.decision.map(d=>d.wall||null);
     return msg;
@@ -63,6 +80,7 @@ export class Football extends Match {
   stats(){
     return {...super.stats(),style:this.effective,boosterPolicy:this.lunar&&this.boosters?'sport':'off',
       strategies:this.possession.decisions,dives:this.defense.dives,
+      dragTrials:this.drag.trials,dragBacks:this.drag.events,
       strikeCounts:this.kickEvents.reduce((counts,event)=>{
         counts[event.kind]=(counts[event.kind]||0)+1;
         return counts;

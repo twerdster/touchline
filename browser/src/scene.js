@@ -308,13 +308,18 @@ export class Ground{
     const target=v(cx,horizon?(wide?.5:.77):wide?.18:top?.3:.64,-cy);
     const yaw=horizon?angle+this.offset:(portrait?-PI/2:wide?0:-.18*Math.tanh(cx*.4)) + this.offset;
     const level=horizon?(wide?(portrait?.235:.137):portrait?.226:.082):top?1.48:wide?(portrait?1.06:.84):portrait?.79:.43;
-    const pitch=clamp(level+this.tilt,horizon?.04:.16,1.553);
+    // For the close practice formations open side-on so the ball stays
+    // visible under the raised shoe. Ease back to normal follow after release.
+    const at=packet?.t??0;
+    const close=this.soleOpening&&!wide&&!top&&play===0?clamp((3.2-at)/1.8,0,1):0;
+    const focus=close*close*(3-2*close);
+    const pitch=clamp(mix(level,.19,focus)+this.tilt,horizon?.04:.16,1.553);
     const cut=this.cut||this.lastPlay!==play;
     this.lastPlay=play;this.cut=false;
     const ease=cut?1:1-Math.exp(-dt*6.5);
     if(!this.ballControl.preview||cut){
       this.target.lerp(target,ease);
-      this.pitch=mix(this.pitch,pitch,ease);this.yaw=mix(this.yaw,yaw,ease);
+      this.pitch=mix(this.pitch,pitch,ease);this.yaw=mix(this.yaw,mix(yaw,this.offset+.10,focus),ease);
       const cp=Math.cos(this.pitch), sp=Math.sin(this.pitch),sy=Math.sin(this.yaw),ca=Math.cos(this.yaw);
       const back=v(cp*sy,sp,cp*ca),right=v(ca,0,-sy),up=v(-sp*sy,cp,-sp*ca);
       const fov=horizon?(portrait?68:wide?56:51):portrait?56:innerHeight<500?52:43;

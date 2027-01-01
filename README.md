@@ -6,6 +6,14 @@
 
 [Watch the highlights](https://twerdster.github.io/touchline/media/highlights.mp4) · [Download the offline player](https://github.com/twerdster/touchline/releases/latest) · [Full match and highlights](https://github.com/twerdster/touchline/releases/tag/v1.0.0)
 
+## Sole drag-back in 1.3.1
+
+[Watch Red in the Park](https://twerdster.github.io/touchline/?v=22&scene=park&seed=701&speed=0.5) · [Watch Blue on the Moon](https://twerdster.github.io/touchline/?v=22&scene=moon&seed=702&speed=0.5) · [Start a regular match](https://twerdster.github.io/touchline/?v=22&scene=park)
+
+Either player can now use a sole drag-back under pressure. The player shifts weight, lifts one foot over the ball and rolls it back with the sole. The planner checks the maneuver in a copy of the physics simulation before trying it on the field.
+
+Choose **Match settings → Starting formation → Drag-back · Red** or **Drag-back · Blue** for a close challenge at kickoff. Both links open at half speed. Reset to see the opening again, or tap the speed control to change the pace. The match continues for the usual three minutes of play.
+
 ## Playing the boards in 1.3
 
 [Play in the Park](https://twerdster.github.io/touchline/?v=21&scene=park) · [Play on the Moon](https://twerdster.github.io/touchline/?v=21&scene=moon&gravity=moon&boosters=on) · [Try the Moon without boosters](https://twerdster.github.io/touchline/?v=21&scene=moon&gravity=moon&boosters=off)
@@ -16,7 +24,7 @@ Tap **Boosters** or press **B** to switch landing assistance without restarting.
 
 At the boards, one robot approaches at an angle while the other covers the exit. Across 40 paired starts on the larger field, the robots cleared 25 balls in six seconds with this feature and five with it disabled. Tight corners can still trap the ball. [Read the test method](browser/README.md#playing-the-boards).
 
-To play offline, unzip [Touchline-Offline.zip](https://github.com/twerdster/touchline/releases/download/v1.3.0/Touchline-Offline.zip), keep the licenses folder beside **Touchline.html** and open the HTML file in a desktop browser. Use the play links on phones.
+To play offline, unzip [Touchline-Offline.zip](https://github.com/twerdster/touchline/releases/download/v1.3.1/Touchline-Offline.zip), keep the licenses folder beside **Touchline.html** and open the HTML file in a desktop browser. Use the play links on phones.
 
 ## Rendering in 1.2
 

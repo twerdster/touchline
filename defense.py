@@ -12,6 +12,7 @@ from athletic import Athletic
 from ball_paths import BallPaths
 from lunar import select_gravity, DescentJets
 from continuity import Continuity
+from drag_back import DragBack
 from cycle_stream import Cyclic
 from planner import clip, predict, unit
 
@@ -287,6 +288,8 @@ class MatchBrain(Athletic):
         self.scored = False
         self.wall = None
         self.last_wall = [None, None]
+        self.drag = None
+        self.next_drag = 0
         self.turnovers = []
         self.defender_searches = 0
         self.attack_ticks = [0, 0]
@@ -456,6 +459,7 @@ class MatchBrain(Athletic):
     def replan_ball(self):
         """Invalidate a stale swing and route immediately after a ball edit."""
         self.wall = None
+        self.drag = None
         self.swing[:] = [None, None]
         self.finish_to[:] = [-1, -1]
         self.shot_y[:] = [None, None]
@@ -487,6 +491,8 @@ class MatchBrain(Athletic):
     def post_step(self):
         old = self.recovery.copy()
         self.continuity.advance(self.scored)
+        if self.drag and (self.scored or self.recovery[self.drag.player]):
+            self.drag = None
         if self.continuity.returned:
             self.replan_ball()
         for i, stage in enumerate(self.recovery):
@@ -504,7 +510,7 @@ class MatchBrain(Athletic):
                 self.recheck[i] = self.d.time
 
     def choose(self, i):
-        if self.recovery[i]:
+        if self.recovery[i] or (self.drag and self.drag.player == i):
             return
         if self.two_way:
             wall_mode = self.intent[i] if self.wall else None
@@ -527,9 +533,22 @@ class MatchBrain(Athletic):
                 self.filtered[i] += 0.18 * (self.d.qvel[p.v0 : p.v0 + 2] - self.filtered[i])
         self.attack_ticks[self.attacker] += 1
         super().prepare()
+        if self.two_way:
+            if self.drag and not self.drag.valid(self):
+                self.drag = None
+            if not self.drag and self.nframe >= self.next_drag:
+                self.drag = DragBack.plan(self)
+            if self.drag:
+                i = self.drag.player
+                self.intent[i] = "drag-back"
+                self.last[i, :2] = 0
+                self.faces[i] = self.drag.face
+                self.finish_to[i] = -1
 
     def actuate(self):
         super().actuate()
+        if self.drag:
+            self.drag.apply(self)
         for i, stage in enumerate(self.recovery):
             if stage:
                 self.intent[i] = stage

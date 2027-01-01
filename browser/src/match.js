@@ -55,9 +55,15 @@ export class Match {
     if(reason) this.restarts[reason]=(this.restarts[reason]||0)+1;
     const list=pitch.formations[this.seed]||pitch.formations[2027];
     const form={...list[this.play%list.length]};
+    // Practice starts change only the opening formation. The same selector,
+    // opponent, contact model and three-minute clock run in every formation.
+    if(!this.play&&(this.seed===701||this.seed===702)){
+      const blue=this.seed===702;
+      Object.assign(form,{start:.34,width:blue?.10:-.10,defense:.82,cover:blue?-.02:.02});
+    }
     // Rotate the entire restart by half a turn when Blue has first attack.
     // A goal awards the next kickoff to the side that conceded.
-    form.attacker=this.direction ? +(this.direction>0) : this.play%2;
+    form.attacker=this.direction ? +(this.direction>0) : this.play===0?+(this.seed===702):this.play%2;
     if(form.attacker===1){
       [form.start,form.defense]=[form.defense,form.start];
       [form.width,form.cover]=[-form.cover,-form.width];

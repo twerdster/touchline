@@ -23,6 +23,18 @@ Choose **Wide** to see Earth, the outpost, sun-tracking panels and parked Cybert
 
 A goal triggers a kickoff. Losing balance triggers a stand-up assist while the other player keeps going. Dragging a ball during a pause leaves play paused. Try [both visors](https://twerdster.github.io/touchline/?scene=moon&cams=both&seed=43) or tap the clock three times for an [offline message](GROK_REVIEW.md).
 
+## Sole drag-back
+
+[Red in the Park](https://twerdster.github.io/touchline/?v=22&scene=park&seed=701&speed=0.5) · [Blue on the Moon](https://twerdster.github.io/touchline/?v=22&scene=moon&seed=702&speed=0.5)
+
+Open **Match settings → Starting formation** to put Red or Blue on the ball at the first kickoff. The close starts use seeds 701 and 702. They change the initial positions and opening camera angle. The optional `speed=0.5` parameter starts these formations at half speed. Use Reset to replay the opening. Ordinary formations use the same move selection.
+
+When an opponent blocks the space ahead and the ball is close and slow, the attacker can try a pull-back with either foot. The controller checks a 0.9 s trajectory in a copy of MuJoCo. It requires repeated contact by the sole high on the ball, enough backward travel and a balanced stance. The trial leaves the opponent on its current motor targets. Live play lets the opponent respond. The ball moves through solver contacts. A ball edit, fall or gravity change cancels the action. The movement uses interpolated motor targets and the existing tracker, with an earlier handoff on moving approaches. No additional network is required.
+
+From the repository root after exporting assets and installing browser dependencies, run `node browser/test-drag.mjs`. The test checks both teams and feet in Earth gravity and in Moon gravity with assistance off and on. It also checks preview isolation and cancellation. In 12 close starts the ball rolled back 23–32 cm in the first second and each robot finished the two-second test upright. In a regular mobile-budget seed 43 game, Blue chose the move at 10.82 seconds in the Park. Neither robot chose it during the corresponding Moon game. This is a situational move.
+
+To test the UI, point `HOST_ORIGIN` at a running build and run `node browser/check-drag.mjs`. Set `OFFLINE_PATH` to the absolute path of the standalone HTML file to include an offline check. `CHROME_BIN` overrides the Mac Chrome path. The optional Python host uses its own controller, including the sole drag, and keeps the standard starting formations.
+
 ## Playing the boards
 
 The touchlines now span 15 × 10.2 m in both venues. The boards sit 26 cm beyond the paint. Goals keep their 3 m opening and 1.85 m crossbar. A goal requires the full ball to cross the line. Play continues for about 0.8 seconds after the score so the shot can reach the net. MuJoCo handles resistance and rebound. The web renderer deforms the back, roof and sides near the actual ball position, anchors the edges and damps the residual motion. The native viewer draws the contact pocket.

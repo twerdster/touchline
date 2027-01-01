@@ -51,7 +51,8 @@ $('style').onchange=describeStyle;
 $('policyMenu').hidden=mode==='host';
 describeStyle();
 let seed=Number(params.get('seed'))||43;
-if(![2027,318,43,22,2028,99].includes(seed))seed=43;
+if(mode==='host')for(const item of $('seed').querySelectorAll('[data-skill]'))item.remove();
+if(![...$('seed').options].some(item=>Number(item.value)===seed))seed=43;
 let ground,engine,ready=false,playing=true,done=false,hasFrame=false,sound=false,ac,noticeTimer;
 let speed=1,gen=0,plan,prev,head,frames=[],displayTime=0,arrival=0,pausedByTab=false,period=180;
 const setText=(el,txt)=>{if(el.textContent!==String(txt))el.textContent=txt};
@@ -222,6 +223,10 @@ function kickoff(first=false){
  $('notice').hidden=true;$('clock').textContent='00:00';$('elapsed').style.transform='scaleX(0)';
  $('orange').textContent=$('blue').textContent='0';showRoles(null);
  ground.plan(null);ground.cut=true;
+ ground.soleOpening=seed===701||seed===702;
+ if(first&&ground.soleOpening&&params.get('speed')==='0.5'){
+   speed=.5;$('speed').textContent='0.5×';send({type:'speed',speed});
+ }
  pendingScene=pendingGravity=null;paintGravity();
  send({type:first?'start':'reset',seed,generation:gen,lunar:lunarGravity,boosters,style});playState();
 }
@@ -278,7 +283,7 @@ function handle(f){
    playState();status('Ball placed',750);return;
  }
  if(!hasFrame){hasFrame=true;
-   if(gen===1){
+   if(gen===1&&!ground.soleOpening){
      $('ballTarget').classList.add('hint');
      setTimeout(()=>$('ballTarget').classList.remove('hint'),8000);
    }
@@ -421,6 +426,7 @@ $('about').onclick=()=>{settings(false);$('info').showModal()};
 $('dismiss').onclick=()=>$('info').close();
 $('kickoff').onclick=()=>{
  const newMode=$('mode').value;seed=Number($('seed').value);
+ if(newMode==='host'&&(seed===701||seed===702))seed=43;
  style=$('style').value;
  const next=new URL(location.href);
  next.searchParams.set('seed',seed);
