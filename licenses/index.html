@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1a1d">
-<title>Touchline · Licenses and acknowledgments</title>
+<title>Touchline · Code, training &amp; licenses</title>
 <style>
   :root { color-scheme: dark; --paper: #f1f7f5; --lime: #c8fa72; --rule: #294345; }
   * { box-sizing: border-box; }
@@ -26,6 +26,11 @@
   a { color: var(--lime); text-underline-offset: .22em; text-decoration-thickness: 1px;
       font-weight: 550; font-size: .94rem; padding: 3px 0; }
   a:hover { color: white; } a:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+  nav { align-items: center; }
+  .primary { padding: 9px 15px; border-radius: 9px; background: var(--lime); color: #0b1a1d; text-decoration: none; font-weight: 700; }
+  .primary:hover { background: white; color: #0b1a1d; }
+  h2 { scroll-margin-top: 24px; }
+  section > p { margin-bottom: 18px; }
   footer { border-top: 1px solid var(--rule); padding-top: 25px; color: #a0b7b7; font-size: .88rem; }
   @media (max-width: 650px) { article { grid-template-columns: 1fr; gap: 8px; } }
 </style>
@@ -34,12 +39,55 @@
 <main>
 <header>
   <div class="brand"><svg width="36" viewBox="0 0 46 34" aria-hidden="true"><path fill="currentColor" d="M6 2h39l-4 8H27L16 32H6l11-22H2zm-2 12h7l-3 6H1z"/></svg>TOUCHLINE</div>
-  <h1>Licenses and acknowledgments</h1>
-  <p>Touchline combines an independent robot exterior, a physical model and a learned motion tracker.
-     The notices below accompany the browser distribution.</p>
+  <h1>Code, training &amp; licenses</h1>
+  <p>Aaron Wetzler’s original Touchline code is licensed under <a href="Apache-2.0.txt">Apache 2.0</a>.
+     Third-party code, models, weights, data, motion clips and artwork retain their own terms.</p>
+  <nav aria-label="Touchline source">
+    <a class="primary" href="https://github.com/twerdster/touchline">View code on GitHub ↗</a>
+    <a href="https://github.com/twerdster/touchline/archive/refs/heads/main.zip">Download source ZIP</a>
+    <a href="NOTICE.txt">Project notice</a>
+  </nav>
+  <nav aria-label="Sections"><a href="#training">Live controllers</a><a href="#experiments">Training experiments</a><a href="#assets">Models &amp; art</a><a href="#runtime">Browser libraries</a></nav>
 </header>
 <section>
-  <h2>Lunar scenery</h2>
+  <h2 id="training">What runs in the match</h2>
+  <article>
+    <div><h3>Body control</h3><small>Pretrained by NVIDIA</small></div>
+    <div><p>At 50 updates per second, one learned controller gives each robot 29 joint targets. NVIDIA trained the G1 tracker in Isaac Lab using proximal policy optimization (PPO) and an adversarial motion prior (AMP) on BONES-SEED motion retargeted to the G1.</p>
+      <nav aria-label="Tracker training"><a href="https://github.com/NVlabs/ProtoMotions">ProtoMotions</a><a href="https://github.com/NVlabs/ProtoMotions/tree/ad3be4df7d0841c30d2cb1e26d2a60262ce43b6d/data/pretrained_models/motion_tracker/g1-bones-deploy">G1 tracker</a><a href="https://github.com/isaac-sim/IsaacLab">Isaac Lab</a><a href="https://huggingface.co/datasets/bones-studio/seed">BONES-SEED data</a><a href="https://arxiv.org/abs/1707.06347">PPO paper</a><a href="https://xbpeng.github.io/projects/AMP/">AMP project</a></nav></div>
+  </article>
+  <article>
+    <div><h3>Soccer decisions</h3><small>Real-time planning</small></div>
+    <div><p>Touchline picks a route, blends eight reference clips prepared from MotionBricks and tests ball contacts in MuJoCo. The planner chooses when to shoot, tackle or pull the ball back. The learned tracker follows the resulting motion.</p>
+      <nav aria-label="Match code"><a href="https://github.com/twerdster/touchline/blob/main/browser/src/tactics.js">Tactics</a><a href="https://github.com/twerdster/touchline/blob/main/browser/src/strike.js">Foot contacts</a><a href="https://github.com/NVlabs/motionbricks">MotionBricks</a></nav></div>
+  </article>
+  <article>
+    <div><h3>Lunar boosters</h3><small>Fitted for Touchline</small></div>
+    <div><p>For the Sport profile, Touchline tested short Moon simulations with a frozen MimicNow tracker. A cross-entropy search in NumPy selected nine coefficients for downward thrust. The browser uses those coefficients with the BONES-SEED tracker.</p>
+      <nav aria-label="Booster training"><a href="https://github.com/twerdster/touchline/blob/main/browser/flight/boost.js">Booster code</a><a href="https://github.com/wangyenjen/MimicNow">MimicNow</a><a href="https://numpy.org/">NumPy</a></nav></div>
+  </article>
+</section>
+<section>
+  <h2 id="experiments">Separate controller experiments</h2>
+  <p>These trials helped evaluate movement and recovery. The browser game ships without these experimental checkpoints.</p>
+  <article>
+    <div><h3>Lunar footwork</h3><small>Five PPO trials</small></div>
+    <div><p>A custom NumPy implementation of PPO learned small corrections to 14 joint targets in MuJoCo. Four trials kept BONES-SEED fixed and explored lunar running, a gravity curriculum, grip and finishing. A fifth used MimicNow. Separate searches tested ball control and defensive moves.</p>
+      <nav aria-label="Lunar trials"><a href="https://github.com/google-deepmind/mujoco">MuJoCo</a><a href="https://github.com/wangyenjen/MimicNow">MimicNow</a></nav></div>
+  </article>
+  <article>
+    <div><h3>Getting back up</h3><small>SuperMimic</small></div>
+    <div><p>A stand-up trial used RayZhao’s get-up checkpoint from an independent reproduction of SuperMimic. The trial used mjlab’s G1 actuator settings. PyTorch and ONNX enabled browser tests of recovery and motion tracking. The live game still assists fallen players.</p>
+      <nav aria-label="Recovery experiment"><a href="https://supermimic.github.io/">SuperMimic</a><a href="https://github.com/Mr-Zqr/SuperMimic-Reproduced">Reproduction</a><a href="https://huggingface.co/RayZhao/supermimic_getup">RayZhao’s checkpoint</a><a href="https://github.com/mujocolab/mjlab/blob/8bb2bc9e187797689ec82c78c35019afd2fd0376/src/mjlab/asset_zoo/robots/unitree_g1/g1_constants.py">mjlab</a><a href="https://pytorch.org/">PyTorch</a><a href="https://onnx.ai/">ONNX</a></nav></div>
+  </article>
+  <article>
+    <div><h3>Imitation &amp; running</h3><small>QMimic and GEAR-SONIC</small></div>
+    <div><p>A supervised trial fitted just the output layer of QMimic’s JAX policy to MimicNow targets. A separate native running drill evaluated NVIDIA’s GEAR-SONIC controller.</p>
+      <nav aria-label="Other movement trials"><a href="https://github.com/thomasbi1/qmimic">QMimic</a><a href="https://docs.jax.dev/">JAX</a><a href="https://huggingface.co/nvidia/GEAR-SONIC">GEAR-SONIC</a><a href="https://github.com/NVlabs/GR00T-WholeBodyControl">GR00T Whole-Body Control</a><a href="https://github.com/Jiarui-Xie/robo_residual">robo_residual</a></nav></div>
+  </article>
+</section>
+<section>
+  <h2 id="assets">Lunar scenery</h2>
   <article>
     <div><h3>Earth</h3><small>NASA Earth Observatory</small></div>
     <div><p>The Moon view uses the 2002 Blue Marble global composite with land, ocean, ice and clouds. The globe is enlarged for the match camera.</p>
@@ -49,16 +97,16 @@
   <article>
     <div><h3>Optimus exterior</h3><small>Russell Ambriz · 2026</small></div>
     <div><p>Touchline adapts Ambriz’s community Gen 3 design to the G1 skeleton. The visor, boots, leg panels and team markings were reshaped or recolored for this simulation. The model supplies no Tesla engineering or performance data.</p>
-      <nav aria-label="Optimus exterior"><a href="optimus/LICENSE">MIT license</a></nav></div>
+      <nav aria-label="Optimus exterior"><a href="https://github.com/russellambriz/optimus-3d-interactive">Original design</a><a href="optimus/LICENSE">MIT license</a></nav></div>
   </article>
   <article>
     <div><h3>Unitree G1</h3><small>29 actuated joints</small></div>
     <div><p>The physical model comes from Unitree Robotics through Dundy’s center-of-mass project. Touchline duplicates the robot, replaces its display geometry and adds toe and instep contacts for the ball.</p>
-      <nav aria-label="G1 model"><a href="g1/NOTICE.md">Source and changes</a><a href="g1/LICENSE.robot">BSD 3-Clause</a><a href="g1/LICENSE.unitree">Unitree Apache 2.0</a><a href="g1/LICENSE">Dundy Apache 2.0</a></nav></div>
+      <nav aria-label="G1 model"><a href="https://github.com/unitreerobotics/unitree_rl_mjlab">Unitree Robotics</a><a href="https://github.com/dundysm/center-of-mass">center-of-mass</a><a href="g1/NOTICE.md">Source and changes</a><a href="g1/LICENSE.robot">BSD 3-Clause</a><a href="g1/LICENSE.unitree">Unitree Apache 2.0</a><a href="g1/LICENSE">Dundy Apache 2.0</a></nav></div>
   </article>
   <article>
     <div><h3>MotionBricks</h3><small>NVIDIA · G1-RP-v1</small></div>
-    <div><p>Wang and colleagues’ MotionBricks generator produced the reference strides. Touchline blends and mirrors those strides at runtime. The generator weights are separate from the browser package.</p>
+    <div><p>Wang and colleagues’ MotionBricks generator produced seven of the game’s reference cycles. Touchline adds a mirrored sidestep during export and blends the clips at runtime. The generator weights are separate from the browser package and covered by the NVIDIA Open Model Agreement.</p>
       <nav aria-label="MotionBricks references"><a href="motionbricks/README.md">Reference generation</a><a href="motionbricks/LICENSE">Repository license</a><a href="motionbricks/MODEL_LICENSE.md">Model terms</a><a href="motionbricks/unitree_g1_n1.json">Model manifest</a></nav></div>
   </article>
   <article>
@@ -68,21 +116,21 @@
   </article>
 </section>
 <section>
-  <h2>Browser runtime</h2>
+  <h2 id="runtime">Browser runtime</h2>
   <article>
     <div><h3>MuJoCo</h3><small>Google DeepMind · 4.2.0</small></div>
     <div><p>The WebAssembly build handles rigid-body dynamics, joint limits and contact. The accompanying third-party notices come from Google DeepMind’s matching 4.2.0 distribution and also cover components used by other builds.</p>
-      <nav aria-label="MuJoCo"><a href="mujoco/LICENSE.txt">Apache 2.0</a><a href="mujoco/THIRD-PARTY.txt">Third-party notices</a><a href="mujoco/EMSCRIPTEN.txt">Emscripten licenses</a></nav></div>
+      <nav aria-label="MuJoCo"><a href="https://github.com/google-deepmind/mujoco">MuJoCo source</a><a href="mujoco/LICENSE.txt">Apache 2.0</a><a href="mujoco/THIRD-PARTY.txt">Third-party notices</a><a href="mujoco/EMSCRIPTEN.txt">Emscripten licenses</a></nav></div>
   </article>
   <article>
     <div><h3>ONNX Runtime Web</h3><small>Microsoft · 1.31.1</small></div>
     <div><p>ONNX Runtime Web runs the tracker on the CPU inside a browser worker. Microsoft’s combined third-party notices cover the runtime and its dependencies across platforms.</p>
-      <nav aria-label="ONNX Runtime Web"><a href="onnxruntime/LICENSE.txt">MIT license</a><a href="onnxruntime/THIRD-PARTY.txt">Third-party notices</a></nav></div>
+      <nav aria-label="ONNX Runtime Web"><a href="https://github.com/microsoft/onnxruntime">ONNX Runtime source</a><a href="onnxruntime/LICENSE.txt">MIT license</a><a href="onnxruntime/THIRD-PARTY.txt">Third-party notices</a></nav></div>
   </article>
   <article>
     <div><h3>Three.js</h3><small>Three.js authors · 0.188.0</small></div>
     <div><p>Three.js and its add-ons draw the pitch, robot meshes and projected paths.</p>
-      <nav aria-label="Three.js"><a href="three/LICENSE.txt">MIT license</a></nav></div>
+      <nav aria-label="Three.js"><a href="https://github.com/mrdoob/three.js">Three.js source</a><a href="three/LICENSE.txt">MIT license</a></nav></div>
   </article>
 </section>
 <footer>Each component retains its own terms. Keep the accompanying notices with copies of the simulator.</footer>
