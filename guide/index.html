@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081519">
+<title>How the robots play · Touchline</title>
+<style>
+:root{color-scheme:dark;--bg:#081519;--card:#102329;--ink:#f4faf8;--muted:#aec5c7;--faint:#86a4a7;--line:#2a4248;--green:#caf87d;--red:#ff727f;--blue:#6dc1ff;--sun:#ffe485;--accent:var(--red)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.49 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;font-size:15px;cursor:pointer;touch-action:manipulation}
+button,select,a,summary{-webkit-tap-highlight-color:transparent}
+button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+button{background:none;border:none;padding:0}a{color:var(--green);text-underline-offset:3px}
+#page{max-width:1084px;margin:auto;padding:max(14px,env(safe-area-inset-top)) max(17px,env(safe-area-inset-right)) max(56px,env(safe-area-inset-bottom)) max(17px,env(safe-area-inset-left))}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(33px,5.2vw,55px);font-weight:750;line-height:1.07;letter-spacing:-.048em}h2{font-size:clamp(23px,3.4vw,31px);line-height:1.14;letter-spacing:-.035em}h3{font-size:18px;line-height:1.24;letter-spacing:-.02em}
+p{color:var(--muted)}strong,b{font-weight:650;color:var(--ink)}
+.flex,nav,.brand,.team button,.row,.toggle,.legend,footer{display:flex;align-items:center;gap:9px}.row,nav,footer{justify-content:space-between}
+nav{border-bottom:1px solid var(--line);padding-bottom:14px}.brand{font-size:18px;font-weight:750;line-height:1;letter-spacing:-.045em}.brand svg{color:var(--green);width:29px;height:29px}.brand small{font-weight:500;color:var(--muted);border-left:1px solid var(--line);padding-left:11px;font-size:14px;letter-spacing:0}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--green);color:#142409;font-size:14px;font-weight:700;border-radius:30px;text-decoration:none;min-height:42px;padding:10px 18px}.cta svg{width:16px;height:16px}
+.intro{padding:29px 0 21px}.intro p{max-width:760px;font-size:clamp(15px,1.65vw,18px);margin-top:12px;text-wrap:pretty}
+.eyebrow,.pill,.mono{letter-spacing:.08em;text-transform:uppercase;font-size:11px;font-weight:700;color:var(--muted)}
+.eyebrow{font-size:12px;color:var(--green)}
+.selectors,.stage,.sourceGrid{display:grid;gap:15px;grid-template-columns:1fr 1fr}
+.selectors{gap:10px}.team{min-width:0;display:grid;grid-template-columns:max-content 1fr;align-items:center;gap:10px;border:1px solid var(--line);padding:7px 8px 7px 12px;background:#0f2126;border-radius:16px}
+#redCard{--side:var(--red)}#blueCard{--side:var(--blue)}
+.team.selected{border-color:var(--side);background:color-mix(in srgb,var(--side) 6%,var(--card))}
+.team button{font-size:15px;font-weight:650;min-height:41px;gap:7px;color:var(--side)}
+.team button:before,.key:before{content:"";display:inline-block;width:10px;height:10px;background:var(--side);border-radius:50%;flex:none}
+.team button[aria-pressed=true]:after{content:"✓";font-size:13px}
+select{border:1px solid #31494f;background:#172e34;border-radius:10px;width:100%;min-width:0;padding:10px 23px 10px 10px;font-size:16px;min-height:44px;letter-spacing:-.02em;text-overflow:ellipsis}
+select option{background:#102329;color:white}
+#meta{margin:9px 1px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;color:var(--muted);font-size:13px;gap:4px 15px}
+.stage{grid-template-columns:minmax(0,1.11fr) minmax(0,1fr);align-items:start;gap:25px}
+.panel{border-radius:19px;background:var(--card);border:1px solid var(--line);padding:18px}
+.showcase{padding:16px}.tabs{background:#08181d;border:1px solid #274148;border-radius:12px;padding:4px;display:grid;grid-template-columns:1fr 1.28fr 1fr;gap:2px}
+.tabs button{min-height:39px;font-size:14px;line-height:1.15;letter-spacing:-.02em;font-weight:550;color:var(--muted);border-radius:8px}
+.tabs button[aria-pressed=true]{background:#28434a;color:white;box-shadow:0 1px 4px #0003}
+.figure{margin:14px 0 0}.figure svg{display:block;width:100%;height:auto}
+.legend{justify-content:space-between;flex-wrap:wrap;gap:4px 8px;font-size:12px;color:var(--muted);padding:5px 1px 10px}
+.key{display:flex;align-items:center;gap:5px}.key:before{width:8px;height:8px}
+.key.intent:before{border-radius:0;background:none;border-top:2px dashed var(--green);width:16px;height:0}
+#exampleCopy{font-size:14px;line-height:1.45;color:var(--muted);border-top:1px solid var(--line);padding:12px 1px 0;text-wrap:pretty}
+#guideTitle{color:var(--accent);margin-bottom:5px}
+#story{padding-top:2px;min-width:0}
+#kind{color:var(--muted);font-size:14px;line-height:1.35;margin:6px 0 0}
+#autoNote{margin:8px 0 0;color:var(--muted);font-size:14px}
+#story h2{font-size:28px}
+#stages{margin:20px 0 0}.step{position:relative;display:grid;grid-template-columns:30px 1fr;column-gap:12px;padding-bottom:19px}
+.step:not(:last-child):before{content:"";position:absolute;top:31px;bottom:-1px;width:1px;background:var(--line);left:15px}
+.step:last-child{padding-bottom:0}
+.num{display:grid;place-items:center;font-size:13px;font-weight:750;background:#182d31;border:1px solid #395457;border-radius:50%;color:var(--green);width:30px;height:30px}
+.step p,.detailsBody p,#more p{font-size:15px;margin-top:5px}
+.step h3{margin-top:4px}.stepTitle{font-weight:550;font-size:13px;color:var(--faint);display:block;margin-bottom:3px}
+.bar{height:6px;border-radius:3px;background:#293f45;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px;background:#658489}
+.bars{display:grid;gap:6px;margin-top:14px}.meter{display:grid;grid-template-columns:77px 1fr 48px;gap:9px;align-items:center;font-size:13px;color:var(--muted)}.meter b{text-align:right;color:inherit;font-weight:500}.meter.winner{color:var(--green);font-weight:650}.meter.winner .bar i{background:var(--green)}
+details{border-top:1px solid var(--line);margin-top:14px}summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-size:15px;font-weight:620;min-height:48px;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:"+";font-weight:400;color:var(--green);font-size:21px;line-height:1}
+details[open] summary:after{content:"−"}.detailsBody{padding:0 0 12px}.detailsBody p+p{margin-top:11px}#learn{border-top:1px solid var(--line);padding:18px 0 0;margin-top:20px}
+#learn h3{font-size:18px}#learn p{margin-top:7px;font-size:15px}
+#vizMore{margin-top:14px}
+#vizMore summary{min-height:43px}
+#vizMore details{margin-top:7px}
+#vizMore p,.fine{font-size:13px;line-height:1.46;color:var(--muted)}
+#commandLine{display:grid;grid-template-columns:1fr 1.15fr;gap:8px;align-items:center;margin:12px 0 0;font-size:14px;font-weight:550}
+#commandLine[hidden]{display:none}
+.sensor{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 9px}.sensor figure{margin:0;min-width:0}
+.sensor svg{display:block;width:100%;height:auto;border:1px solid #3a5054;border-radius:5px}.sensor figcaption{font-size:12px;text-align:center;color:var(--muted);padding-top:3px}
+.sub{margin-top:34px;padding-top:29px;border-top:1px solid var(--line)}
+.sub>p{max-width:750px;font-size:15px;margin:8px 0 15px}
+.scrollGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.compare{display:grid;width:100%;text-align:left;grid-template-columns:minmax(0,1fr) minmax(0,max-content) 15px;gap:9px;align-items:center;min-height:64px;padding:9px 1px;border-top:1px solid var(--line)}
+.compare strong{font-size:15px}.compare small{display:block;font-size:12.5px;color:var(--muted);line-height:1.35}
+.compare .result{font-size:14px;font-weight:550;color:var(--green)}.compare .go{color:var(--faint);font-size:21px}
+.compare[aria-pressed=true] strong{color:var(--accent)}.compare[aria-pressed=true] .go{font-size:16px;color:var(--accent)}
+.sectionHead{display:flex;align-items:center;gap:12px}.sectionHead svg{color:var(--green);flex:none}
+.flow{display:flex;align-items:stretch;gap:11px;margin-top:16px}.flow>div{flex:1;min-width:0;border-radius:14px;background:#13272c;padding:14px 15px}.flow strong,.flow small{display:block}.flow strong{font-size:16px;margin:4px 0}.flow small{color:var(--muted);font-size:14px;line-height:1.42}
+.flow span{font-size:12px;font-weight:600;color:var(--green)}
+.flow i{font-style:normal;align-self:center;color:var(--muted)}
+.shared{margin-top:20px}.shared summary{font-size:17px;min-height:55px}
+.shared details{margin:0}.shared .detailsBody{max-width:800px;padding-bottom:18px}
+#teamPanel{display:grid;grid-template-columns:1fr 1.18fr;gap:23px;align-items:center}
+#teamPanel svg{max-width:450px;width:100%;height:auto}
+#teamPanel p{font-size:15px;margin-top:9px}
+#teamPanel a{margin-top:16px}
+.readout{font-size:13px;display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+.readout span{background:#1d353b;border-radius:7px;padding:5px 8px;color:#d7e5e7}
+.links{display:flex;align-items:center;flex-wrap:wrap;gap:13px 21px;margin:20px 0 26px;font-size:14px}
+footer{border-top:1px solid var(--line);padding-top:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:760px){
+#page{max-width:600px}.stage{grid-template-columns:1fr;gap:22px}.scrollGrid{grid-template-columns:1fr}
+#teamPanel{grid-template-columns:1fr;gap:13px}#teamPanel svg{margin:auto}.team{display:block;padding:5px 8px 8px}.team button{width:100%;min-height:35px;padding:0 3px}.team button[aria-pressed=true]:after{margin-left:auto}.team select{font-size:16px;padding-left:6px;padding-right:0}
+.intro{padding:22px 0 17px}.intro p{margin-top:8px}#meta{margin:8px 1px 13px;font-size:12px}
+#story h2{font-size:26px}.brand small{font-size:13px}nav .cta{padding:9px 14px;min-height:40px}
+.showcase{padding:12px}.tabs button{font-size:13px}.figure{margin-top:10px}
+.step p,#learn p,.detailsBody p{font-size:15px}.flow{flex-direction:column;gap:5px}.flow i{transform:rotate(90deg);height:21px;line-height:21px}
+.flow>div{padding:13px 16px}.sub{margin-top:24px;padding-top:23px}
+}
+@media(max-width:370px){
+#page{padding-left:11px;padding-right:11px}.brand small{display:none}.showcase{padding:9px}.tabs button{font-size:12px}
+.legend{font-size:11px;gap:4px}.team{padding:4px 5px 6px}.selectors{gap:7px}.team select{font-size:16px;padding-left:4px;letter-spacing:-.04em}
+h1{font-size:31px}.compare .result{font-size:13px}.compare strong{font-size:14px}.panel{padding:12px}.hero h2{font-size:23px}
+}
+@media(hover:hover){summary:hover,.compare:hover strong,.tabs button:hover{color:var(--green)}.cta:hover{filter:brightness(1.07)}}
+
+.features{display:grid;gap:7px;margin:10px 0}.features section{border:1px solid var(--line);padding:10px;border-radius:9px;background:#0b1e24}
+.features h4{margin:0 0 6px;font-size:13px;font-weight:600}.features dl{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:0;column-gap:8px;row-gap:3px;align-items:center}
+.features dt,.features dd{font-size:13px;line-height:1.36;margin:0;color:var(--muted)}.features dd{font-family:ui-monospace,Menlo,monospace;color:#e2ecec;text-align:right}
+.features section .numbers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px 2px;font-size:11px;font-variant-numeric:tabular-nums;text-align:right}
+.features section .numbers span{background:#182e33;border-radius:4px;padding:4px 3px}
+</style>
+</head>
+<body>
+<div id="page">
+<nav aria-label="Match">
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="2.5" width="24" height="27" rx="4"/><path d="M4 16h24M11 3v5h10V3M11 29v-5h10v5"/><circle cx="16" cy="16" r="4"/></svg>Touchline <small>AI guide</small></div>
+<a class="cta game" href="../">Play match <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 9h13M9 3l6 6-6 6"/></svg></a>
+</nav>
+<main>
+<section class="intro">
+<h1>How the robots play</h1>
+<p>Do they see the head camera? <strong>No.</strong> Most policies read numbers from the simulator. Two use simplified vision. Pick a robot to see what it receives, what it chooses and how it moves.</p>
+</section>
+<section id="lab" aria-label="Policy explorer">
+<div class="selectors">
+<div class="team" id="redCard"><button aria-pressed="true" id="redFocus" aria-label="Inspect Red">Red</button><select id="red" aria-label="Red AI policy"></select></div>
+<div class="team" id="blueCard"><button aria-pressed="false" id="blueFocus" aria-label="Inspect Blue">Blue</button><select id="blue" aria-label="Blue AI policy"></select></div>
+</div>
+<div id="meta"><span id="setting"></span><span>Tap a team to inspect its policy</span></div>
+<div class="stage">
+<div class="panel showcase">
+<div class="tabs" role="group" aria-label="Example situation" id="drills"></div>
+<figure class="figure">
+<div id="pitch"></div>
+<figcaption class="legend" id="legend"></figcaption>
+</figure>
+<p id="exampleCopy" aria-live="polite"></p>
+<label id="commandLine" hidden>Coaching cue<select id="coach" aria-label="Coaching cue"><option value="balanced">Balanced</option><option value="press">Press</option><option value="defend">Defend</option><option value="shoot">Shoot</option></select></label>
+<div id="vizMore"></div>
+</div>
+<div id="story">
+<div id="guideTitle" class="eyebrow"></div>
+<h2 id="heading"></h2>
+<p id="kind"></p><p id="autoNote"></p>
+<div id="stages"></div>
+<div id="learn"></div>
+</div>
+</div>
+</section>
+<section class="sub">
+<h2>Same play, different decisions</h2>
+<p id="comparison"></p>
+<div id="all" class="scrollGrid"></div>
+<details><summary>Where these examples come from</summary><div class="detailsBody">
+<p>We ran the game’s browser code on three fixed 1v1 positions. Each example starts at 0–0 with fresh memory. We show the same attacking role facing right for either shirt. The shirt changes the Auto assignment, while the example keeps the same geometry. A live opponent, previous movement and extra teammates can all change the next touch.</p>
+<p>These are saved outputs from one decision. Skill scores show the model’s relative preference after normalization. They say nothing about a shot’s chance of scoring. The dashed route illustrates the chosen intent. It is neither a predicted ball flight nor a replay. The planner’s initial run request comes before speed limits. Joint offsets use that same request as an input in this test.</p>
+<p>The mask grids use the actual projection values, colored and brightened to make small signals legible. To regenerate these examples from a built checkout, run <code style="overflow-wrap:anywhere">node browser/public/guide/replay.mjs</code>.</p>
+</div></details>
+</section>
+<section class="sub">
+<h2>From an idea to a kick</h2>
+<p>Every policy shares a motion system. Even a robot that picks a skill from a narrow view can use exact positions later to place a foot.</p>
+<div class="flow" aria-label="Control loop">
+<div><span>Every 160 ms</span><strong>Choose a skill</strong><small>Eight of the learned policies rank seven options. Original and Joint control keep the game’s planner in charge of tactics.</small></div><i aria-hidden="true">→</i>
+<div><span>Every 20 ms</span><strong>Move 29 joints</strong><small>Blend a run or turn, track the pose and test possible swings in copies of the physics world.</small></div><i aria-hidden="true">→</i>
+<div><span>Every 5 ms</span><strong>Resolve contact</strong><small>MuJoCo applies motor limits, gravity and friction. A foot can miss, a tackle can block and a robot can fall.</small></div>
+</div>
+<div class="shared">
+<details><summary>What does a skill actually do?</summary><div class="detailsBody"><p><strong>Intercept</strong> runs toward the expected ball position. <strong>Screen</strong> gets between the ball and the robot’s own goal. <strong>Press</strong> closes space to challenge. <strong>Shoot left or right</strong> aims to that side of the attacking goal. <strong>Carry left or right</strong> sets up a shorter touch in that direction.</p><p>The planner blends a skill with steering and facing. Space near the boards, an ongoing swing, a dive, a pass or a fall can take priority. A robot can choose “shoot” while still too far away to kick.</p></div></details>
+<details><summary>Who taught them to run and turn?</summary><div class="detailsBody"><p><strong>Input</strong> · 342 values describe the current joints, upper body, previous motor targets and reference poses at 20, 40, 80 and 160 ms ahead. Touchline blends eight movement cycles generated with NVIDIA MotionBricks to create these references. The robot’s outer shell is inspired by Optimus. The simulated joints and controller use a Unitree G1 body. The target overlay shows the planned pose, which the body may not reach.</p><p><strong>Action</strong> · NVIDIA’s G1 BONES-SEED tracker produces 29 target angles. The soccer controller can adjust those targets to brace a loaded foot, brake before a change of direction or attempt a swing. Momentum and ground contact limit the turn.</p><p><strong>Training</strong> · NVIDIA trained the tracker in Isaac Lab with reinforcement learning and a motion prior derived from BONES-SEED human motion mapped onto the G1 robot. Touchline reuses its fixed weights. The braking and foot-placement rules run separately. To tune a turn, we test five settings for rotation speed, braking, hip motion and torso twist in simulated stops and cuts. The search scores falls, drift, stopping time, wobble, tilt, turning accuracy and forward travel. The support foot must carry weight before the controller braces it.</p></div></details>
+<details><summary>What happens after a fall?</summary><div class="detailsBody"><p><strong>Input</strong> · Five samples of body rotation speed, gravity direction, joint motion and previous actions give 375 values. <strong>Action</strong> · A separate policy commands 23 joints while the remaining six aim for neutral. The game waits for stable foot contact and balance before handing control back. A blocked attempt can retry.</p><p><strong>Training</strong> · ovc24 trained the G1 getup_v8 controller with PPO in mjlab. Touchline runs that pretrained policy with its own checks for impact, stability and gravity. Play continues while a robot is down.</p></div></details>
+<details><summary>What changes on the Moon?</summary><div class="detailsBody"><p><strong>Input</strong> · Actual gravity controls the automatic lineup, even when the Moon has Earth gravity. The park uses 9.81 m/s² and lunar gravity uses 1.62 m/s². <strong>Action</strong> · With lunar boosters on, short downward pulses limit excessive airtime. Turning them off slows the gait. The air time, ball flight and grip still follow the selected gravity.</p><p><strong>Training</strong> · A search over simulated jumps and movement with the MimicNow tracker fitted nine thrust settings. The browser uses these settings with BONES-SEED. The Lunar specialist learns soccer choices and pays a cost for using thrust. It does not fire a jet directly.</p></div></details>
+<details><summary>How do they notice obstacles?</summary><div class="detailsBody"><p><strong>Input</strong> · The obstacle planner reads nearby objects’ physical positions and dimensions from the simulator. <strong>Action</strong> · A robot can step over a low hurdle or steer around furniture. Contact can still knock it over.</p><p><strong>Training</strong> · Handwritten rules handle this part. The game renders the objects in the visor. Neither vision policy needs to recognize a chair from those pixels.</p></div></details>
+<details><summary>What can I see in the live game?</summary><div class="detailsBody"><p><strong>Head cams</strong> show what the view looks like from the two lead robots. You can turn them off without changing the inputs to any actor. <strong>AI view</strong> displays a diagnostic map or simplified image. Hollow detections indicate estimates. The overhead broadcast and bird’s-eye map are for you. No policy takes either as a camera image.</p><p><strong>Target poses</strong> show where the controller wants the body to go. The player’s actual pose is the result of motor forces, contact and balance. The score labels reflect the planner’s assignment, which can differ from the current skill.</p></div></details>
+</div>
+</section>
+<section class="sub" id="teams">
+<div id="teamPanel">
+<svg viewBox="0 0 380 215" role="img" aria-label="Passing diagram. The Red runner moves into a free diagonal lane while Blue covers the direct route.">
+<defs><pattern id="grass" width="60" height="20" patternUnits="userSpaceOnUse"><rect width="60" height="20" fill="#123d39"/><rect width="30" height="20" fill="#16453f"/></pattern><marker id="passArrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0L5 2.5L0 5Z" fill="#caf87d"/></marker></defs>
+<rect width="380" height="215" rx="16" fill="url(#grass)"/>
+<g fill="none" stroke="#85b0a7" stroke-width="1.2" opacity=".69"><path d="M12 12h356v191H12ZM93 12v191M368 52h-71v110h71M368 81h-30v52h30"/><circle cx="93" cy="107" r="35"/><path d="M297 82a34 34 0 0 0 0 50"/></g>
+<path d="M369 82v51" stroke="#6dc1ff" stroke-width="5"/>
+<path d="M104 138L341 116" stroke="#8eb8b5" stroke-dasharray="3 5" stroke-width="2"/>
+<path d="M111 129L257 49" stroke="#caf87d" stroke-dasharray="7 5" stroke-width="3" marker-end="url(#passArrow)"/>
+<circle cx="268" cy="43" r="13" fill="#caf87d" fill-opacity=".17" stroke="#caf87d" stroke-dasharray="3 3"/>
+<path d="M205 49Q226 39 252 42" fill="none" stroke="#ff8c98" stroke-width="2"/>
+<g stroke-width="2" stroke="#ffe8ea" fill="#f3586e"><circle cx="85" cy="144" r="11"/><circle cx="191" cy="50" r="11"/></g>
+<g stroke-width="2" stroke="#e8f6ff" fill="#449fea"><circle cx="173" cy="129" r="11"/><circle cx="281" cy="112" r="11"/></g>
+<circle cx="104" cy="136" r="5.5" fill="#ffe485" stroke="#402f0c"/>
+<g fill="#f8fffe" font-size="13" font-weight="600"><text x="49" y="174">Passer</text><text x="153" y="31">Receiver</text><text x="246" y="162">Defenders</text></g>
+</svg>
+<div>
+<h2>Who decides to pass?</h2>
+<p>The two menus control the <strong>lead robots</strong>. In 2v2 and 3v3, a separate team planner assigns who chases, who covers and who runs into space. Every extra robot has its own body, motion history and recovery.</p>
+<p>A dotted line shows a planned lane. Longer dashes mark a kick. A solid line connects two measured contacts. Tap Passes to see each team’s completions and attempts.</p><p>Passing is a team decision outside the seven skills. The planner can choose a teammate even if the lead robot’s policy favors a carry.</p>
+<a class="cta" id="pair" href="../?scene=park&amp;teams=2&amp;seed=704">Try a 2v2 opening →</a>
+</div>
+</div>
+<div class="shared">
+<details><summary>How a pass is trained and counted</summary><div class="detailsBody" id="passTraining">
+<p><strong>Input</strong> · For each proposed route, the model considers gaps along the lane and at its end, the receiver’s likely miss distance, arrival time, nearby pressure, remaining ball speed and range.</p>
+<p><strong>Action</strong> · A small probability model estimates whether the ball can get through. The team planner weighs the estimate against available space and the direction of play. A physical swing still has to send the ball there. A receiver can change course to meet the rolling ball early.</p>
+<p><strong>Training</strong> · The updated model fitted eight coefficients, including a constant, over 80 rounds on 160,000 simplified ball-and-runner situations. The new practice passes were slower and had more variation in direction and speed. On the same 24,000 held-out cases, accuracy rose from 74.78% to 79.98%. The Brier score, which measures mean squared probability error, fell from 0.1631 to 0.1462. These figures measure how well it predicts the simplified drills. Match completion rates are measured separately.</p>
+<p><strong>Completion</strong> · A directed boot impact must send the ball more than 0.75 m. The intended teammate must make the next independent contact within 3.2 seconds. An interception or restart breaks the chain. A successful touch does not guarantee possession.</p>
+<p><strong>Six three-minute games per version</strong> · The previous version completed 9 of 26 directed passes. This one completed 19 of 43. Of those, 14 started after the first three seconds, up from 5. Goals rose from 12 to 16 and falls rose from 20 to 32. We used these formations to tune the game, so other matches can play out differently. <a href="https://github.com/twerdster/touchline/releases/download/v1.7.0/Touchline-Passes.csv">Download the contact times</a>.</p>
+</div></details>
+</div>
+</section>
+<section class="sub" id="training">
+<h2>How they learned</h2>
+<p>A policy maps an observation to an action. Some policies use rules. Others learn from examples, from rewards during play, or from both. The game runs these models on your device with fixed weights.</p>
+<div class="shared">
+<details><summary>How the seven tactical networks trained</summary><div class="detailsBody">
+<p><strong>Imitation.</strong> Each network began with random weights. A rule-based teacher chose skills for 9,216 sampled positions per network. The learners first practiced matching those labels.</p>
+<p><strong>Reinforcement learning.</strong> Each original run played 36 batches of six short 1v1 games. Proximal Policy Optimization (PPO) adjusts the network to favor actions that led to better rewards, while limiting the size of each change. The trials varied placement, side, opponent or gravity. Most policies also kept a teacher signal.</p>
+<p><strong>Rewards.</strong> The default rewards credit goals, forward ball motion, being nearer the ball than the opponent and useful contact. Conceding or falling costs points. Goals only drops the extra signals after imitation. Lunar specialist adds a cost for booster use. Coach rewards following the command.</p>
+<p><strong>Scope.</strong> Those first seven runs covered 1,512 short games and 79,025 sampled actions. Visual coach and Joint control used separate training procedures. These counts describe the original training runs, while later controller changes can affect match results.</p>
+</div></details>
+<details><summary>What are the 40 numbers?</summary><div class="detailsBody">
+<p><strong>8 body values</strong> · Position, velocity, facing, height and turn rate.</p>
+<p><strong>8 ball values</strong> · Position, velocity, height, offset and distance.</p>
+<p><strong>10 opponent values</strong> · Position, velocity, relative offsets and who is closer to the ball.</p>
+<p><strong>14 context values</strong> · Shot alignment and clearance, whether the opponent is down, gravity, boosters, score difference, elapsed time, two visibility flags, three command flags, proximity to the ball and distance to goal.</p>
+<p>Both sides use the same attacking direction internally. Values are scaled and clipped. Limited sight substitutes detections or estimates. Only Coach uses the three command flags, with all three off for Balanced. Extra teammates and obstacles enter separate planning logic.</p>
+</div></details>
+</div>
+<section class="sub" id="movement">
+<h2>Did the footwork improve?</h2>
+<p>We searched for better timing and joint movements by replaying the same turns and touches with different settings. The walking and recovery networks stayed fixed.</p>
+<div class="flow">
+<div><span>Park · 48 tests</span><strong>1.22 → 1.15 s</strong><small>Time to face the new direction. Average overshoot fell from 1.06 m to 1.00 m across turns and stops.</small></div><i aria-hidden="true"></i>
+<div><span>Moon · 48 tests</span><strong>1.22 → 1.13 s</strong><small>Faster turns came with a tradeoff. Overshoot grew from 55 cm to 59 cm and the body rocked slightly more.</small></div><i aria-hidden="true"></i>
+<div><span>Dribbling · 16 tests</span><strong>2 → 6 runs</strong><small>Runs with a second touch before an opponent intervened. Both versions stayed upright. These were short drills with room to run.</small></div>
+</div>
+<details><summary>How were these checks scored?</summary><div class="detailsBody">
+<p>The 1v1 turning drills use 90° and 165° cuts, plus straight stops at two requested speeds. Time to face the new lane counts only the cuts, with a two-second value if the robot never got within 15°. Overshoot is the extra distance in the old direction. The counts combine mirrored players. There were no falls.</p>
+<p>For dribbling, the search varied speed, how far to aim ahead, space between foot and ball, and how strongly to avoid sideways misses. We counted distinct touches separated by more than 150 ms. The player spent 14.02 seconds within 85 cm of the ball after touching it across the new test runs, up from 11.26 seconds. An earlier short-drill search kept the old settings.</p>
+<p>For tactical screening, a slow touch left the ball moving below 2.8 m/s. A repeat needed another contact by the same player between 0.14 and 1.6 seconds later. Selection prioritized goal difference and avoiding falls, then considered progress and control. The release includes the original and candidate measurements.</p>
+</div></details>
+</section>
+<div class="links">
+<a href="https://github.com/twerdster/touchline/releases/download/v1.7.0/Touchline-Policies.zip">Weights and tests ↓</a><a href="https://github.com/twerdster/touchline/releases/download/v1.7.0/Touchline-Matches.csv">Passing results ↓</a>
+<a href="../league/index.html?v=28">1.5 match results · Archive</a><a href="../league/networks.csv" download>1.5 model sizes · CSV</a><a href="../licenses/index.html?v=28">Sources &amp; licenses</a><a href="https://github.com/twerdster/touchline/tree/main/browser/league">Training code ↗</a>
+</div>
+</section>
+</main>
+<footer><span>Touchline · On-device browser edition</span><a class="cta game" href="../">Play this lineup →</a></footer>
+</div>
+<script id="examples" type="application/json">[{"name":"Open lane","p":[1.12,-0.88,0.34],"b":[2.32,-0.52],"o":[3.9,1.44],"v":[0.42,0.13],"earth":{"classic":{"intent":"shoot","vel":[2.30663,0.56626]},"coach":{"balanced":[0.02279,0.00016,0.00029,0.00044,0.21365,0.00284,0.75983],"press":[0.02017,0.00001,0.00479,0.00053,0.17987,0.00578,0.78885],"defend":[0.02232,0.0169,0.00065,0.00047,0.17995,0.00303,0.77669],"shoot":[0.00598,0.00004,0.00007,0.00282,0.83877,0.00087,0.15144]},"motor":[-0.00583,-0.00185,-0.00186,-0.01911,-0.00373,0.0039,-0.00665,0.00616,-0.00443,0.00391,-0.01394,0.00193,0.00062,-0.0071,-0.00566,0.00564,0.00411,-0.01263,0.00175,-0.00063,-0.00653,0.00084,-0.00372,-0.00563,-0.00606,-0.0023,-0.0053,-0.00209,0.00011],"inputs":{"motor":[0,0,0,0,1,0.94275,0.33349,0.27667,0.04,0,0,0,0,0.76888,0.18875,0.4,0.12,0,0.084,0.026,0,0.46333,0.38667,-0.21333,-0.05,0.14933,-0.17255,-0.1,0,0,0.3,-0.2,0,-0.1,0,0,0.3,-0.2,0,0,0,0,0.35,0.18,0,0.87,0,0,0,0.35,-0.18,0,0.87,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"full":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,0,0,0,0,1,1,0,0,0,0.52553,0.65075],"vision":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30667,-0.1,0.08,0.03,0,0.39333,0.12667,0.24794,0.52,0.29,-0.325,-0.075,0.695,0.5825,0.50448,0.64136,0.8,0.975,0.97683,1,0,0,0,0,0,1,1,0,0,0,0.52919,0.653],"coach":{"balanced":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,0,0,0,0,1,1,0,0,0,0.52553,0.65075],"press":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,0,0,0,0,1,1,1,0,0,0.52553,0.65075],"defend":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,0,0,0,0,1,1,0,1,0,0.52553,0.65075],"shoot":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,0,0,0,0,1,1,0,0,1,0.52553,0.65075]}},"duel":[0.02175,0.00007,0.00002,0.00413,0.30594,0.00371,0.66437],"sparse":[0.02803,0.00014,0.00005,0.00897,0.75448,0.0038,0.20454],"league":[0.00823,0.00002,0.00002,0.00178,0.7693,0.00132,0.21933],"memory":[0.02971,0.00007,0.00003,0.00251,0.20618,0.00444,0.75705],"lunar":[0.02209,0.00003,0.00005,0.00537,0.50782,0.00707,0.45757],"vision":[0.01672,0.00104,0.0079,0.01424,0.55888,0.02325,0.37796]},"visible":[1,1],"masks":[[76,0.6401],[77,1.1995],[90,0.4037],[91,0.7566],[144,0.0792],[145,0.0381],[158,1.1359],[159,0.5468],[172,0.7608],[173,1.0119],[186,0.3678],[187,1.3633],[200,0.0657],[201,0.3736],[286,0.2149],[287,0.2351],[289,0.4245],[290,0.0706],[300,0.6638],[301,0.7238],[302,0.0617],[303,1.3109],[304,0.1433],[314,0.6883],[315,0.7438],[316,0.3252],[317,1.1238],[318,0.004],[328,0.2352],[329,0.2535],[330,0.269],[331,0.4947],[449,0.0235],[450,0.1247],[451,0.2453],[452,0.4282],[453,0.4233],[454,0.3689],[455,0.3353],[456,0.2886],[457,0.2251],[458,0.1803],[459,0.1322],[460,0.1039],[461,0.0547],[462,0.2984],[463,0.4856],[464,0.3927],[465,0.2543],[466,0.1145],[467,0.0998],[468,0.1397],[469,0.1969],[470,0.2423],[471,0.2552],[472,0.313],[473,0.3421],[474,0.3877],[475,0.5158],[476,0.1145],[477,0.0396],[489,0.065]],"sight":{"balanced":[0.00004,0.00007,0,0.01662,0.7731,0.00478,0.2054],"press":[0.00004,0.00031,0.00032,0.01413,0.74363,0.00559,0.23598],"defend":[0.0001,0.05292,0.00001,0.00645,0.53134,0.00545,0.40372],"shoot":[0,0,0,0.0203,0.97325,0.00015,0.00629]},"body":[0.94275,0.33349,0.09,0.41125,-0.08183,0],"words":{"balanced":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"press":[0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"defend":[0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0],"shoot":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0]},"lunar":{"classic":{"intent":"shoot","vel":[2.30086,0.56574]},"coach":{"balanced":[0.02337,0.0003,0.00035,0.00072,0.28766,0.00302,0.68457],"press":[0.01814,0.00002,0.00629,0.00082,0.22986,0.00631,0.73857],"defend":[0.02057,0.03214,0.0009,0.00081,0.2415,0.00319,0.7009],"shoot":[0.00488,0.00007,0.00008,0.00354,0.87982,0.00073,0.11087]},"motor":[-0.00611,-0.00316,-0.0019,-0.02049,-0.00396,0.00417,-0.00633,0.00759,-0.00386,0.00406,-0.01561,0.00263,0.00055,-0.0077,-0.00613,0.00724,0.0043,-0.01306,0.00132,-0.00004,-0.00739,0.00115,-0.00235,-0.00461,-0.00417,-0.00437,-0.00612,-0.00291,0.00097],"inputs":{"motor":[1,0,0,0,1,0.94275,0.33349,0.27667,0.04,0,0,0,0,0.76695,0.18858,0.4,0.12,0,0.084,0.026,0,0.46333,0.38667,-0.21333,-0.05,0.14933,-0.17255,-0.1,0,0,0.3,-0.2,0,-0.1,0,0,0.3,-0.2,0,0,0,0,0.35,0.18,0,0.87,0,0,0,0.35,-0.18,0,0.87,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"full":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,1,1,0,0,1,1,0,0,0,0.52553,0.65075],"vision":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30667,-0.1,0.08,0.03,0,0.39333,0.12667,0.24794,0.52,0.29,-0.325,-0.075,0.695,0.5825,0.50448,0.64136,0.8,0.975,0.97683,1,0,1,1,0,0,1,1,0,0,0,0.52919,0.653],"coach":{"balanced":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,1,1,0,0,1,1,0,0,0,0.52553,0.65075],"press":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,1,1,0,0,1,1,1,0,0,0.52553,0.65075],"defend":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,1,1,0,0,1,1,0,1,0,0.52553,0.65075],"shoot":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,1,1,0,0,1,1,0,0,1,0.52553,0.65075]}},"duel":[0.02161,0.00007,0.00003,0.00356,0.27408,0.00388,0.69677],"sparse":[0.02433,0.00019,0.00013,0.00706,0.68037,0.0048,0.28312],"league":[0.01298,0.00004,0.00004,0.00121,0.72942,0.00109,0.25522],"memory":[0.03375,0.00007,0.00004,0.00251,0.23213,0.0041,0.7274],"lunar":[0.02454,0.00004,0.00006,0.00525,0.45529,0.00784,0.50698],"vision":[0.0151,0.0011,0.00824,0.01586,0.54521,0.02465,0.38985]},"free":{"classic":{"intent":"shoot","vel":[2.30086,0.56574]},"coach":{"balanced":[0.02232,0.00019,0.0003,0.00043,0.20829,0.00305,0.76542],"press":[0.01789,0.00001,0.00495,0.00047,0.15772,0.00638,0.81259],"defend":[0.01912,0.02055,0.00075,0.00047,0.18956,0.00294,0.76662],"shoot":[0.00584,0.00005,0.00007,0.00305,0.83794,0.00099,0.15206]},"motor":[-0.00611,-0.00316,-0.0019,-0.02049,-0.00396,0.00417,-0.00633,0.00759,-0.00386,0.00406,-0.01561,0.00263,0.00055,-0.0077,-0.00613,0.00724,0.0043,-0.01306,0.00132,-0.00004,-0.00739,0.00115,-0.00235,-0.00461,-0.00417,-0.00437,-0.00612,-0.00291,0.00097],"inputs":{"motor":[1,0,0,0,1,0.94275,0.33349,0.27667,0.04,0,0,0,0,0.76695,0.18858,0.4,0.12,0,0.084,0.026,0,0.46333,0.38667,-0.21333,-0.05,0.14933,-0.17255,-0.1,0,0,0.3,-0.2,0,-0.1,0,0,0.3,-0.2,0,0,0,0,0.35,0.18,0,0.87,0,0,0,0.35,-0.18,0,0.87,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"full":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,1,0,0,0,1,1,0,0,0,0.52553,0.65075],"vision":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30667,-0.1,0.08,0.03,0,0.39333,0.12667,0.24794,0.52,0.29,-0.325,-0.075,0.695,0.5825,0.50448,0.64136,0.8,0.975,0.97683,1,0,1,0,0,0,1,1,0,0,0,0.52919,0.653],"coach":{"balanced":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,1,0,0,0,1,1,0,0,0,0.52553,0.65075],"press":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,1,0,0,0,1,1,1,0,0,0.52553,0.65075],"defend":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,1,0,0,0,1,1,0,1,0,0.52553,0.65075],"shoot":[0.14933,-0.176,0.415,0.06,0.94275,0.33349,0.15,0,0.30933,-0.104,0.084,0.026,0,0.4,0.12,0.25057,0.52,0.288,-0.32,-0.075,0.695,0.58,0.50351,0.63235,0.79,0.98,0.98174,1,0,1,0,0,0,1,1,0,0,1,0.52553,0.65075]}},"duel":[0.02071,0.00007,0.00003,0.00354,0.25869,0.00428,0.71268],"sparse":[0.0248,0.00018,0.00011,0.00827,0.67731,0.00578,0.28355],"league":[0.01176,0.00003,0.00004,0.00146,0.74293,0.00129,0.24249],"memory":[0.03668,0.00008,0.00004,0.00209,0.21684,0.00378,0.74049],"lunar":[0.02001,0.00003,0.00005,0.0046,0.47889,0.00686,0.48956],"vision":[0.01448,0.00112,0.00875,0.0159,0.55535,0.02413,0.38026]}},{"name":"Under pressure","p":[-1.82,-0.92,0.26],"b":[-0.34,-0.35],"o":[0.24,-0.14],"v":[-0.5,0.16],"earth":{"classic":{"intent":"Intercept","vel":[0.6947,1.3277]},"coach":{"balanced":[0.00097,0.40284,0.59251,0.00021,0.00024,0.00158,0.00166],"press":[0.00006,0.00107,0.99847,0.00002,0.00002,0.00022,0.00014],"defend":[0.00008,0.98357,0.01614,0.00001,0.00002,0.00009,0.00009],"shoot":[0.00103,0.34149,0.62682,0.01295,0.01224,0.00243,0.00303]},"motor":[-0.00597,-0.00184,-0.00157,-0.01961,-0.0037,0.00373,-0.00589,0.00647,-0.00448,0.00314,-0.01427,0.00189,0.00053,-0.00702,-0.00585,0.00587,0.00457,-0.01243,0.00161,-0.00074,-0.0066,0.00064,-0.00398,-0.00584,-0.00646,-0.00285,-0.00533,-0.00196,0.00064],"inputs":{"motor":[0,0,0,0,1,0.96639,0.25708,0.27667,0.04,0,0,0,0,0.23157,0.44257,0.49333,0.19,0,-0.1,0.032,0,0.34333,0.13,-0.21333,-0.05,-0.24267,-0.18039,-0.1,0,0,0.3,-0.2,0,-0.1,0,0,0.3,-0.2,0,0,0,0,0.35,0.18,0,0.87,0,0,0,0.35,-0.18,0,0.87,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"full":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,0,0,0,0,1,1,0,0,0,0.44723,0.98098],"vision":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04667,-0.07,-0.1,0.03,0,0.49,0.19,0.31533,0.03333,-0.03,-0.325,-0.075,0.5175,0.1925,0.12649,-0.47209,0.3,0.1,0.94754,0.12363,0,0,0,0,0,1,1,0,0,0,0.44911,0.98222],"coach":{"balanced":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,0,0,0,0,1,1,0,0,0,0.44723,0.98098],"press":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,0,0,0,0,1,1,1,0,0,0.44723,0.98098],"defend":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,0,0,0,0,1,1,0,1,0,0.44723,0.98098],"shoot":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,0,0,0,0,1,1,0,0,1,0.44723,0.98098]}},"duel":[0.00106,0.69964,0.29813,0.00012,0.00025,0.00034,0.00046],"sparse":[0.00149,0.60621,0.38992,0.00013,0.00018,0.0009,0.00118],"league":[0.002,0.54998,0.44596,0.00016,0.00023,0.00089,0.00079],"memory":[0.0015,0.38136,0.61348,0.00017,0.0002,0.00191,0.00139],"lunar":[0.00164,0.70059,0.29564,0.00036,0.00017,0.00098,0.00061],"vision":[0.00857,0.43869,0.52228,0.00186,0.00167,0.0125,0.01443]},"visible":[1,1],"masks":[[62,0.418],[63,0.0601],[76,2.205],[77,0.3169],[145,0.0073],[146,0.0672],[159,0.1691],[160,1.5565],[173,0.065],[174,1.4353],[175,0.0057],[187,0.007],[188,1.5014],[189,0.0599],[202,1.4579],[203,0.1602],[216,0.1682],[217,0.0185],[286,0.1363],[287,0.228],[288,0.2325],[289,0.1476],[300,0.5542],[301,0.9137],[302,0.969],[303,0.4839],[314,0.5544],[315,0.8689],[316,1.2604],[317,0.2223],[330,0.0279],[331,0.0046],[438,0.0189],[439,0.067],[440,0.044],[441,0.0186],[442,0.0031],[449,0.0458],[450,0.1583],[451,0.3284],[452,0.498],[453,0.4462],[454,0.5015],[455,0.5292],[456,0.4925],[457,0.4625],[458,0.4727],[459,0.3724],[460,0.1358],[461,0.0068],[462,0.3195],[463,0.511],[464,0.3676],[465,0.1999],[466,0.0694],[467,0.004],[470,0.0112],[471,0.0333],[472,0.0574],[473,0.1769],[474,0.4294],[475,0.348],[476,0.2694],[477,0.3717],[478,0.4381],[479,0.4725],[480,0.3491],[481,0.2765],[482,0.2091],[483,0.161],[484,0.0635],[485,0.011],[488,0.0212],[489,0.1633],[493,0.0253],[494,0.0962],[495,0.1716],[496,0.2231],[497,0.323],[498,0.4026],[499,0.4804],[500,0.2982],[501,0.2439],[502,0.2066],[503,0.1376],[513,0.0265],[514,0.0839],[515,0.1639],[516,0.2557],[517,0.3448]],"sight":{"balanced":[0.00402,0.84107,0.11336,0,0.00001,0.00675,0.03478],"press":[0.00044,0.01012,0.98506,0,0,0.00088,0.0035],"defend":[0.00009,0.99931,0.00012,0,0,0.00007,0.00041],"shoot":[0.00576,0.82559,0.09697,0.00046,0.00174,0.01024,0.05924]},"body":[0.96639,0.25708,0.09,0.41648,-0.04871,0],"words":{"balanced":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"press":[0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"defend":[0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0],"shoot":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0]},"lunar":{"classic":{"intent":"Intercept","vel":[0.57753,1.36105]},"coach":{"balanced":[0.00061,0.49827,0.49815,0.00028,0.00025,0.00124,0.0012],"press":[0.00005,0.0014,0.99815,0.00003,0.00003,0.00022,0.00013],"defend":[0.00005,0.98852,0.01129,0.00001,0.00001,0.00006,0.00005],"shoot":[0.00073,0.44918,0.51571,0.01685,0.0132,0.00204,0.00229]},"motor":[-0.00628,-0.00312,-0.00158,-0.02096,-0.00395,0.00401,-0.00552,0.00789,-0.00394,0.00323,-0.0159,0.0026,0.00043,-0.00762,-0.00631,0.00743,0.00472,-0.01283,0.00121,-0.00012,-0.00746,0.00097,-0.0026,-0.00485,-0.00462,-0.00489,-0.0062,-0.00279,0.00153],"inputs":{"motor":[1,0,0,0,1,0.96639,0.25708,0.27667,0.04,0,0,0,0,0.19251,0.45368,0.49333,0.19,0,-0.1,0.032,0,0.34333,0.13,-0.21333,-0.05,-0.24267,-0.18039,-0.1,0,0,0.3,-0.2,0,-0.1,0,0,0.3,-0.2,0,0,0,0,0.35,0.18,0,0.87,0,0,0,0.35,-0.18,0,0.87,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"full":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,1,1,0,0,1,1,0,0,0,0.44723,0.98098],"vision":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04667,-0.07,-0.1,0.03,0,0.49,0.19,0.31533,0.03333,-0.03,-0.325,-0.075,0.5175,0.1925,0.12649,-0.47209,0.3,0.1,0.94754,0.12363,0,1,1,0,0,1,1,0,0,0,0.44911,0.98222],"coach":{"balanced":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,1,1,0,0,1,1,0,0,0,0.44723,0.98098],"press":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,1,1,0,0,1,1,1,0,0,0.44723,0.98098],"defend":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,1,1,0,0,1,1,0,1,0,0.44723,0.98098],"shoot":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,1,1,0,0,1,1,0,0,1,0.44723,0.98098]}},"duel":[0.00124,0.62672,0.37072,0.00011,0.00025,0.0004,0.00055],"sparse":[0.00104,0.46538,0.53121,0.0001,0.00016,0.0009,0.0012],"league":[0.00147,0.64612,0.35141,0.00006,0.00011,0.00039,0.00044],"memory":[0.00155,0.33285,0.66243,0.00014,0.00023,0.00146,0.00134],"lunar":[0.0014,0.61447,0.38221,0.00029,0.00012,0.00095,0.00056],"vision":[0.00687,0.4721,0.49526,0.0017,0.00138,0.01034,0.01235]},"free":{"classic":{"intent":"Intercept","vel":[0.57753,1.36105]},"coach":{"balanced":[0.00083,0.4431,0.55224,0.00024,0.00025,0.00165,0.00167],"press":[0.00006,0.00109,0.9984,0.00002,0.00002,0.00025,0.00017],"defend":[0.00007,0.98573,0.01399,0.00002,0.00002,0.00009,0.00009],"shoot":[0.00086,0.38336,0.58673,0.01286,0.0112,0.00228,0.00271]},"motor":[-0.00628,-0.00312,-0.00158,-0.02096,-0.00395,0.00401,-0.00552,0.00789,-0.00394,0.00323,-0.0159,0.0026,0.00043,-0.00762,-0.00631,0.00743,0.00472,-0.01283,0.00121,-0.00012,-0.00746,0.00097,-0.0026,-0.00485,-0.00462,-0.00489,-0.0062,-0.00279,0.00153],"inputs":{"motor":[1,0,0,0,1,0.96639,0.25708,0.27667,0.04,0,0,0,0,0.19251,0.45368,0.49333,0.19,0,-0.1,0.032,0,0.34333,0.13,-0.21333,-0.05,-0.24267,-0.18039,-0.1,0,0,0.3,-0.2,0,-0.1,0,0,0.3,-0.2,0,0,0,0,0.35,0.18,0,0.87,0,0,0,0.35,-0.18,0,0.87,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"full":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,1,0,0,0,1,1,0,0,0,0.44723,0.98098],"vision":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04667,-0.07,-0.1,0.03,0,0.49,0.19,0.31533,0.03333,-0.03,-0.325,-0.075,0.5175,0.1925,0.12649,-0.47209,0.3,0.1,0.94754,0.12363,0,1,0,0,0,1,1,0,0,0,0.44911,0.98222],"coach":{"balanced":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,1,0,0,0,1,1,0,0,0,0.44723,0.98098],"press":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,1,0,0,0,1,1,1,0,0,0.44723,0.98098],"defend":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,1,0,0,0,1,1,0,1,0,0.44723,0.98098],"shoot":[-0.24267,-0.184,0.415,0.06,0.96639,0.25708,0.15,0,-0.04533,-0.07,-0.1,0.032,0,0.49333,0.19,0.31719,0.032,-0.028,-0.32,-0.075,0.515,0.195,0.12337,-0.48456,0.29,0.105,0.94828,0.13137,0,1,0,0,0,1,1,0,0,1,0.44723,0.98098]}},"duel":[0.00133,0.6403,0.35685,0.00013,0.00028,0.00046,0.00064],"sparse":[0.00113,0.50546,0.49099,0.00012,0.00014,0.00103,0.00113],"league":[0.00152,0.60518,0.39203,0.00009,0.00016,0.00052,0.00049],"memory":[0.00172,0.36726,0.62754,0.00013,0.00022,0.00168,0.00145],"lunar":[0.00117,0.66171,0.33535,0.00027,0.00014,0.00081,0.00055],"vision":[0.00678,0.51441,0.4527,0.00206,0.00129,0.0118,0.01096]}},{"name":"Blind side","p":[0.78,1.45,-0.18],"b":[-0.76,0.22],"o":[3.12,-0.23],"v":[-0.3,-0.35],"earth":{"classic":{"intent":"turn","vel":[-1.92346,-0.96063]},"coach":{"balanced":[0.53285,0.00016,0.00007,0.00061,0.00018,0.38535,0.08077],"press":[0.45983,0.00001,0.00071,0.00087,0.00024,0.47043,0.06791],"defend":[0.551,0.00438,0.00008,0.0004,0.00014,0.36031,0.08369],"shoot":[0.41454,0.00008,0.00005,0.00971,0.0025,0.4675,0.10561]},"motor":[-0.00574,0.00007,-0.00125,-0.01252,-0.00306,0.0032,-0.00187,0.00706,-0.00348,0.00088,-0.0121,0.00265,0.00003,-0.0057,-0.00509,0.00452,-0.0018,-0.00686,0.00222,-0.00032,-0.00597,0.0007,-0.00146,-0.00587,-0.00588,-0.00322,-0.00506,-0.00188,0.00318],"inputs":{"motor":[0,0,0,0,1,0.98384,-0.17903,0.27667,0.04,0,0,0,0,-0.64115,-0.32021,-0.51333,-0.41,0,-0.06,-0.07,0,0.39,-0.28,-0.21333,-0.05,0.104,0.28431,-0.1,0,0,0.3,-0.2,0,-0.1,0,0,0.3,-0.2,0,0,0,0,0.35,0.18,0,0.87,0,0,0,0.35,-0.18,0,0.87,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"full":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,0,0,0,0,1,1,0,0,0,0.38155,1],"vision":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,0,0,0,0,0,-0.26,-0.48333,0.3293,0.41333,-0.05,-0.325,-0.075,0.58,-0.425,0.62201,0.73179,1,-0.125,-0.47374,0.17857,0,0,0,0,0,0,1,0,0,0,0.43545,0.9375],"coach":{"balanced":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,0,0,0,0,1,1,0,0,0,0.38155,1],"press":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,0,0,0,0,1,1,1,0,0,0.38155,1],"defend":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,0,0,0,0,1,1,0,1,0,0.38155,1],"shoot":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,0,0,0,0,1,1,0,0,1,0.38155,1]}},"duel":[0.50769,0.00004,0,0.00636,0.00183,0.34538,0.13869],"sparse":[0.3913,0.00002,0,0.00695,0.00207,0.47612,0.12355],"league":[0.57754,0.00005,0.00001,0.00349,0.00157,0.27069,0.14663],"memory":[0.51978,0.00002,0,0.00407,0.00066,0.31359,0.16187],"lunar":[0.81177,0.00003,0,0.00262,0.00125,0.12589,0.05843],"vision":[0.29759,0.00474,0.00398,0.03217,0.01352,0.45018,0.19782]},"visible":[0,1],"masks":[[149,0.0679],[150,0.0256],[163,1.2393],[164,0.4672],[176,0.1511],[177,1.7322],[178,0.0965],[190,0.5704],[191,1.1034],[204,0.7254],[205,0.6187],[285,0.2282],[286,0.2275],[287,0.0835],[288,0.352],[299,0.6427],[300,0.7441],[301,0.3353],[302,1.0658],[313,0.5165],[314,0.8963],[315,0.5422],[316,0.9495],[327,0.174],[328,0.3503],[329,0.1586],[330,0.2383],[449,0.0101],[450,0.1437],[451,0.2602],[452,0.2986],[453,0.336],[454,0.3521],[455,0.3484],[456,0.4032],[457,0.4333],[458,0.4327],[459,0.2538],[460,0.1419],[461,0.0323],[462,0.0897],[463,0.34],[464,0.4112],[465,0.223],[466,0.2209],[467,0.2055],[468,0.1785],[469,0.1447],[470,0.133],[471,0.1107],[472,0.1036],[473,0.2413],[474,0.3806],[475,0.4766],[476,0.3619],[477,0.1992],[478,0.0243],[489,0.0251],[490,0.0499]],"sight":{"balanced":[0.15026,0.05535,0.01572,0.25511,0.00169,0.51793,0.00393],"press":[0.06309,0.01059,0.4727,0.15698,0.00112,0.29349,0.00204],"defend":[0.00151,0.97401,0.00023,0.01611,0.00009,0.00798,0.00006],"shoot":[0.00024,0.00013,0.00002,0.9887,0.00962,0.00127,0.00001]},"body":[0.98384,-0.17903,0.09,0.39755,0.13333,0],"words":{"balanced":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"press":[0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"defend":[0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0],"shoot":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0]},"lunar":{"classic":{"intent":"turn","vel":[-1.92346,-0.96063]},"coach":{"balanced":[0.48775,0.00026,0.00007,0.00096,0.00026,0.42427,0.08643],"press":[0.37212,0.00002,0.0007,0.00143,0.00034,0.5502,0.07519],"defend":[0.53121,0.00757,0.0001,0.00059,0.00017,0.38162,0.07874],"shoot":[0.38285,0.00013,0.00006,0.01535,0.00383,0.48187,0.11591]},"motor":[-0.00601,-0.00125,-0.00124,-0.01394,-0.00328,0.00338,-0.00157,0.00842,-0.00289,0.00107,-0.01373,0.00327,-0.00002,-0.00623,-0.00553,0.00607,-0.00139,-0.00727,0.00182,0.00029,-0.0068,0.00098,-0.0002,-0.00479,-0.00392,-0.00536,-0.00586,-0.00267,0.00398],"inputs":{"motor":[1,0,0,0,1,0.98384,-0.17903,0.27667,0.04,0,0,0,0,-0.64115,-0.32021,-0.51333,-0.41,0,-0.06,-0.07,0,0.39,-0.28,-0.21333,-0.05,0.104,0.28431,-0.1,0,0,0.3,-0.2,0,-0.1,0,0,0.3,-0.2,0,0,0,0,0.35,0.18,0,0.87,0,0,0,0.35,-0.18,0,0.87,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"full":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,1,1,0,0,1,1,0,0,0,0.38155,1],"vision":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,0,0,0,0,0,-0.26,-0.48333,0.3293,0.41333,-0.05,-0.325,-0.075,0.58,-0.425,0.62201,0.73179,1,-0.125,-0.47374,0.17857,0,1,1,0,0,0,1,0,0,0,0.43545,0.9375],"coach":{"balanced":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,1,1,0,0,1,1,0,0,0,0.38155,1],"press":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,1,1,0,0,1,1,1,0,0,0.38155,1],"defend":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,1,1,0,0,1,1,0,1,0,0.38155,1],"shoot":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,1,1,0,0,1,1,0,0,1,0.38155,1]}},"duel":[0.4833,0.00004,0.00001,0.00616,0.00187,0.35525,0.15337],"sparse":[0.30603,0.00002,0.00001,0.00453,0.00145,0.55351,0.13446],"league":[0.68815,0.00009,0.00002,0.00188,0.00122,0.17864,0.13],"memory":[0.51838,0.00002,0,0.00457,0.00084,0.29657,0.17962],"lunar":[0.82888,0.00004,0.00001,0.00237,0.00089,0.12004,0.04779],"vision":[0.31027,0.00612,0.00432,0.03096,0.01444,0.41494,0.21896]},"free":{"classic":{"intent":"turn","vel":[-1.92346,-0.96063]},"coach":{"balanced":[0.50971,0.0002,0.00007,0.00066,0.00021,0.39941,0.08973],"press":[0.41484,0.00002,0.00075,0.00094,0.00026,0.50898,0.07421],"defend":[0.53185,0.00565,0.00009,0.00044,0.00015,0.37661,0.08521],"shoot":[0.39787,0.0001,0.00006,0.01038,0.00306,0.46712,0.12141]},"motor":[-0.00601,-0.00125,-0.00124,-0.01394,-0.00328,0.00338,-0.00157,0.00842,-0.00289,0.00107,-0.01373,0.00327,-0.00002,-0.00623,-0.00553,0.00607,-0.00139,-0.00727,0.00182,0.00029,-0.0068,0.00098,-0.0002,-0.00479,-0.00392,-0.00536,-0.00586,-0.00267,0.00398],"inputs":{"motor":[1,0,0,0,1,0.98384,-0.17903,0.27667,0.04,0,0,0,0,-0.64115,-0.32021,-0.51333,-0.41,0,-0.06,-0.07,0,0.39,-0.28,-0.21333,-0.05,0.104,0.28431,-0.1,0,0,0.3,-0.2,0,-0.1,0,0,0.3,-0.2,0,0,0,0,0.35,0.18,0,0.87,0,0,0,0.35,-0.18,0,0.87,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"full":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,1,0,0,0,1,1,0,0,0,0.38155,1],"vision":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,0,0,0,0,0,-0.26,-0.48333,0.3293,0.41333,-0.05,-0.325,-0.075,0.58,-0.425,0.62201,0.73179,1,-0.125,-0.47374,0.17857,0,1,0,0,0,0,1,0,0,0,0.43545,0.9375],"coach":{"balanced":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,1,0,0,0,1,1,0,0,0,0.38155,1],"press":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,1,0,0,0,1,1,1,0,0,0.38155,1],"defend":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,1,0,0,0,1,1,0,1,0,0.38155,1],"shoot":[0.104,0.29,0.415,0.06,0.98384,-0.17903,0.15,0,-0.10133,0.044,-0.06,-0.07,0,-0.51333,-0.41,0.39418,0.416,-0.046,-0.32,-0.075,0.585,-0.42,0.7812,0.96755,1,-0.225,-0.76447,0.24753,0,1,0,0,0,1,1,0,0,1,0.38155,1]}},"duel":[0.48159,0.00003,0.00001,0.00571,0.00165,0.3698,0.14122],"sparse":[0.30762,0.00002,0,0.00543,0.0014,0.56456,0.12098],"league":[0.65947,0.00007,0.00002,0.00262,0.00122,0.21192,0.12469],"memory":[0.58782,0.00002,0,0.0034,0.00061,0.25851,0.14965],"lunar":[0.81887,0.00004,0.00001,0.00226,0.00108,0.12136,0.05639],"vision":[0.28319,0.00732,0.00412,0.03992,0.01429,0.46825,0.18291]}}]</script>
+<script id="evaluation" type="application/json">
+{
+  "note": "All nine trainable policies got more practice. Four updated models passed their checks. The seven tactical networks played 2,460 short training games, followed by 24 matched tests each against Original in both colors. These tests helped choose weights. They don't predict a tournament winner.",
+  "rows": [
+    {
+      "id": "duel",
+      "status": "Kept earlier model",
+      "training": "56 more PPO updates across 336 short games. Self-play with extra starts that require crossing the body to reach the ball.",
+      "result": "Goals scored and conceded went from 2–2 to 2–2. Slow touches went from 26 to 28, repeat touches from 4 to 1. It kept fewer touches in sequence."
+    },
+    {
+      "id": "sparse",
+      "status": "Kept earlier model",
+      "training": "62 more PPO updates across 372 short games. More finishing and pursuit situations with only the score as the reward.",
+      "result": "Goals scored and conceded went from 2–2 to 2–2. Slow touches went from 30 to 27, repeat touches from 6 to 6. It gained less ground and made fewer slow contacts."
+    },
+    {
+      "id": "league",
+      "status": "Kept earlier model",
+      "training": "53 more PPO updates across 318 short games. More pursuit situations against a mix of opponents.",
+      "result": "Goals scored and conceded went from 2–2 to 2–3. Slow touches went from 19 to 41, repeat touches from 0 to 9. It allowed another goal."
+    },
+    {
+      "id": "memory",
+      "status": "Kept earlier model",
+      "training": "54 more PPO updates across 324 short games. More short sequences that require the player to change direction.",
+      "result": "Goals scored and conceded went from 2–2 to 2–3. Slow touches went from 35 to 14, repeat touches from 9 to 2. It allowed another goal and had fewer repeat touches."
+    },
+    {
+      "id": "lunar",
+      "status": "Kept earlier model",
+      "training": "72 more PPO updates across 432 short games. More pursuit and ball control practice in low gravity.",
+      "result": "Goals scored and conceded went from 1–2 to 1–2. Slow touches went from 17 to 16, repeat touches from 3 to 1. Its repeats and forward progress fell."
+    },
+    {
+      "id": "vision",
+      "status": "Updated · 1.7",
+      "training": "55 more PPO updates across 330 short games. More pursuit practice from limited detections with full-state teacher labels.",
+      "result": "Goals scored and conceded went from 2–3 to 2–3. Slow touches went from 25 to 28, repeat touches from 3 to 5. It improved controlled and repeat touches without conceding more."
+    },
+    {
+      "id": "coach",
+      "status": "Updated · 1.7",
+      "training": "58 more PPO updates across 348 short games. More practice changing direction and controlling the ball while following a cue.",
+      "result": "Goals scored and conceded went from 2–3 to 2–2. Slow touches went from 25 to 23, repeat touches from 5 to 5. It conceded one fewer goal."
+    },
+    {
+      "id": "motor",
+      "status": "Updated · 1.7",
+      "training": "153 more PPO updates, with 39,168 decisions. The training penalized sliding, moving against the requested direction and sudden changes in corrections. It rewarded balanced, close touches.",
+      "result": "Across 12 matched native drills, average loaded-foot speed fell from 2.19 to 1.54 cm/s. Both models scored twice with zero falls. Contact windows fell from 14 to 12. This correction runs only for Joint control."
+    },
+    {
+      "id": "sight",
+      "status": "Updated · 1.7",
+      "training": "8,500 extra batches of 96 examples. The coach learned to match rule-based choices from masks, body signals and words.",
+      "result": "Agreement on the same 6,000 held-out examples rose from 75.55% to 79.68%. With no words it reached 59.38%. With blank masks it reached 36.07%. Agreement measures how well it copied the teacher."
+    }
+  ]
+}
+</script>
+<script>
+'use strict';
+const $=k=>document.getElementById(k),drills=JSON.parse($('examples').textContent),ev=JSON.parse($('evaluation').textContent);
+const params=new URLSearchParams(location.search);
+const initialScene=params.get('scene')==='park'?'park':'moon';
+const lunar=initialScene==='moon'&&params.get('gravity')!=='earth',boosters=params.get('boosters')!=='off';
+const env=lunar?boosters?'lunar':'free':'earth',teams=['2','3'].includes(params.get('teams'))?Number(params.get('teams')):1;
+const color={red:'#ff727f',blue:'#6dc1ff'};
+const names={auto:'Auto',classic:'Original 1.4',duel:'Self-play',sparse:'Goals only',league:'League',memory:'Opponent memory',lunar:'Lunar specialist',vision:'Limited sight',coach:'Coach',motor:'Joint control',sight:'Visual coach'};
+const skills=['Intercept','Screen','Press','Shoot left','Shoot right','Carry left','Carry right'];
+const descriptions=[
+ 'Run toward the ball’s predicted position and meet it there.',
+ 'Drop between the ball and the team’s own goal to block the route.',
+ 'Close down the opponent and prepare to challenge for the ball.',
+ 'Approach the ball and aim for the left side of the goal.',
+ 'Approach the ball and aim for the right side of the goal.',
+ 'Set up a short touch to the left and follow the ball.',
+ 'Set up a short touch to the right and follow the ball.'
+];
+const world='The player gets its own movement, the ball and opposing lead’s positions and speeds, distances, the opening toward goal, gravity, time and score.';
+const method={
+classic:{short:'Planner rules',tag:'Rule-based tactics · Shared learned movement',input:'Simulator state',read:'The planner reads exact positions, velocities, heading and the shape of the pitch. It predicts where the ball can go and compares the two robots’ routes.',pick:'A run and an aim point',why:'Rules assign attack or defense, choose where to run and test possible shots or interceptions. There is no seven-way vote.',act:'Run, face and strike',do:'The planner requests movement and a target. The shared tracker turns a sequence of poses into 29 joint targets, and the kick search can adjust the swing.',learn:'The tactical rules were written and tuned in simulation. The name refers to the original planner choice. It shares today’s movement, recovery and team systems. The two body controllers were trained separately.'},
+duel:{short:'40 values · Self-play',tag:'Reinforcement learning · Self-play',learn:'Both robots sampled actions from the same network, independently. After imitating examples, it played against itself. Rewards encouraged goals, useful contact, forward progress and staying upright.'},
+sparse:{short:'40 values · Score reward',tag:'Reinforcement learning · Score reward',learn:'First it copied a teacher. Then each goal earned +3 and conceding cost 3, with no other training reward or teacher loss. Two games in each batch of six used a recent frozen opponent. The starts favored finishing near goal.'},
+league:{short:'40 values · Opponent pool',tag:'Reinforcement learning · Opponent pool',learn:'After imitation, each batch paired the learner once with Original, four times with saved versions and once with itself. The learning side alternated. This tests a range of opponents without asking the player to identify them by name.'},
+memory:{short:'40 values + memory',tag:'Reinforcement learning · Recurrent network',read:world+' It also carries 32 internal values from the previous decision.',why:'It combines this observation with a short history. The example starts with empty memory, so it cannot demonstrate adaptation over a full play.',learn:'After imitation, training used short sequences of play. Reward feedback could change how the network processed earlier observations. Each robot has its own memory, which resets at a restart. It never stores an opponent profile between games.'},
+lunar:{short:'40 values · Moon practice',tag:'Reinforcement learning · Low gravity',learn:'The initial teacher examples included both gravities. The reinforcement games all used lunar gravity. One in three starts disabled boosters. Each active booster tick cost 0.004 reward points, encouraging choices that waste less thrust. Pinning this policy in the park keeps the same weights.'},
+vision:{short:'40 values · Limited detections',tag:'Reinforcement learning · Restricted view',input:'40 values with detection flags',read:'The robot knows its own motion. It can detect the ball and opponent inside a forward cone of about 121° when upright, or within 58 cm in any direction. It rounds horizontal positions and speeds to steps of 0.05 m and 0.05 m/s.',why:'A missed detection uses the last reading, projected forward for up to 0.48 s. With no history it starts from default values and a missing flag. Body and match context are still available.',learn:'A teacher with full positions supplied skill labels while the learner saw only its restricted inputs. It also learned from simulated game rewards. The cone uses geometry. It cannot infer that a piece of furniture blocks the view.'},
+coach:{short:'40 values · Command flags',tag:'Reinforcement learning · Coaching cues',input:'40 values including the cue',read:world+' Three flags encode Press, Defend and Shoot. With all three off, the cue is Balanced.',why:'Try changing the cue under the pitch. The same position can produce a different ranking. The cue is a preference, so an instruction to shoot can still lead to another choice.',learn:'A geometry teacher labeled situations for four commands. The learner copied those choices and earned a small extra reward for matching the instruction during short games.'},
+motor:{short:'114 values · 29 offsets',tag:'Reinforcement learning · Joint corrections',input:'114 numbers',read:'27 values describe gravity, posture, motion, requested speed, the ball, opponent and field position. Another 87 give 29 joint angles, 29 joint speeds and 29 previous corrections.',pick:'Adjust 29 joint targets',why:'The original planner picks the tactic. A 64-unit network computes a small correction per joint every three control ticks, or 60 ms. It mixes 55% of the new value with 45% of the previous one.',act:'A slightly different pose',do:'The controller adds the offsets after planning the swing. Limits vary by joint from 0.05 to 0.135 radians. The existing motors still have to reach those targets.',learn:'The original PPO run used 128 updates and 32,768 sampled actions. Drills rewarded scoring, ball progress, contact and balance, and penalized slipping, falling and abrupt corrections. In 12 paired drills each controller scored two goals. Loaded-foot speed rose from 1.76 to 2.19 cm/s, so that pilot did not establish better grip.'},
+sight:{short:'586 values · Masks + cue',tag:'Supervised imitation · Simplified camera',input:'586 values from three sources',read:'Four 14 × 10 grids mark the ball, opponent, target posts and field lines. That gives 560 picture values. Six more describe body motion and heading, and 20 indicate familiar words in the coaching cue.',why:'A small classifier ranks seven skills. It has no numeric ball or opponent coordinates, raw video or memory. The camera is a mathematical projection above the pelvis, tilted down. Separate masks can overlap even when a real camera would see only the nearer object.',learn:'A rule-based teacher labeled 278,400 randomized synthetic views for the original model. The original model trained for 2,900 batches of 96. The current model continued from those weights for another 8,500 batches of 96. It matched the teacher in 79.68% of 6,000 test cases, compared with 59.38% when words were removed and 36.07% without the image. These are classification results. Match outcomes depend on the rest of the controller. The four cues use a fixed vocabulary. The model does not learn open-ended language or from match rewards.'}
+};
+const valid=k=>Object.hasOwn(names,k),other=s=>s==='red'?'blue':'red',cap=s=>s[0].toUpperCase()+s.slice(1);
+const auto=s=>lunar?'lunar':s==='red'?'coach':'vision';
+const custom=['red','blue'].some(s=>valid(params.get(s))&&params.get(s)!=='auto');
+const pick=s=>valid(params.get(s))?params.get(s):custom?'classic':'auto';
+let side=params.get('focus')==='blue'?'blue':'red',selected={red:pick('red'),blue:pick('blue')},index=['0','1','2'].includes(params.get('play'))?+params.get('play'):0;
+const cue=['balanced','press','defend','shoot'].includes(params.get('coach'))?params.get('coach'):'balanced';
+$('coach').value=cue;
+const actual=k=>k==='auto'?auto(side):k;
+const selectedId=()=>actual(selected[side]);
+const current=()=>drills[index];
+function outputs(id){
+ const d=current(),cmd=$('coach').value;
+ return id==='sight'?d.sight[cmd]:id==='coach'?d[env].coach[cmd]:d[env][id];
+}
+function best(v){return v.indexOf(Math.max(...v))}
+const chosen=id=>id==='classic'?cap(outputs(id).intent):id==='motor'?'29 offsets':skills[best(outputs(id))];
+function url(overrides={}){
+ const p=new URLSearchParams({v:'28',scene:initialScene,gravity:lunar?'moon':'earth',boosters:boosters?'on':'off',teams:String(teams)});
+ for(const k of ['seed','style','speed','vision','targets','props','drop','cam','camera','sound','view','quality','hud','visors','redcam','bluecam']){
+   if(params.has(k))p.set(k,params.get(k));
+ }
+ for(const [k,v] of Object.entries({...selected,coach:$('coach').value,...overrides}))p.set(k,v);
+ return (location.protocol==='file:'?'../Touchline.html':'../')+'?'+p;
+}
+function sync(){
+ const p=new URLSearchParams(location.search);
+ for(const [k,v] of Object.entries({...selected,coach:$('coach').value,play:index,focus:side}))p.set(k,v);
+ try{history.replaceState(null,'','?'+p+location.hash)}catch{}
+ for(const a of document.querySelectorAll('.game'))a.href=url();
+ $('pair').href=url({scene:'park',gravity:'earth',teams:'2',seed:'704',speed:'1',props:'off',drop:'',red:'auto',blue:'auto'});
+}
+for(const s of ['red','blue']){
+ const select=$(s);
+ for(const [k,v] of Object.entries(names))select.add(new Option(v,k));
+ select.onchange=()=>{side=s;selected[s]=select.value;render()};
+ $(s+'Focus').onclick=()=>{side=s;render()};
+}
+$('coach').onchange=render;
+drills.forEach((d,i)=>{
+ const b=document.createElement('button');b.textContent=d.name;b.onclick=()=>{index=i;render()};$('drills').append(b);
+});
+
+const coord=(x,y)=>[190+22*x,126-22*y];
+function pitch(id){
+ const d=current(),[x,y,yaw]=d.p,[bx,by]=d.b,[ox,oy]=d.o,[px,py]=coord(x,y),[ballX,ballY]=coord(bx,by);
+ const c=color[side],otherC=color[other(side)],blind=id==='vision'&&!d.visible[0],near=id==='vision',result=chosen(id);
+ const ang=Math.acos(.49),tip=a=>[px+480*Math.cos(yaw+a),py-480*Math.sin(yaw+a)].join(',');
+ const primary=(p,r,fill,text,deg)=>'<g transform="translate('+p.join(' ')+')"><circle r="'+(r+4)+'" fill="#041c20" opacity=".45"/><circle r="'+r+'" fill="'+fill+'" stroke="#f7faf8" stroke-width="1.65"/><path d="M13 -4L20 0L13 4Z" fill="'+fill+'" transform="rotate('+deg+')"/><text text-anchor="middle" y="3.9" font-size="10.8" font-weight="800" fill="#07161b">'+text+'</text></g>';
+ let target,from=[px,py];
+ if(id==='classic'||id==='motor'){
+   const [vx,vy]=d[env].classic.vel,len=Math.max(.1,Math.hypot(vx,vy));target=coord(x+vx/len*2.6,y+vy/len*2.6);
+ }else{
+   const k=best(outputs(id));
+   if(k===1)target=coord(bx-2.15,by*.65);
+   else if(k===0||k===2)target=coord(bx+.42*d.v[0],by+.42*d.v[1]);
+   else{from=[ballX,ballY];target=k<5?coord(7.25,k===3?.9:-.9):coord(bx+2.28,by+(k===5?1.65:-1.65))}
+ }
+
+ const len=Math.hypot(target[0]-from[0],target[1]-from[1]);
+ const path=(blind||id==='sight'&&index===2||len<18)?'':'<path d="M'+from.join(' ')+'L'+target.join(' ')+'" fill="none" stroke="#caf87d" stroke-dasharray="5 4" stroke-linecap="round" stroke-width="2.1" marker-end="url(#forward)"/>';
+ const full='<svg viewBox="0 0 380 259" role="img" aria-label="'+d.name+'. '+cap(side)+' attacks to the right. '+result+'. '+(blind?'Ball outside the detection cone.':'')+'">'+
+ '<defs><linearGradient id="field" x2=".3" y2="1"><stop stop-color="#1c5650"/><stop offset="1" stop-color="#0d3432"/></linearGradient><clipPath id="edge"><rect x="25" y="13.8" width="330" height="224.4"/></clipPath><marker id="forward" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0L5 2.5L0 5Z" fill="#caf87d"/></marker></defs>'+
+ '<rect x="0" y="0" width="380" height="252" rx="13" fill="url(#field)"/>'+
+ '<g clip-path="url(#edge)">'+Array.from({length:6},(_,j)=>'<path d="M'+(38.75+55*j)+' 14v225" stroke="#b2ffd3" stroke-opacity=".04" stroke-width="27.5"/>').join('')+
+ (near?'<rect x="22" y="11" width="336" height="230" fill="#001216" opacity=".34"/><path d="M'+px+','+py+' L'+tip(-ang)+' A480 480 0 0 0 '+tip(ang)+'Z" fill="'+c+'" fill-opacity=".16" stroke="'+c+'" stroke-width="1.2" stroke-dasharray="3 4"/><circle cx="'+px+'" cy="'+py+'" r="12.76" fill="'+c+'" opacity=".27"/>':'')+'</g>'+
+ '<g stroke="#b7e3d0" stroke-width="1.2" fill="none" opacity=".64"><rect x="25" y="13.8" width="330" height="224.4"/><path d="M190 14v224M25 66H78v120H25M355 66h-53v120h53M25 95h22v62H25M355 95h-22v62h22"/><circle cx="190" cy="126" r="28"/><circle cx="190" cy="126" r="1.5" fill="#b7e3d0"/><path d="M78 108a23 23 0 0 1 0 36M302 108a23 23 0 0 0 0 36M25 23q9 0 9 -9M346 14q0 9 9 9M25 229q9 0 9 9M346 238q0 -9 9 -9"/></g>'+
+ '<path d="M25 96h-11v60h11Z" stroke="'+c+'" fill="'+c+'" fill-opacity=".3" stroke-width="2"/><path d="M355 96h11v60h-11Z" stroke="'+otherC+'" fill="'+otherC+'" fill-opacity=".3" stroke-width="2"/>'+
+ '<g font-size="11" font-weight="600" fill="#c9e7da"><text x="37" y="33">Own goal</text><text x="343" y="33" text-anchor="end">Attack →</text></g>'+
+ path+primary(coord(ox,oy),10.6,otherC,cap(other(side))[0],180)+primary([px,py],11.5,c,cap(side)[0],-yaw*180/Math.PI)+
+ '<g transform="translate('+ballX+' '+ballY+')"><circle r="7.6" fill="#07191e" opacity=".82"/><circle r="5.2" stroke="#ffe485" stroke-width="1.6" fill="'+(blind?'none':'#ffe485')+'"/></g>'+
+ '<g transform="translate(34 202)"><rect width="312" height="27" fill="#051a1e" fill-opacity=".8" rx="8"/><text x="156" text-anchor="middle" y="18" fill="#e4f6f0" font-size="12.5" font-weight="600">'+(near?blind?'Ball outside view · No previous detection':'Both targets in view':id==='sight'?'World positions · Camera masks below':'World positions · '+Math.hypot(x-bx,y-by).toFixed(2)+' m to the ball')+'</text></g></svg>';
+ $('pitch').innerHTML=full;
+ $('legend').innerHTML='<span class="key" style="--side:'+c+'">'+cap(side)+'</span><span class="key" style="--side:'+otherC+'">Opponent</span><span class="key" style="--side:#ffe485">Ball</span>'+(path?'<span class="key intent">Intent</span>':'');
+ $('exampleCopy').innerHTML='<strong>'+names[id]+' · '+result+'</strong><br>'+(id==='classic'?'The planner chooses a movement request directly.':id==='motor'?'The planner requests “'+d[env].classic.intent.toLowerCase()+'”. The learned part adjusts the body.':near&&blind?'The diagram shows where the ball really is. This actor gets a missing flag.':id==='sight'&&index===2?'The ball is behind the robot. Even with an empty ball mask, the classifier must pick a skill.':descriptions[best(outputs(id))])+' <span class="fine">One saved decision, with fresh memory.</span>';
+}
+function maskPreview(){
+ const a=new Float32Array(560);
+ for(const [i,v] of current().masks)a[i]=v;
+ return '<div class="sensor">'+['Ball','Opponent','Posts','Lines'].map((name,i)=>{
+   const fill=['#ffe485',color[other(side)],'#c2f68b','#e8f2f1'][i];
+   const cells=Array.from({length:140},(_,k)=>'<rect x="'+(k%14)*6+'" y="'+Math.floor(k/14)*6+'" width="5.45" height="5.45" fill="'+fill+'" opacity="'+(.06+.94*Math.min(1,a[i*140+k]*(i===3?2.2:1)))+'"/>').join('');
+   return '<figure><svg viewBox="-1 -1 86 62" role="img" aria-label="'+name+' mask, 14 by 10"><rect x="-1" y="-1" width="86" height="62" fill="#06151a"/>'+cells+'</svg><figcaption>'+name+'</figcaption></figure>';
+ }).join('')+'</div><p>These four grids are the image input. Bright cells carry a stronger signal. The pitch above is a guide for the viewer.</p>';
+}
+function scoreBars(id){
+ const v=outputs(id);
+ if(id==='classic'){
+  const [x,y]=v.vel;
+  return '<div class="readout"><span>Forward '+x.toFixed(2)+' m/s</span><span>Left '+y.toFixed(2)+' m/s</span></div><p>Requested speed before limits. Negative values point backward or right.</p>';
+ }
+ if(id==='motor'){
+  const m=Math.max(...v.map(Math.abs));
+  return '<svg viewBox="0 0 319 86" role="img" aria-label="29 signed joint corrections in radians, largest absolute offset '+m.toFixed(4)+'" style="width:100%;display:block;margin:10px 0"><path d="M0 43H319" stroke="#789597"/>'+
+   v.map((value,i)=>'<rect x="'+(11*i+1)+'" y="'+(43-Math.max(0,39*value/m))+'" rx="1.5" width="8" height="'+Math.max(.5,Math.abs(value/m)*39)+'" fill="'+(value<0?'#6dc1ff':'#caf87d')+'"><title>Joint '+(i+1)+' · '+value.toFixed(5)+' rad</title></rect>').join('')+'</svg><p>Each bar is one correction, above or below the original joint target. Largest change in this example <strong>'+m.toFixed(4)+' rad</strong>.</p>';
+ }
+ const top=best(v);
+ return '<div class="bars">'+skills.map((skill,i)=>'<div class="meter '+(i===top?'winner':'')+'"><span>'+skill+'</span><span class="bar"><i style="width:'+100*v[i]+'%"></i></span><b>'+(v[i]>0&&v[i]<.001?'&lt;0.1':(100*v[i]).toFixed(1))+'%</b></div>').join('')+'</div><p style="margin-top:10px">Each bar is a skill’s share of the model’s preference. The largest wins. A high share does not predict a goal.</p>';
+}
+// Labels follow the game encoders in league/policy.js, motor.js and sight.js.
+function featureView(id){
+ const d=current(),read=d[env].inputs,c=$('coach').value;
+ const entries=(title,labels,values)=>'<section><h4>'+title+'</h4><dl>'+labels.map((label,i)=>'<dt>'+label+'</dt><dd>'+Number(values[i].toFixed(4))+'</dd>').join('')+'</dl></section>';
+ const group=(title,v)=>'<section><h4>'+title+'</h4><div class="numbers">'+v.map(n=>'<span>'+Number(n.toFixed(3))+'</span>').join('')+'</div></section>';
+ const intro='<p>These are the scaled values fed to the model, rounded here for display. A negative sign can indicate direction.</p>';
+ if(id==='classic'){
+  return '<p>The planner queries the simulator directly. Here are the positions and velocities used for this snapshot in metres and metres per second.</p><div class="features">'+
+    entries('World state · selected values',['Player x','Player y','Facing in radians','Player speed x','Player speed y','Ball x','Ball y','Ball speed x','Ball speed y','Opponent x','Opponent y','Opponent speed x','Opponent speed y'],[...d.p,.83,.12,...d.b,...d.v,...d.o,-.64,-.15])+'</div>';
+ }
+ if(id==='sight'){
+  const list=['balanced','stay','play','normally','normal','press','now','close','down','challenge','defend','deep','protect','goal','drop','back','shoot','take','shot','finish'];
+  return intro+'<div class="features">'+entries('Body · 6',['Heading x','Heading y','Pelvis height','Forward speed','Sideways speed','Turn rate'],d.body)+
+    entries('Word flags · 20',list,d.words[c])+'</div><p>The four image grids above supply the other 560 values. Each word flag is 1 if the cue contains that word, otherwise 0.</p>';
+ }
+ if(id==='motor'){
+  const v=read.motor;
+  return intro+'<div class="features">'+entries('Context and body · 27',['Lunar gravity','Pelvis height','Body tilt x','Body tilt y','Body tilt z','Facing x','Facing y','Speed x','Speed y','Speed z','Rotation speed x','Rotation speed y','Rotation speed z','Requested speed x','Requested speed y','Ball offset x','Ball offset y','Ball height','Ball speed x','Ball speed y','Ball speed z','Opponent offset x','Opponent offset y','Opponent speed x','Opponent speed y','Field x','Field y'],v)+group('Measured joint angles · 29',v.slice(27,56))+group('Measured joint speeds · 29',v.slice(56,85))+group('Previous corrections · 29',v.slice(85))+'</div>';
+ }
+ const v=id==='vision'?read.vision:id==='coach'?read.coach[c]:read.full;
+ return intro+'<div class="features">'+entries('Body · 8',['Position x','Position y','Speed x','Speed y','Facing x','Facing y','Height','Turn rate'],v)+
+  entries('Ball · 8',['Position x','Position y','Speed x','Speed y','Height','Offset x','Offset y','Distance to player'],v.slice(8))+
+  entries('Opponent · 10',['Position x','Position y','Speed x','Speed y','Offset from player x','Offset from player y','Distance to ball','Relative distance advantage','Offset from ball x','Offset from ball y'],v.slice(16))+
+  entries('Context · 14',['Shot alignment','Lane clearance','Opponent down','Lunar gravity','Lunar boosters active','Goal difference','Elapsed time','Ball visible','Opponent visible','Press cue','Defend cue','Shoot cue','Ball proximity','Distance from ball to goal'],v.slice(26))+'</div>'+(id==='memory'?'<p>The 32 hidden values from the previous step are all zero at this fresh start.</p>':'');
+}
+
+function info(id){
+ const m=method[id],automatic=selected[side]==='auto',isTactic=!['classic','motor'].includes(id);
+ const shape=id==='motor'?'114 → 64 → 29':id==='sight'?'586 → 36 → 7':'40 → 32 → 7';
+ const count=id==='motor'?'9,245':id==='sight'?'21,391':id==='memory'?'2,567':'1,543';
+ $('guideTitle').textContent=cap(side)+' · '+(automatic?'Auto selected this policy':'Selected policy');
+ $('heading').textContent=names[id];$('kind').textContent=m.tag;
+ $('autoNote').textContent=automatic?'Auto is a rule. Earth gravity pairs Red’s Coach with Blue’s Limited sight. Lunar gravity assigns Lunar specialist to both.':'';
+ $('autoNote').hidden=!automatic;
+ let items=[
+  ['Input',m.input||'40 simulator values',m.read||world],
+  ['Decision',m.pick||'Rank seven skills',m.why||'Every 160 ms, the network gives each skill a score. The highest score becomes the current choice.'],
+  ['Physical output',m.act||chosen(id),m.do||(descriptions[best(outputs(id))]+' The shared controller uses the measured body and field state to turn this request into joint targets. Contact determines what happens to the ball.')]
+ ];
+ $('stages').innerHTML=items.map(([label,h,p],i)=>'<div class="step"><span class="num">'+(i+1)+'</span><div><h3><span class="stepTitle">'+label+'</span>'+h+'</h3><p>'+p+'</p></div></div>').join('');
+ $('learn').innerHTML='<h3>How it was trained</h3><p>'+m.learn+'</p>'+
+  (id==='classic'?'':'<div class="readout"><span>'+shape+'</span><span>'+count+' parameters</span></div><p class="fine">Inputs → hidden units → outputs'+'</p>');
+ if(id!=='classic'){
+  const training=ev.rows.find(r=>r.id===id);
+  if(training)$('learn').insertAdjacentHTML('beforeend','<p class="fine"><a href="#followup">Latest training · '+escapeText(training.status)+'</a></p>');
+ }
+ $('commandLine').hidden=id!=='coach'&&id!=='sight';
+ const lastOpen=$('values')?.open,inputOpen=$('modelInputs')?.open;
+ $('vizMore').innerHTML=(id==='sight'?maskPreview():id==='vision'?'<p><strong>Detection input</strong> · Ball '+(current().visible[0]?'seen':'missing')+' · Opponent '+(current().visible[1]?'seen':'missing')+'</p>':'')+
+  '<details id="values" '+(lastOpen||!isTactic?'open':'')+'><summary>'+(id==='classic'?'Initial movement request':id==='motor'?'All 29 joint corrections':'See all seven skill scores')+'</summary><div class="detailsBody">'+scoreBars(id)+'</div></details>'+
+  '<details id="modelInputs" '+(inputOpen?'open':'')+'><summary>'+(id==='classic'?'Inspect the world state':id==='sight'?'See body and cue inputs':id==='motor'?'Inspect all 114 inputs':'Inspect all 40 inputs')+'</summary><div class="detailsBody">'+featureView(id)+'</div></details>';
+}
+function escapeText(t){const e=document.createElement('span');e.textContent=t;return e.innerHTML}
+function compare(){
+ $('comparison').textContent='For '+cap(side)+' in “'+current().name+'”, each row shows one choice on the same example. Tap a row to inspect it and change '+cap(side)+'’s selection.';
+ $('all').replaceChildren();
+ for(const [k,name] of Object.entries(names)){
+  const id=actual(k),b=document.createElement('button'),sel=selected[side]===k;
+  b.className='compare';b.setAttribute('aria-pressed',sel);
+  b.innerHTML='<span><strong>'+name+'</strong><small>'+(k==='auto'?'Uses '+names[id]:method[id].short)+'</small></span><span class="result">'+chosen(id)+'</span><span class="go" aria-hidden="true">'+(sel?'✓':'›')+'</span>';
+  b.onclick=()=>{selected[side]=k;render();$(side+'Focus').focus({preventScroll:true});$('lab').scrollIntoView({block:'start'})};$('all').append(b);
+ }
+}
+function render(){
+ document.documentElement.style.setProperty('--accent',color[side]);
+ for(const s of ['red','blue']){$(s).value=selected[s];$(s+'Focus').setAttribute('aria-pressed',side===s);$(s+'Card').classList.toggle('selected',side===s)}
+ Array.from($('drills').children).forEach((b,i)=>b.setAttribute('aria-pressed',index===i));
+ $('setting').textContent=(initialScene==='park'?'Park':'Moon')+' · '+(lunar?'Lunar gravity · Boosters '+(boosters?'on':'off'):'Earth gravity')+' · '+teams+'v'+teams;
+ pitch(selectedId());info(selectedId());compare();sync();
+}
+function training(){
+ if(!ev.rows.length)return;
+ const box=document.createElement('section');box.id='followup';box.className='sub';
+ box.innerHTML='<h2>Latest training checks</h2><p>'+escapeText(ev.note)+'</p><div class="shared">'+ev.rows.filter(r=>valid(r.id)).map(r=>'<details><summary><span>'+names[r.id]+' <small style="display:block;color:var(--muted);font-weight:500">'+escapeText(r.status)+'</small></span></summary><div class="detailsBody"><p>'+escapeText(r.training)+'</p><p>'+escapeText(r.result)+'</p></div></details>').join('')+'</div>';
+ document.querySelector('#training .links').before(box);
+}
+training();render();
+</script>
+</body>
+</html>
