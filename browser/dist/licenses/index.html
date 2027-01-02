@@ -52,6 +52,12 @@
 <section>
   <h2 id="training">What runs in the match</h2>
   <article>
+    <div><h3>Policy lab</h3><small>Touchline · 9 optional controllers</small></div>
+    <div><p>The original planner remains the default. Seven tactical networks trained on short MuJoCo games using imitation and PPO. Joint control learned corrections to 29 motor targets. Visual coach learned to choose football skills from simplified first-person images and command words. All nine run locally. These are small independent experiments inspired by the linked research. The lab uses no third-party soccer checkpoints.</p>
+      <nav aria-label="Policy lab research"><a href="https://github.com/twerdster/touchline/tree/v1.5.0/browser/league">Training code and results</a><a href="https://arxiv.org/abs/2304.13653">DeepMind 1v1</a><a href="https://arxiv.org/abs/2105.12196">Team play</a><a href="https://www.skild.ai/blogs/physical-self-play">Skild self-play</a><a href="https://joga.csail.mit.edu/">MIT Joga</a><a href="https://arxiv.org/abs/2611.06564">SoccerBot</a><a href="https://arxiv.org/abs/2512.11047">WholeBodyVLA</a></nav>
+    </div>
+  </article>
+  <article>
     <div><h3>Body control</h3><small>Pretrained by NVIDIA</small></div>
     <div><p>At 50 updates per second, one learned controller gives each robot 29 joint targets. NVIDIA trained the G1 tracker in Isaac Lab using proximal policy optimization (PPO) and an adversarial motion prior (AMP) on BONES-SEED motion retargeted to the G1.</p>
       <nav aria-label="Tracker training"><a href="https://github.com/NVlabs/ProtoMotions">ProtoMotions</a><a href="https://github.com/NVlabs/ProtoMotions/tree/ad3be4df7d0841c30d2cb1e26d2a60262ce43b6d/data/pretrained_models/motion_tracker/g1-bones-deploy">G1 tracker</a><a href="https://github.com/isaac-sim/IsaacLab">Isaac Lab</a><a href="https://huggingface.co/datasets/bones-studio/seed">BONES-SEED data</a><a href="https://arxiv.org/abs/1707.06347">PPO paper</a><a href="https://xbpeng.github.io/projects/AMP/">AMP project</a></nav></div>

@@ -187,6 +187,7 @@ export class Match {
       const angles=nominal[i];
       if(!windows[i])angles.set(gait[i].last);
       this.intent[i]=strikes.apply(i,angles)||decision[i].intent;
+      this.motorStep?.(i,angles);
       gait[i].apply(d.ctrl,angles);
     }
     if(this.lunar&&this.boosters){

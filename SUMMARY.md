@@ -12,6 +12,14 @@ Start with [README.md](README.md) to play, install the Python environment or ver
 
 The repository keeps source and tests on `main`. The standalone GitHub Pages site uses a subtree split of `browser/dist` on `gh-pages`. The [browser guide](browser/README.md) covers building, testing and publication. The Python host reads its bundled viewer from `browser/dist`.
 
+## Policy lab in 1.5
+
+The on-device player now exposes nine independently selectable experiments. The default remains Original 1.4 on both sides. [Training and evaluation](browser/league/README.md) covers the methods, research sources, instructions and limits. Controllers run locally. The interface in `browser/src/main.js` passes a lineup through `worker.js` to `browser/control/football.js`. Skill choices follow the existing possession and defensive proposals. The joint residual runs immediately before gait actuation. Reset history on kickoff, ball placement, gravity changes and recovery.
+
+The seven tactical checkpoint exports are in `browser/league/models.json`. The visual and joint actors are in `sight.json` and `motor.json` alongside it. The [joint pilot](league/motor/README.md) also has a native parity test. The public benchmark uses the same worker and both color assignments per venue. Run `browser/check-league-matches.mjs` after rebuilding any policy and use `browser/league/report.mjs` before publishing new results. The report checks hashes. Include both `dist/league` and `dist/licenses` beside the offline HTML. Verify the controls and results with the two league UI checks.
+
+The nine controllers completed 36 full matches against Original 1.4 on two new kickoff sequences. With both colors tested, the challengers recorded 17 wins, eight draws, 11 losses and 50 goals to 35. Coach and Limited sight each won three times. Lunar specialist won twice on the Moon and drew twice in the park. These are screening results. Two classic-only browser matches reproduced the original score, contacts, timing, falls and speed measurements. See [the comparison](browser/public/league/summary.csv).
+
 ## Balance and finishing in 1.4
 
 Use [the browser guide](browser/README.md#balance-and-finishing-in-14) for paired matches and the Get up & play drill. Both solvers run the [MIT-licensed G1 policy](assets/getup/README.md) on the measured state. Keep the ONNX file and its notice together. The player must balance on a loaded foot. There is no in-play root correction for falls. Native replay reconstructs controller gains in `match_verify.py`.
@@ -26,7 +34,7 @@ Run the native unit suite, `node browser/test-getup.mjs`, `node browser/test-dra
 
 ## Code and training credits in 1.3.2
 
-The scoreboard and Match settings link directly to [GitHub](https://github.com/twerdster/touchline). The [credits page](https://twerdster.github.io/touchline/licenses/index.html?v=24) separates NVIDIA’s tracker training, Touchline’s fitted thrust coefficients and separate controller trials. The original project code uses [Apache 2.0](LICENSE). [NOTICE](NOTICE) and the existing third-party notices describe the scope. Other software, models and assets retain their own terms.
+The scoreboard and Match settings link directly to [GitHub](https://github.com/twerdster/touchline). The [credits page](https://twerdster.github.io/touchline/licenses/index.html?v=25) separates NVIDIA’s tracker training, Touchline’s fitted thrust coefficients and separate controller trials. The original project code uses [Apache 2.0](LICENSE). [NOTICE](NOTICE) and the existing third-party notices describe the scope. Other software, models and assets retain their own terms.
 
 Edit `browser/index.html`, `browser/style.css` and `browser/public/licenses/index.html`. The builder copies the canonical project terms into `browser/dist/licenses/` and localizes the two links. Follow the [browser build guide](browser/README.md#rebuild-and-test) to package both the offline HTML and its companion licenses. Run `browser/check-credits.mjs` against the hosted and extracted builds. Match physics, controller weights and the nine game binaries are unchanged from 1.3.1.
 

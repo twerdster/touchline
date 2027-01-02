@@ -31,7 +31,9 @@ async function run(){
   busy=true;
   try{
     if(reset!==undefined){
-      match.start(reset.seed,reset.lunar===true,reset.boosters!==false,reset.style);generation=reset.generation??(generation+1);reset=undefined;
+      const lab=reset.lab??{red:reset.red,blue:reset.blue,coach:reset.coach};
+      match.start(reset.seed,reset.lunar===true,reset.boosters!==false,reset.style,lab);
+      generation=reset.generation??(generation+1);reset=undefined;
       send();due=performance.now()+20/speed;
     }else if(edits.length){
       const {type,requestId,lunar,boosters,x,y,generation:g}=edits.shift();

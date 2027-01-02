@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a161b">
+<title>Touchline · Policy lab results</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--lime:#c8fa77;--muted:#abc1c4;--rule:#293d42}
+body{margin:0;background:#0a161b;color:#f7fbfa;font:16px/1.47 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:830px;margin:auto;padding:28px clamp(16px,4vw,40px) 60px}
+header,nav,.line,.teams,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:22px;border-bottom:1px solid var(--rule);font-weight:750}
+.brand{display:flex;align-items:center;gap:8px;letter-spacing:1px;font-size:13px}
+a{color:var(--lime);text-decoration:none;font-weight:650}
+a:hover,a:focus-visible{text-decoration:underline}
+h1{font-size:clamp(36px,7vw,57px);line-height:1.04;letter-spacing:-.052em;margin:32px 0 13px}
+p{color:var(--muted);margin:6px 0 16px;max-width:67ch}
+nav{margin:28px 0 8px;justify-content:flex-start;gap:6px}
+button{-webkit-tap-highlight-color:transparent;color:var(--muted);border:1px solid #395158;background:#13252a;padding:10px 17px;border-radius:28px;font:inherit;font-size:15px;cursor:pointer}
+[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#0a161b;font-weight:700}
+#count{font-size:14px;margin:14px 0 24px}
+article{border-top:1px solid var(--rule);padding:18px 0 21px}
+h2{font-size:20px;letter-spacing:-.4px;margin:0}
+article p{margin:4px 0 12px;font-size:14px}
+.play{font-size:14px;white-space:nowrap}
+.track{display:flex;gap:3px;height:7px;border-radius:6px;overflow:hidden;background:var(--rule)}
+.track span:first-child{background:#c7f57d}.track span:last-child{background:#7fa8f2}
+.teams{margin:0 0 7px;font-size:14px}.teams b{font-size:16px}.teams b:first-child{color:var(--lime)}.teams b:last-child{color:#9bbef9}
+.meta{color:#c0d0d2;font-size:14px;margin:9px 0 0}
+aside{border-top:1px solid var(--rule);padding:20px 0 5px}
+footer{flex-wrap:wrap;justify-content:flex-start;font-size:14px;gap:16px}
+@media(max-width:430px){.teams,.meta{font-size:13px}header{font-size:14px}nav button{font-size:14px;padding:10px 14px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><svg aria-hidden="true" width="29" viewBox="0 0 46 34"><path fill="#c8fa77" d="M6 2h39l-4 8H27L16 32H6l11-22H2z"/></svg>TOUCHLINE</div><a id="home" href="../?v=25">Play a match ↗</a></header>
+<h1>Policy lab results</h1>
+<p>Nine experimental controllers faced Original 1.4 in the park and on the Moon. Each matchup ran twice per venue, with the players switching sides.</p>
+<nav aria-label="Filter by venue"><button data-venue="all" aria-pressed="true">Both venues</button><button data-venue="park" aria-pressed="false">Park</button><button data-venue="moon" aria-pressed="false">Moon</button></nav>
+<p id="count" aria-live="polite"></p>
+<div id="results"></div>
+<aside><h2>How to read the results</h2>
+<p>The bars show total goals for each side. The record and falls refer to the experimental player. Ties in goals can hide different match results. Four games per controller are a first test. Small differences can come from the opening positions alone.</p>
+<p>Each game lasted three simulated minutes in Chrome with the mobile planner. We used new starting positions for testing and enabled lunar boosters. Both coaches received the balanced instruction. The play links use the regular public formations, so your match can unfold differently.</p>
+</aside>
+<footer><a href="games.csv" download>All matches ↓</a><a href="summary.csv" download>Summary ↓</a><a href="https://github.com/twerdster/touchline/tree/v1.5.0/browser/league">Training code ↗</a></footer>
+</main>
+<script src="scores.js"></script>
+<script>
+const names={
+ duel:['Self-play','One policy controlled both players during training, with a separate view for each.'],
+ sparse:['Goals only','After imitation, scoring and conceding supplied all football rewards.'],
+ league:['League','Practiced against earlier snapshots of itself and the original controller.'],
+ memory:['Opponent memory','A recurrent network carries information from earlier decisions.'],
+ lunar:['Lunar specialist','Trained under lunar gravity with and without boosters.'],
+ vision:['Limited sight','Estimates where the ball and opponent went when they leave its field of view.'],
+ coach:['Coach','Takes a tactical cue such as pressing or protecting the goal.'],
+ motor:['Joint control','Adjusts 29 joint targets while the original planner chooses tactics.'],
+ sight:['Visual coach','Chooses a skill using simplified first-person images and coaching words.']
+};
+const base=location.protocol==='file:'?'../Touchline.html':'../';
+document.querySelector('#home').href=base+'?v=25';
+function show(venue){
+ const root=document.querySelector('#results');root.replaceChildren();
+ const rows=window.results.filter(r=>r.venue===venue);
+ document.querySelector('#count').textContent=rows.reduce((n,r)=>n+r.games,0)+' full matches · '+rows[0].games+' per controller';
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.venue===venue));
+ for(const [id,[name,desc]] of Object.entries(names)){
+   const r=rows.find(row=>row.challenger===id),a=r.goals_for,b=r.goals_against;
+   const box=document.createElement('article'),scene=venue==='moon'?'moon':'park';
+   const href=base+'?v=25&scene='+scene+'&seed='+(scene==='moon'?2027:99)+'&red='+id+'&blue=classic&boosters=on';
+   box.innerHTML='<div class="line"><h2>'+name+'</h2><a class="play" href="'+href+'" aria-label="Play '+name+' against Original">Play ↗</a></div><p>'+desc+'</p>'
+     +'<div class="teams"><b>'+a+(a===1?' goal':' goals')+'</b><b>Original · '+b+'</b></div>'
+     +'<div aria-hidden="true" class="track"><span style="flex:'+a+'"></span><span style="flex:'+b+'"></span></div>'
+     +'<div class="meta">'+r.wins+'W &nbsp; '+r.draws+'D &nbsp; '+r.losses+'L &nbsp; · &nbsp; '+r.falls+' '+(r.falls===1?'fall':'falls')+'</div>';
+   root.append(box);
+ }
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>show(b.dataset.venue);
+show('all');
+</script>
+</body>
+</html>

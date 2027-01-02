@@ -2,9 +2,15 @@
 
 [Start a match](https://twerdster.github.io/touchline/) or serve `browser/dist` over HTTP as described in the [project guide](../README.md). The local mode runs MuJoCo and ONNX Runtime in a Web Worker. The [Python host](SERVER.md) can instead stream poses over a WebSocket.
 
+## Policy lab in 1.5
+
+Choose **Match settings → Policy lab** in the browser player. Select both controllers and use **Start new match**. Tap the matchup below the scores to reopen the lab. **Swap sides** reverses the experiment and **Restore original** clears it on the next start. This choice is independent of the formation, playing style and gravity. The Python host keeps its existing controllers.
+
+For a shareable setup use `?scene=park&seed=99&red=sight&blue=league&coach=press`. The names are `classic`, `duel`, `sparse`, `league`, `memory`, `lunar`, `vision`, `coach`, `motor` and `sight`. The instruction is shared by any selected coaches and accepts `balanced`, `press`, `defend` or `shoot`. Unsupported player names fall back to Classic. [Training methods](league/README.md) document what the actors see, how they use the existing planner and the limits of these trials. The [results page](https://twerdster.github.io/touchline/league/index.html?v=25) filters games by venue.
+
 ## Source and training credits
 
-Tap **GitHub** under the match clock for the [repository](https://github.com/twerdster/touchline). **Match settings → Training & licenses** opens the [controller credits](https://twerdster.github.io/touchline/licenses/index.html?v=24), including a separate section on experimental policies. The original Touchline code uses [Apache 2.0](../LICENSE). Third-party materials retain their own terms.
+Tap **GitHub** under the match clock for the [repository](https://github.com/twerdster/touchline). **Match settings → Training & licenses** opens the [controller credits](https://twerdster.github.io/touchline/licenses/index.html?v=25), including a separate section on experimental policies. The original Touchline code uses [Apache 2.0](../LICENSE). Third-party materials retain their own terms.
 
 The builder copies [LICENSE](../LICENSE) and [NOTICE](../NOTICE) to `dist/licenses/` and rewrites the two project links in the [credits page](public/licenses/index.html) to point to those local copies. Edit the source page and root notices, then rebuild. The offline player needs the complete `licenses/` folder beside the HTML file. The credits and license texts work offline. External project links require a connection.
 
@@ -176,12 +182,12 @@ cd browser
 npm ci
 mkdir -p checks/offline
 node build.mjs --offline checks/offline/Touchline.html
-cp -R dist/licenses checks/offline/
-(cd checks/offline && zip -qr ../Touchline-Offline.zip Touchline.html licenses -x '*/.*')
-node --test test-gait.mjs test-gravity.mjs test-grok.mjs test-tactics.mjs test-worker.mjs src/*.test.mjs control/*.test.mjs
+cp -R dist/licenses dist/league checks/offline/
+(cd checks/offline && zip -qr ../Touchline-Offline.zip Touchline.html licenses league -x '*/.*')
+node --test test-gait.mjs test-gravity.mjs test-grok.mjs test-tactics.mjs test-worker.mjs src/*.test.mjs control/*.test.mjs league/*.test.mjs
 ```
 
-The exporters regenerate the field, meshes, model definitions, tracker and gait data. The builder writes `dist/` and optionally a portable `Touchline.html`. Keep the `licenses/` directory with each distribution. Use an HTTP server for the multi-file build. Mobile file preview apps may restrict the standalone page.
+The exporters regenerate the field, meshes, model definitions, tracker and gait data. The builder writes `dist/` and optionally a portable `Touchline.html`. Keep the `licenses/` and `league/` directories with each distribution. Use an HTTP server for the multi-file build. Mobile file preview apps may restrict the standalone page.
 
 To run a browser match check with Chrome, set `CHROME_BIN` to its executable if needed and run `mkdir -p checks` followed by `node check-worker.mjs checks/match.json 43` in this directory.
 

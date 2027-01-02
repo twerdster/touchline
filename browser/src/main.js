@@ -4,6 +4,8 @@ import {grokDispatch} from './grok.js';
 
 const $=id=>document.getElementById(id);
 const icons={
+  flask:'<path d="M9 3h6m-5 0v7L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2l-6-9V3M8 14h8"/>',
+  swap:'<path d="M3 7h17l-4-4M21 17H4l4 4"/>',
   visor:'<path d="M3 7q9-2.5 18 0l1 8q-1 3-6 2l-4-3-4 3q-5 1-6-2Z"/><path d="M6 10h3m6 0h3"/>',
   moon:'<path d="M20.8 14.2A9 9 0 0 1 9.8 3.1a9.1 9.1 0 1 0 11 11.1Z"/><path d="M17.5 2v5M15 4.5h5M21 9v2m-1-1h2"/>',
   park:'<path d="M12 2 5.5 11H9l-5 7h16l-5-7h3.5L12 2Zm0 16v4"/>',
@@ -64,7 +66,79 @@ $('source').textContent=mode==='host'?'Mac stream':'Browser';
 $('mode').value=mode;$('seed').value=String(seed);
 if(!canHost){$('mode').lastElementChild.remove();$('mode').disabled=true}
 if(embedded)$('licenses').href='licenses/index.html';
+// The live fixture is immutable while users try combinations in Settings.
+// Both the shared URL and the worker change only on Start new match.
+const policies={
+ classic:['Original 1.4','Original'],duel:['Self-play','Self-play'],sparse:['Goals only','Goals'],
+ league:['League','League'],memory:['Opponent memory','Memory'],lunar:['Lunar specialist','Lunar'],
+ vision:['Limited sight','Sight'],coach:['Coach','Coach'],motor:['Joint control','Joints'],
+ sight:['Visual coach','Visual']
+};
+const sides=['red','blue'];
+const policyInput=side=>$(side+'Policy');
+for(const side of sides){
+ for(const [id,[label]] of Object.entries(policies))policyInput(side).add(new Option(label,id));
+}
+const classic={red:'classic',blue:'classic',coach:'balanced'};
+const hasPolicy=(lab,id)=>lab.red===id||lab.blue===id;
+const usesCoach=lab=>hasPolicy(lab,'coach')||hasPolicy(lab,'sight');
+const activeLab=lab=>lab.red!==classic.red||lab.blue!==classic.blue;
+function fixture(red,blue,coach){
+ const valid=id=>Object.hasOwn(policies,id)?id:'classic';
+ const pair={red:valid(red),blue:valid(blue),coach:'balanced'};
+ if(usesCoach(pair)&&[...$('coachCommand').options].some(o=>o.value===coach))pair.coach=coach;
+ return pair;
+}
+let lab=mode==='host'?classic:fixture(params.get('red'),params.get('blue'),params.get('coach'));
+function showFixture(){
+ const active=activeLab(lab);
+ document.body.dataset.lab=String(active);
+ $('matchup').hidden=!active;
+ for(const side of sides)$(side+'Name').textContent=policies[lab[side]][1];
+ const name='Red · '+policies[lab.red][0]+' vs Blue · '+policies[lab.blue][0];
+ $('matchup').title=name;
+ $('matchup').setAttribute('aria-label',name+' · Open Policy lab');
+}
+function draft(){
+ return fixture($('redPolicy').value,$('bluePolicy').value,$('coachCommand').value);
+}
+function describeLab(){
+ const pair=draft();
+ $('labTab').dataset.active=String(activeLab(pair));
+ $('coachField').hidden=!usesCoach(pair);
+ $('coachNote').hidden=!hasPolicy(pair,'coach');
+ $('sightNote').hidden=!hasPolicy(pair,'sight');
+ $('visionNote').hidden=!hasPolicy(pair,'vision');
+ $('motorNote').hidden=!hasPolicy(pair,'motor');
+ $('swapPolicies').disabled=pair.red===pair.blue;
+ $('classicPolicies').disabled=!activeLab(pair);
+}
+function fillLab(pair){
+ for(const side of sides)policyInput(side).value=pair[side];
+ $('coachCommand').value=pair.coach;
+ describeLab();
+}
+function settingsView(labView){
+ $('labPanel').hidden=!labView;
+ $('matchPanel').hidden=labView;
+ $('matchTab').setAttribute('aria-pressed',String(!labView));
+ $('labTab').setAttribute('aria-pressed',String(labView));
+}
+$('matchTab').onclick=()=>settingsView(false);
+$('labTab').onclick=()=>settingsView(true);
+$('matchup').onclick=()=>settings(true,true);
+$('swapPolicies').onclick=()=>{
+ const {red,blue,coach}=draft();
+ fillLab({red:blue,blue:red,coach});
+};
+$('classicPolicies').onclick=()=>fillLab(classic);
+for(const side of sides)policyInput(side).onchange=describeLab;
+showFixture();
+fillLab(lab);
 function explain(){
+ const available=mode==='local'&&$('mode').value==='local';
+ $('settingsViews').hidden=!available;
+ if(!available)settingsView(false);
  $('explain').textContent=$('mode').value==='host'?'The Mac runs the match and streams the robot poses to this screen.':'This browser runs the physics and motion tracker on your device.';
 }
 explain();$('mode').onchange=explain;
@@ -230,7 +304,7 @@ function kickoff(first=false){
    speed=.5;$('speed').textContent='0.5×';send({type:'speed',speed});
  }
  pendingScene=pendingGravity=null;paintGravity();
- send({type:first?'start':'reset',seed,generation:gen,lunar:lunarGravity,boosters,style});playState();
+ send({type:first?'start':'reset',seed,generation:gen,lunar:lunarGravity,boosters,style,lab:mode==='local'?lab:undefined});playState();
 }
 function pause(toggle){
  if(!ready||ground.ballControl.active)return;
@@ -393,9 +467,12 @@ $('audio').onclick=async()=>{
 if(!document.fullscreenEnabled)$('expand').hidden=true;
 $('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>status('Fullscreen unavailable'));
 document.addEventListener('fullscreenchange',()=>{$('expand').innerHTML=icon(document.fullscreenElement?'restore':'maximize');$('expand').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen')});
-function settings(open){
+function settings(open,labView=false){
  $('settings').hidden=!open;$('engine').setAttribute('aria-expanded',String(open));
- if(open){$('style').value=style;describeStyle();$('seed').value=String(seed);$('mode').value=mode;explain()}
+ if(open){
+   $('style').value=style;describeStyle();$('seed').value=String(seed);$('mode').value=mode;
+   fillLab(lab);settingsView(labView&&mode==='local');explain();$('settings').scrollTop=0;
+ }
 }
 $('engine').onclick=()=>settings($('settings').hidden);
 function prepareCage(){
@@ -430,7 +507,13 @@ $('kickoff').onclick=()=>{
  const newMode=$('mode').value;seed=Number($('seed').value);
  if(newMode==='host'&&[701,702,703].includes(seed))seed=43;
  style=$('style').value;
+ lab=newMode==='host'?classic:draft();
+ showFixture();
  const next=new URL(location.href);
+ for(const key of ['red','blue','coach']){
+   if(lab[key]===classic[key])next.searchParams.delete(key);
+   else next.searchParams.set(key,lab[key]);
+ }
  next.searchParams.set('seed',seed);
  if(style==='auto')next.searchParams.delete('style');else next.searchParams.set('style',style);
  try{history.replaceState(history.state,'',next)}catch{}
@@ -445,7 +528,7 @@ document.addEventListener('keydown',e=>{
    return;
  }
  if(e.key==='Escape')settings(false);
- if(e.target===$('radio')&&(e.key===' '||e.key==='Enter'))return;
+ if((e.target===$('radio')||e.target.closest('#settings,#matchup'))&&(e.key===' '||e.key==='Enter'))return;
  if(e.repeat||e.metaKey||e.altKey||e.ctrlKey||$('info').open||/INPUT|SELECT/.test(e.target.tagName))return;
  if(e.key==='Escape'&&ground.ballControl.active){ground.ballControl.clear();ground.ballControl.end(null);return}
  if(ground.ballControl.active)return;

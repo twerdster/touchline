@@ -1,14 +1,22 @@
 # Touchline
 
-[Play on the Moon](https://twerdster.github.io/touchline/?v=24&scene=moon&gravity=moon&boosters=on&seed=2027) · [Play in the park](https://twerdster.github.io/touchline/?v=24&scene=park&seed=99) · [Download the source](https://github.com/twerdster/touchline/archive/refs/heads/main.zip)
+[Play on the Moon](https://twerdster.github.io/touchline/?v=25&scene=moon&gravity=moon&boosters=on&seed=2027) · [Play in the park](https://twerdster.github.io/touchline/?v=25&scene=park&seed=99) · [Download the source](https://github.com/twerdster/touchline/archive/refs/heads/main.zip)
 
 [![Touchline kickoff with two humanoids, Earth and the lunar outpost](browser/dist/media/kickoff.jpg)](https://twerdster.github.io/touchline/)
 
 [Watch the highlights](https://twerdster.github.io/touchline/media/highlights.mp4) · [Download the offline player](https://github.com/twerdster/touchline/releases/latest/download/Touchline-Offline.zip) · [Full match and highlights](https://github.com/twerdster/touchline/releases/tag/v1.0.0)
 
+## Policy lab in 1.5
+
+[Play the lunar specialist](https://twerdster.github.io/touchline/?v=25&scene=moon&seed=2027&boosters=on&red=lunar&blue=classic) · [Try a visual instruction](https://twerdster.github.io/touchline/?v=25&scene=park&seed=99&red=sight&blue=classic&coach=shoot) · [Compare all nine](https://twerdster.github.io/touchline/league/index.html?v=25) · [Download trained actors](https://github.com/twerdster/touchline/releases/download/v1.5.0/Touchline-Policies.zip)
+
+Open **Match settings → Policy lab**. Choose a controller for Red and Blue, then start a match. Pick Coach or Visual coach to give a tactical instruction. The two robots decide independently from the same physical state. You can swap sides or restore the original controller. Regular games still start with Original 1.4.
+
+Seven small tactical networks trained on short MuJoCo plays. Another PPO actor adjusts all 29 joint targets. A ninth model chooses skills using a simplified first-person image and coaching words. The existing motor tracker, physics and get-up controller stay in the loop. See [how we trained and tested the policies](browser/league/README.md) and [download the 36 full browser games as CSV](https://github.com/twerdster/touchline/releases/download/v1.5.0/Touchline-Matches.csv).
+
 ## Source, training and licenses
 
-[View on GitHub](https://github.com/twerdster/touchline) · [Training credits and notices](https://twerdster.github.io/touchline/licenses/index.html?v=24) · [Apache 2.0](LICENSE) · [Project notice](NOTICE)
+[View on GitHub](https://github.com/twerdster/touchline) · [Training credits and notices](https://twerdster.github.io/touchline/licenses/index.html?v=25) · [Apache 2.0](LICENSE) · [Project notice](NOTICE)
 
 The original Touchline code is licensed under the [Apache License, Version 2.0](LICENSE). **Third-party code, models, weights, data, motion clips and artwork retain their own terms.** Keep the [individual notices](browser/public/licenses/) with each distribution.
 
@@ -26,7 +34,7 @@ The original Touchline code is licensed under the [Apache License, Version 2.0](
 
 Five custom NumPy PPO trials tested small joint corrections with BONES-SEED or MimicNow. A get-up trial used [RayZhao’s checkpoint](https://huggingface.co/RayZhao/supermimic_getup) from an [independent reproduction](https://github.com/Mr-Zqr/SuperMimic-Reproduced) of [SuperMimic](https://supermimic.github.io/), with [mjlab](https://github.com/mujocolab/mjlab) actuator settings. The browser experiments used [PyTorch](https://pytorch.org/) and [ONNX](https://onnx.ai/) for model export.
 
-A supervised [QMimic](https://github.com/thomasbi1/qmimic) trial fitted only the output layer of a [JAX](https://docs.jax.dev/) policy. [GEAR-SONIC](https://huggingface.co/nvidia/GEAR-SONIC) was evaluated in a [native running drill](assets/runner/README.md). These experimental checkpoints are separate from the public match. See the [experiment credits](https://twerdster.github.io/touchline/licenses/index.html?v=24#experiments) for project and model links.
+A supervised [QMimic](https://github.com/thomasbi1/qmimic) trial fitted only the output layer of a [JAX](https://docs.jax.dev/) policy. [GEAR-SONIC](https://huggingface.co/nvidia/GEAR-SONIC) was evaluated in a [native running drill](assets/runner/README.md). These experimental checkpoints are separate from the public match. See the [experiment credits](https://twerdster.github.io/touchline/licenses/index.html?v=25#experiments) for project and model links.
 
 ## Balance and finishing in 1.4
 
@@ -111,4 +119,4 @@ Source, tests and a ready-to-serve build live on [main](https://github.com/twerd
 
 The simulation uses Unitree G1 mechanics underneath a community Optimus-inspired shell. It is an independent fan project. No Tesla controller or robot telemetry is involved. Each planner receives ground-truth state. MotionBricks generated the reference cycles and a pretrained BONES-SEED tracker follows them with joint targets. MuJoCo computes contact and motion. An independent motor policy gets each player back up. Optional lunar thrust is disabled during recovery. The browser and native solvers can produce different plays.
 
-See the [code map](SUMMARY.md), [browser build and controls](browser/README.md), [streaming guide](browser/SERVER.md), [robot model](models/README.md) and [third-party notices](https://twerdster.github.io/touchline/licenses/index.html?v=24). The bundled models, motion data, libraries and artwork retain their individual terms. Review their notices before reuse.
+See the [code map](SUMMARY.md), [browser build and controls](browser/README.md), [streaming guide](browser/SERVER.md), [robot model](models/README.md) and [third-party notices](https://twerdster.github.io/touchline/licenses/index.html?v=25). The bundled models, motion data, libraries and artwork retain their individual terms. Review their notices before reuse.

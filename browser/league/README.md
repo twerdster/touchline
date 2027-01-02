@@ -1,0 +1,90 @@
+# Touchline policy lab
+
+[Play a league challenger](https://twerdster.github.io/touchline/?v=25&scene=moon&seed=2027&boosters=on&red=league&blue=classic) · [Try the visual coach](https://twerdster.github.io/touchline/?v=25&scene=park&seed=99&red=sight&blue=classic&coach=shoot) · [Full-match results](https://twerdster.github.io/touchline/league/index.html?v=25) · [Download all games](https://github.com/twerdster/touchline/releases/download/v1.5.0/Touchline-Matches.csv)
+
+Open **Match settings → Policy lab** to choose Red and Blue independently. The lab runs on the device. Selecting a coach makes four instructions available. Swap sides to change kickoff assignments. **Restore original** and **Start new match** return both players to the 1.4 controller. A shared URL preserves the lineup. Streaming from a Python host uses its own controller.
+
+## What each player learns
+
+These small experiments were trained locally from random initial network weights. The pretrained body tracker and get-up actor stay fixed. They do not require a training server during play. The first seven actors used exactly 36 PPO updates apiece, totaling 1,512 short physical games, 79,025 player decisions and 1,360,180 MuJoCo steps. The other two runs tested joint control and visual skill selection separately.
+
+| URL value | Menu name | Training difference |
+| --- | --- | --- |
+| `duel` | Self-play | Both players sample the current policy independently. Goals, field progress, relative access to the ball and balance supply feedback. |
+| `sparse` | Goals only | After imitation the only rewards are +3 for scoring and −3 for conceding. Two of every six games use a recent frozen opponent. The drill mix favors short finishes. |
+| `league` | League | Each update has one game against Original, four against a pool of earlier checkpoints, and one against itself. Learner side alternates. |
+| `memory` | Opponent memory | A recurrent hidden layer carries the history of observations during a play. Backpropagation covers the short sequence. |
+| `lunar` | Lunar specialist | All training is in low gravity. One third of the starts disable boosters and each active jet tick carries a small cost. |
+| `vision` | Limited sight | The skill network receives quantized detections inside a viewing cone, short dead reckoning and visibility flags. A geometry teacher with full state labels visited situations. |
+| `coach` | Coach | The state includes a preset command. Both the teacher labels and an auxiliary reward encourage the chosen tactic. |
+| `motor` | Joint control | A [separate native PPO run](../../league/motor/README.md) learned bounded corrections for all 29 target angles. It keeps the existing tactical planner. |
+| `sight` | Visual coach | A [supervised network](SIGHT.md) learned from 278,400 synthetic examples. It reads semantic image planes, body signals and coaching words. |
+
+## What happens between decisions
+
+The game rotates Blue’s view of the pitch by 180° so every network attacks toward positive X. The [selection code](selection.js) gives the two players separate histories and resets them after a restart, placement or gravity edit. Each tactical policy scores seven choices every eight control ticks (160 ms). Choices include intercepting, screening, pressing, shooting to either side and carrying to either side. Both sides read the same pre-step physics state.
+
+The [decoder](policy.js) changes run direction, pace, target and touch type. The original system still supplies some steering, separation, board escapes, dynamic strike search, emergency saves and recovery. The scoreboard roles describe the original planner’s assignment. These are hybrid policies. Neither visual experiment removes privileged state from the underlying motion system. Visual coach uses a small simulated semantic camera and a short vocabulary. It does not process rendered visor footage or use a pretrained language model.
+
+The motor experiment runs after shot selection. It does not change hypothetical rollouts. The game still uses a 50 Hz control loop over 200 Hz physics. No network changes the score, writes a new pose or moves the ball directly. Starting a game with no lab parameters preserves the original behavior.
+
+## Research and differences in scope
+
+- [DeepMind’s bipedal 1v1 study](https://arxiv.org/abs/2304.13653) motivated combining existing movement abilities with competition and recovery. Here the football policy can reuse a frozen tracker and a separate recovery controller.
+- [From Motor Control to Team Play](https://arxiv.org/abs/2105.12196) motivated the hierarchy, imitation stage and opponent pool. The league uses historical snapshots in 1v1. There is no multi-robot team coordination or automated population hyperparameter search.
+- [Skild’s self-play report](https://www.skild.ai/blogs/physical-self-play) motivated the sparse-reward arm. Our pilot starts with imitation and prepared attacking situations. Its short runs and hand-designed skills cannot establish that movement or tactics emerged from goals alone.
+- [MIT Joga](https://joga.csail.mit.edu/) motivated limited observations and active camera research. We model a cone and simplified masks in simulation. The project has no hardware calibration or learned neck control.
+- [SoccerBot](https://arxiv.org/abs/2611.06564) motivated using existing motion knowledge for natural transitions. Touchline keeps its existing MotionBricks references and BONES-SEED tracker.
+- [WholeBodyVLA](https://arxiv.org/abs/2512.11047) motivated testing language and visual inputs together. Our classifier outputs skills in a seven-choice vocabulary. It is a small supervised baseline for that idea.
+
+These are independent implementations. No third-party soccer weights or training datasets were imported. See the [credits](../public/licenses/index.html) for the existing components and their separate terms.
+
+## Reproduce the experiments
+
+Use Node.js 23 or a compatible newer version. From the repository root, install the browser dependencies and use the checked-in distribution as the source of physics assets. Run each case in a fresh directory. The example runs sequentially.
+
+```sh
+(cd browser && npm ci)
+out="$(mktemp -d)"
+for id in duel sparse league memory lunar vision coach
+do
+  node browser/league/train.mjs "$id" "$out/$id" 36 340
+done
+node browser/league/export.mjs "$out"
+node --test browser/league/*.test.mjs
+node browser/build.mjs
+```
+
+The second limit is wall seconds per training run. The first limit reached at an update boundary ends training, followed by final evaluation. A slower machine can complete fewer updates. The exporter replaces the seven checked-in actors and training records after validating every checkpoint. Run it in a separate checkout to preserve a release. See [visual instructions](SIGHT.md) and [joint control](../../league/motor/README.md) for their separate training and verification commands.
+
+[Training scenarios](episodes.mjs) use 9,216 labeled configurations per tactical actor for imitation. PPO then samples short plays with randomized approach lanes, ball positions and velocity. A goal, a fall or the drill horizon ends a training play. Training uses the real browser engine, tracker and contacts through [the Node harness](sim.mjs). It deliberately starts near the action to produce useful signals on a laptop. The deployed game always retains the three-minute match clock and normal recovery. [The optimizer](optimize.mjs) uses a categorical clipped PPO objective with a linear value baseline, generalized advantage estimation and Adam. Except for Goals only, the actor retains a task-dependent imitation loss on visited states. The limited-sight policy has an especially strong teacher loss. `training.json` includes counts and eight diagnostic plays before and after PPO per policy. Each entry in a drill array contains goals for, goals against, total falls, impacts and elapsed control ticks.
+
+## Results against Original 1.4
+
+| Challenger | Wins | Draws | Losses | Goals for | Against | Falls |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Coach | 3 | 0 | 1 | 8 | 4 | 1 |
+| Limited sight | 3 | 0 | 1 | 6 | 3 | 1 |
+| Lunar specialist | 2 | 2 | 0 | 8 | 5 | 0 |
+| Visual coach | 2 | 1 | 1 | 7 | 2 | 2 |
+| Joint control | 2 | 1 | 1 | 7 | 5 | 2 |
+| Opponent memory | 2 | 1 | 1 | 5 | 3 | 4 |
+| League | 2 | 0 | 2 | 3 | 3 | 2 |
+| Self-play | 1 | 2 | 1 | 4 | 4 | 2 |
+| Goals only | 0 | 1 | 3 | 2 | 6 | 3 |
+
+The challengers won 17, drew eight and lost 11. They scored 50 goals and conceded 35. Both coaches received the balanced preset. The lunar specialist had two wins on the Moon and two draws in the park. In a separate matched motor drill, mean loaded-foot speed increased from 1.76 to 2.19 cm/s with Joint control. For that reason and the small number of test games, all nine remain opt-in. These matches compare whole controllers. They cannot separate the effects of imitation, reward terms, action decoding and PPO.
+
+## Compare full games
+
+```sh
+JOBS=4 node browser/check-league-matches.mjs "$out/paired"
+node browser/league/report.mjs "$out/paired"
+node browser/build.mjs
+```
+
+Set `CHROME_BIN` if the default macOS Chrome path is unavailable. The harness uses the production worker with the mobile planning budget. It supplies new kickoff sequences under two held-out IDs, 25019 for Park and 25781 for Moon. A supplied formation is verified against the first physics frame. The public menu has its own six regular starts. Match links do not reproduce the evaluation fixtures.
+
+The same command can resume a partially completed directory after the same binaries are verified. The report requires 36 complete games and checks the exact SHA-256 of each input. For each challenger, one opening per venue is played twice with Red and Blue swapped. Goal counts and wins can disagree. Four games per policy do not establish a general ranking. See [individual games](../public/league/games.csv), [totals](../public/league/summary.csv) and [worker hashes](../public/league/manifest.json).
+
+Set `HOST_ORIGIN` to the served site, `OFFLINE_PATH` to the extracted Touchline.html file and `CHECKS_DIR` to a scratch folder. Run `node browser/check-league.mjs` and `node browser/check-league-results.mjs` for mobile-sized Chrome comparisons of both versions.

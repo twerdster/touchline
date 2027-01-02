@@ -1,5 +1,7 @@
 // Shared controller for the on-device viewer and the browser physics tests.
 // The base tracker stays frozen. Every move passes through MuJoCo torques.
+import {Selection} from '../league/selection.js';
+import {applyMotor} from '../league/motor.js';
 import {Drag} from './drag.js';
 import {Match} from '../src/match.js';
 import {Flight,SPORT} from '../flight/boost.js';
@@ -9,7 +11,8 @@ import {Play} from './play.js';
 import {surface} from './sole.js';
 
 export class Football extends Match {
-  start(seed=43,lunar=true,boosters=true,style='auto'){
+  start(seed=43,lunar=true,boosters=true,style='auto',lab={}){
+    this.selection=new Selection(lab);
     this.style=['first','possession'].includes(style)?style:'auto';
     this.opt={};
     this.possession=new Play(this);
@@ -33,6 +36,7 @@ export class Football extends Match {
     this.strikes.trialJets=enabled?new Flight(this.thrusters.masses,SPORT):null;
   }
   setup(reason){
+    this.selection.reset();
     super.setup(reason);
     this.bindJets();
     installKicks(this);
@@ -52,6 +56,18 @@ export class Football extends Match {
     super.cancelStrike(i);
     this.drag?.cancel(i);
   }
+  prepare(edit=false){
+    if(edit)this.selection.reset();
+    super.prepare(edit);
+  }
+  motorStep(i,angles){
+    const lab=this.selection;
+    if(lab.ids[i]!=='motor')return;
+    const m=this.gait[i].motorMemory;
+    const infer=!m||!m.left||m.tick+1!==this.tick||m.placements!==this.placements||m.lunar!==this.lunar;
+    applyMotor(this,i,angles);
+    if(infer)lab.calls[i]++;
+  }
   async step(){
     for(let i=0;i<2;i++){
       const wall=this.decision[i].wall||null;
@@ -63,6 +79,7 @@ export class Football extends Match {
     this.possession.plan();
     this.defense.plan();
     this.drag.plan();
+    this.selection.plan(this);
     await super.step();
   }
   packet(){
@@ -73,12 +90,13 @@ export class Football extends Match {
       msg.intent[active.i]='drag-back';
       msg.shotTarget=null;
     }
+    if(this.selection.active)msg.league=this.selection.snapshot();
     msg.style=this.effective;
     msg.wall=this.decision.map(d=>d.wall||null);
     return msg;
   }
   stats(){
-    return {...super.stats(),style:this.effective,boosterPolicy:this.lunar&&this.boosters?'sport':'off',
+    return {...super.stats(),...(this.selection.active?{league:this.selection.snapshot()}:{}),style:this.effective,boosterPolicy:this.lunar&&this.boosters?'sport':'off',
       strategies:this.possession.decisions,dives:this.defense.dives,
       dragTrials:this.drag.trials,dragBacks:this.drag.events,
       strikeCounts:this.kickEvents.reduce((counts,event)=>{

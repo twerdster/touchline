@@ -15,6 +15,7 @@ for(const [name,src] of Object.entries({...assets,worker:null})){
   if(src&&fs.existsSync(file)&&fs.statSync(src).mtimeMs<fs.statSync(file).mtimeMs)compressed[name]=fs.readFileSync(file);
   else{compressed[name]=gzipSync(src?fs.readFileSync(src):worker,{level:6});fs.writeFileSync(file,compressed[name]);}
 }
+fs.cpSync('public/league','dist/league',{recursive:true,filter:f=>!path.basename(f).startsWith('.')});
 fs.cpSync('public/licenses','dist/licenses',{recursive:true,filter:f=>!path.basename(f).startsWith('.')});
 // Keep the canonical Apache text and attribution with both browser distributions.
 const creditsPath='dist/licenses/index.html';
