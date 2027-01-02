@@ -12,9 +12,19 @@ Start with [README.md](README.md) to play, install the Python environment or ver
 
 The repository keeps source and tests on `main`. The standalone GitHub Pages site uses a subtree split of `browser/dist` on `gh-pages`. The [browser guide](browser/README.md) covers building, testing and publication. The Python host reads its bundled viewer from `browser/dist`.
 
+## Motion trails in 1.8.1
+
+[Park at half speed](https://twerdster.github.io/touchline/?v=31&scene=park&teams=1&seed=99&plan=on&view=side&speed=0.5) · [Park 2v2](https://twerdster.github.io/touchline/?v=31&scene=park&teams=2&seed=704&plan=on&view=side) · [Moon 3v3](https://twerdster.github.io/touchline/?v=31&scene=moon&teams=3&seed=704&boosters=on&plan=on&view=side) · [Offline ZIP](https://github.com/twerdster/touchline/releases/download/v1.8.1/Touchline-Offline.zip)
+
+[Watch the eight-second preview](https://twerdster.github.io/touchline/media/motion-trails.mp4) · [Download the MP4](https://github.com/twerdster/touchline/releases/download/v1.8.1/Touchline-Motion-Trails.mp4)
+
+**Trails** and **P** switch the selected motion preview on or off. The default preview follows the head, palms and forefeet. **Match settings → Motion preview** also offers full skeletons. Existing `plan=on` links use the five paths. To reproduce the old view, change the link to `plan=full`.
+
+See [browser notes](browser/README.md#motion-trails) for how `browser/src/posePlan.js` samples a measured point plus 19 future references and `browser/src/motionTrails.js` draws them in one call. No new training, planner or physics changes. The browser retries an unavailable WebGL context once during initialization. Run `browser/check-plan.mjs` and `browser/check-recovery.mjs` as described in the notes.
+
 ## Full pose plan in 1.8.0
 
-[Park at half speed](https://twerdster.github.io/touchline/?v=30&scene=park&teams=1&seed=99&plan=on&view=side&speed=0.5) · [Park 2v2](https://twerdster.github.io/touchline/?v=30&scene=park&teams=2&seed=704&plan=on) · [Moon 3v3](https://twerdster.github.io/touchline/?v=30&scene=moon&teams=3&seed=704&boosters=on&plan=on&view=side) · [Offline ZIP](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Offline.zip) · [Measurements](https://github.com/twerdster/touchline/releases/tag/v1.8.0)
+[Park at half speed](https://twerdster.github.io/touchline/?v=30&scene=park&teams=1&seed=99&plan=full&view=side&speed=0.5) · [Park 2v2](https://twerdster.github.io/touchline/?v=30&scene=park&teams=2&seed=704&plan=full) · [Moon 3v3](https://twerdster.github.io/touchline/?v=30&scene=moon&teams=3&seed=704&boosters=on&plan=full&view=side) · [Offline ZIP](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Offline.zip) · [Measurements](https://github.com/twerdster/touchline/releases/tag/v1.8.0)
 
 [Watch the eight-second preview](https://twerdster.github.io/touchline/media/pose-plan.mp4) · [Download the MP4](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Pose-Plan.mp4)
 

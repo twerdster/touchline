@@ -19,6 +19,7 @@ const icons={
   play:'<path fill="currentColor" d="M6 4v16l13-8z"/>',
   restart:'<path d="M3 10a9 9 0 1 1 1.1 7M3 4v6h6"/>',
   camera:'<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/>',
+  trails:'<path d="M2 18c7-1 8-12 17-12M2 12c6-1 8-8 12-9M6 21c5-1 7-9 14-9"/><circle cx="20" cy="6" r="1.7" fill="currentColor"/><circle cx="20" cy="12" r="1.3" fill="currentColor"/>',
   pose:'<circle cx="14" cy="4" r="2"/><path d="m6 11 3-4 4 1 3 4 4-1m-7-3-3 6 5 2 1 5m-6-7-3 5H3"/><path opacity=".48" d="M7 4H3m2 10H1"/>',
   paths:'<circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 18h8.8a3.2 3.2 0 0 0 0-6.4H8a3 3 0 0 1 0-6h3M3 3l5 5m0-5L3 8"/>',
   mute:'<path d="M11 4 5.5 9H2v6h3.5l5.5 5ZM16 9l6 6m0-6-6 6"/>',
@@ -53,8 +54,22 @@ let size=mode==='host'?1:fresh?2:[2,3].includes(+params.get('teams'))?+params.ge
 let props=mode==='local'&&params.get('props')==='on',cancelDrag;
 const openingProp=Array.from($('propTray').querySelectorAll('[data-kind]'),b=>b.dataset.kind)
  .find(kind=>kind===params.get('drop'))??null;
-let fullPlan=mode==='local'&&params.get('plan')==='on';
-$('posePlan').setAttribute('aria-pressed',String(fullPlan));
+// One toolbar switch remembers the selected visualization. The compact
+// plan=on link always opens on the five paths, including older bookmarks.
+let planMode=mode==='local'&&['on','full'].includes(params.get('plan'))?params.get('plan'):'off';
+let preferredPlan=planMode==='full'?'full':'on';
+function paintPlan(){
+ const button=$('posePlan'),skeleton=preferredPlan==='full';
+ const label=skeleton?'Full skeletons':'Motion trails';
+ $('planMode').value=planMode;
+ button.setAttribute('aria-label',label);
+ button.title=label+' (P)';
+ button.setAttribute('aria-pressed',String(planMode!=='off'));
+ button.querySelector('[data-icon]').innerHTML=icon(skeleton?'pose':'trails');
+ button.querySelector('.planLong').textContent=skeleton?'Full ':'Motion ';
+ $('planLabel').textContent=skeleton?'Poses':'Trails';
+}
+paintPlan();
 let perception=mode==='local'&&params.get('vision')==='on',targets=mode==='local'&&params.get('targets')==='on';
 const styles=['auto','possession','first'];
 let style=params.get('style');
@@ -203,21 +218,28 @@ $('seed').onchange=()=>{
  if($('seed').value==='704'&&$('teamSize').value==='1')$('teamSize').value='2';
  explain();
 };
+function views(){
+ return {targets,perception,fullPlan:planMode==='full',showTrails:planMode==='on'};
+}
+function refreshViews(){
+ const flags=views();
+ if(ground)Object.assign(ground,flags,{cut:true});
+ if(ready)send({type:'view',...flags,generation:gen});
+ syncLocation();
+}
 $('perception').onchange=$('targets').onchange=()=>{
  perception=$('perception').checked;targets=$('targets').checked;
- if(ground){ground.perception=perception;ground.targets=targets;ground.cut=true}
- if(ready)send({type:'view',targets,perception,fullPlan,generation:gen});
- syncLocation();
+ refreshViews();
 };
-$('posePlan').onclick=()=>{
+function choosePlan(next){
  if(mode!=='local')return;
- fullPlan=!fullPlan;
- $('posePlan').setAttribute('aria-pressed',String(fullPlan));
- if(ground){ground.fullPlan=fullPlan;ground.cut=true}
- if(ready)send({type:'view',targets,perception,fullPlan,generation:gen});
- syncLocation();
- status(fullPlan?'19 future poses · Nearest is brightest':'Full pose plan off',1500);
-};
+ planMode=next;
+ if(next!=='off')preferredPlan=next;
+ paintPlan();refreshViews();
+ status(next==='on'?'Head, hands and feet · Dots mark the end':next==='full'?'Full skeletons · 19 future poses':'Motion preview off',1550);
+}
+$('planMode').onchange=()=>choosePlan($('planMode').value);
+$('posePlan').onclick=()=>choosePlan(planMode==='off'?preferredPlan:'off');
 controls();explain();$('mode').onchange=explain;
 function status(text,ms=1450){
   clearTimeout(noticeTimer);$('notice').textContent=text;$('notice').hidden=false;
@@ -304,10 +326,10 @@ function paintGravity(){
 function updateGuide(){
  const link=new URL('guide/index.html',location.href);
  const params=link.searchParams;
- for(const [key,val] of Object.entries({v:30,scene:scenery,teams:size,seed,gravity:lunarGravity?'moon':'earth',boosters:boosters?'on':'off',...lab}))
+ for(const [key,val] of Object.entries({v:31,scene:scenery,teams:size,seed,gravity:lunarGravity?'moon':'earth',boosters:boosters?'on':'off',...lab}))
    params.set(key,val);
- if(fullPlan){
-   params.set('plan','on');
+ if(planMode!=='off'){
+   params.set('plan',planMode);
    if(ground?.sidePlan)params.set('view','side');
    if(speed===.5)params.set('speed','0.5');
  }
@@ -317,7 +339,7 @@ function syncLocation(){
  updateGuide();
  const url=new URL(location.href);
  writeLineup(url.searchParams,lab);
- for(const [k,v] of Object.entries({teams:size,props:props&&'on',vision:perception&&'on',targets:targets&&'on',plan:fullPlan&&'on'})){
+ for(const [k,v] of Object.entries({teams:size,props:props&&'on',vision:perception&&'on',targets:targets&&'on',plan:planMode!=='off'&&planMode})){
    if(v)url.searchParams.set(k,v);else url.searchParams.delete(k);
  }
  url.searchParams.set('scene',scenery);
@@ -413,11 +435,11 @@ function kickoff(first=false){
  $('orange').textContent=$('blue').textContent='0';showRoles(null);
  ground.plan(null);ground.cut=true;
  ground.soleOpening=seed===701||seed===702;
- if(first&&(ground.soleOpening||openingProp||fullPlan)&&params.get('speed')==='0.5'){
+ if(first&&(ground.soleOpening||openingProp||planMode!=='off')&&params.get('speed')==='0.5'){
    speed=.5;updateGuide();$('speed').textContent='0.5×';send({type:'speed',speed});
  }
  pendingScene=pendingGravity=null;paintGravity();
- send({type:first?'start':'reset',seed,generation:gen,size,props,perception,targets,fullPlan,drop:props?openingProp:null,lunar:lunarGravity,boosters,style,lab:mode==='local'?lab:undefined});playState();
+ send({type:first?'start':'reset',seed,generation:gen,size,props,...views(),drop:props?openingProp:null,lunar:lunarGravity,boosters,style,lab:mode==='local'?lab:undefined});playState();
 }
 function pause(toggle){
  if(!ready||ground.ballControl.active)return;
@@ -473,7 +495,7 @@ function handle(f){
    playState();status('Ball placed',750);return;
  }
  if(!hasFrame){hasFrame=true;
-   if(gen===1&&!ground.soleOpening&&!targets&&!fullPlan&&!perception&&!props){
+   if(gen===1&&!ground.soleOpening&&!targets&&planMode==='off'&&!perception&&!props){
      $('ballTarget').classList.add('hint');
      setTimeout(()=>$('ballTarget').classList.remove('hint'),8000);
    }
@@ -690,6 +712,32 @@ async function asset(name){
  loaded++;$('progress').textContent=loaded===9?'Starting the motion tracker':(mode==='host'?'Connecting to your Mac':'Loading simulation · '+loaded+' of 9');
  return buf;
 }
+// Safari can return an already-lost context during renderer construction.
+// The normal restore handler is installed only after Three has read the
+// device limits. Retry that specific failure once, before any input or
+// game state is attached to the canvas, with a smaller initial allocation.
+async function startPitch(canvas){
+ try{return new Ground(canvas)}
+ catch(error){
+   const gl=canvas.getContext('webgl2');
+   if(gl&&!gl.isContextLost())throw error;
+   $('phase').textContent='Retrying graphics';
+   // Let the original page finish transferring its models before asking
+   // for a new GPU surface. Keep the original clock and the loaded worker.
+   await new Promise(done=>setTimeout(done,1250));
+   const next=canvas.cloneNode(false);
+   next.width=next.height=32;
+   canvas.replaceWith(next);
+   const fresh=next.getContext('webgl2',{alpha:false,antialias:false});
+   if(fresh&&!fresh.isContextLost()){
+     fresh.clear(fresh.COLOR_BUFFER_BIT);
+     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+   }
+   if(!fresh||fresh.isContextLost()||!fresh.getShaderPrecisionFormat(fresh.VERTEX_SHADER,fresh.HIGH_FLOAT))
+     throw Error('Graphics are unavailable. Close unused 3D tabs and try again.');
+   return new Ground(next,{antialias:false});
+ }
+}
 async function boot(){
  // Start transfers and decoding before GPU initialization. The worker can
  // compile physics, load the policy and warm inference as the field builds.
@@ -699,10 +747,10 @@ async function boot(){
  }
  // Start the worker and fetch the arena in parallel. Allocate the WebGL
  // framebuffer only when the scene bytes are ready to use it.
- const stadium=assets.arena.then(bytes=>{
-   ground=new Ground($('pitch'));bindBall();
+ const stadium=assets.arena.then(async bytes=>{
+   ground=await startPitch($('pitch'));bindBall();
    ground.sidePlan=params.get('view')==='side';
-   ground.perception=perception;ground.targets=targets;ground.fullPlan=fullPlan;
+   Object.assign(ground,views());
    if(mode==='local')cancelDrag=bindPlayground(ground,$('pitch'),cmd=>send({...cmd,generation:gen}),
      throwing=>ready&&!inCage&&!done&&prev&&prev.play!==goalPlay&&!pendingPlacement&&(playing||throwing),status);
    return ground.load(bytes);

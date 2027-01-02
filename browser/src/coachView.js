@@ -2,6 +2,7 @@
 // The broadcast layer never enters the two visor cameras.
 import * as T from 'three';
 import {buildPlanTrail} from './planTrail.js';
+import {buildMotionTrails} from './motionTrails.js';
 const {sin,cos,min,max,hypot,PI,acos}=Math;
 const palette=['#ff6277','#60bdff'],labels=['Red','Blue'];
 export const broadcastLayer=3;
@@ -268,12 +269,14 @@ export function buildCoachView(g){
   installViewLayout();
   g.camera.layers.enable(broadcastLayer);
   const cones=[viewingCone(0),viewingCone(1)],poses=skeletons(g.root),trail=buildPlanTrail(g.root,broadcastLayer);
+  const paths=buildMotionTrails(g.root,broadcastLayer);
   g.root.add(...cones);
   let cards;
   return frame=>{
     const enabled=!!(frame&&g.perception&&!g.previewing);
     if(enabled&&!cards)cards=makeCards();
     cards?.(enabled?frame:null);
+    paths(g.showTrails&&!g.previewing?frame:null);
     trail(g.fullPlan&&!g.previewing?frame:null);
     poses(g.targets&&!g.previewing?frame:null);
     for(let i=0;i<2;i++){

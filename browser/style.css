@@ -386,11 +386,10 @@ body:has(.legend:not([hidden])) #propTray{bottom:calc(var(--low) + 171px)}
  body #propTray,body:has(.legend:not([hidden])) #propTray{bottom:calc(var(--low) + 64px)}
  body:has(.legend:not([hidden])) #playTools{bottom:var(--low)}
 }
-/* Full pose plan stays beside the active match controls in every camera. */
+/* Motion preview stays beside the active match controls in every camera. */
 #playTools #posePlan{gap:5px;color:#d8eff7;background:#c1ecff0b;box-shadow:inset 0 0 0 1px #c1ecff26}
 #playTools #posePlan[aria-pressed=true]{background:#adf1ff;color:#09282f;box-shadow:none}
 #posePlan>[data-icon]{color:inherit}
-#posePlan .planSuffix{text-transform:none}
 body:has(#posePlan[aria-pressed=true]) #ballTarget.hint:not(.holding) #dragHint{display:none}
 @media(max-width:510px),(max-height:455px){
  #posePlan .planLong{display:none}

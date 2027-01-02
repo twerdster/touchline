@@ -83,10 +83,10 @@ export function robotDraws(root,bodies){
 }
 
 export class Ground{
-  constructor(canvas){
+  constructor(canvas,{antialias=true}={}){
     this.mobile=small()||(navigator.maxTouchPoints>0&&Math.min(innerWidth,innerHeight)<1024);
     this.budget=new RenderBudget();this.shadowTime=0;
-    const r=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:this.mobile?'default':'high-performance'});
+    const r=this.renderer=new T.WebGLRenderer({canvas,antialias,alpha:false,powerPreference:this.mobile?'default':'high-performance'});
     // Safari may reclaim GPU resources while another tab is being suspended.
     // Three.js rebuilds programs and buffers. Refill the cached images as well.
     this.contextLost=false;
@@ -412,7 +412,7 @@ export class Ground{
     const target=v(cx,horizon?(wide?.5:.77):wide?.18:top?.3:.64,-cy);
     // A side-on share link separates the steps. In-game toggles leave the
     // normal broadcast angle and manual orbit untouched.
-    const side=this.sidePlan&&this.fullPlan&&!wide&&!top;
+    const side=this.sidePlan&&(this.showTrails||this.fullPlan)&&!wide&&!top;
     const yaw=(side?(portrait?-.48:0):horizon?angle:portrait?-PI/2:wide?0:-.18*Math.tanh(cx*.4))+this.offset;
     const level=side?.24:horizon?(wide?(portrait?.235:.137):portrait?.226:.082):top?1.48:wide?(portrait?1.06:.84):portrait?.79:.43;
     // For the close practice formations open side-on so the ball stays

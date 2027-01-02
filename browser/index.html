@@ -52,7 +52,13 @@
           <label class="option"><input type="checkbox" id="perception">AI view</label>
           <label class="option"><input type="checkbox" id="targets">Target poses</label>
         </div>
-        <p>Views update live. Team size and obstacles apply at the next kickoff.</p>
+        <label for="planMode">Motion preview</label>
+        <select id="planMode" aria-describedby="planHelp">
+          <option value="off">Off</option>
+          <option value="on">Trails · head, hands and feet</option>
+          <option value="full">Full skeletons</option>
+        </select>
+        <p id="planHelp">Views update live. Team size and obstacles apply at the next kickoff.</p>
       </div>
       <label for="mode">Simulation</label><select id="mode"><option value="local">On this device</option><option value="host">Stream from Mac</option></select>
       <p id="explain">Physics and motion tracking run in this browser.</p>
@@ -106,8 +112,8 @@
  <button id="throw" aria-expanded="false" aria-controls="propTray"><span data-icon="throw"></span>Throw</button>
  <label class="quickSize"><b id="quickSizeText">2v2</b><span data-icon="down"></span><select id="quickSize" aria-label="Team size · starts a new match"><option value="1">1v1 · Duel</option><option value="2">2v2 · Pairs</option><option value="3">3v3 · Trios</option></select></label>
  <button id="passCount" title="Completed passes, Red and Blue"><b id="redPasses">0</b><span>Passes</span><b id="bluePasses">0</b></button>
- <button id="posePlan" aria-label="Full pose plan" aria-pressed="false" aria-keyshortcuts="P" title="Full pose plan (P)"><span data-icon="pose"></span><span><span class="planLong">Full </span>Pose<span class="planSuffix"> Plan</span></span></button>
- <a id="guideLink" href="guide/index.html?v=30" target="_blank" rel="noopener"><span data-icon="book"></span>AI guide</a>
+ <button id="posePlan" aria-label="Motion trails" aria-pressed="false" aria-keyshortcuts="P" title="Motion trails (P)"><span data-icon="trails"></span><span><span class="planLong">Motion </span><span id="planLabel">Trails</span></span></button>
+ <a id="guideLink" href="guide/index.html?v=31" target="_blank" rel="noopener"><span data-icon="book"></span>AI guide</a>
 </div>
 <div id="throwMarker" hidden></div>
 <div id="propTray" class="glass" role="group" aria-label="Throw onto pitch" hidden>

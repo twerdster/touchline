@@ -24,10 +24,17 @@ async function boot(data){
   postMessage({type:'ready',duration:180});
 }
 const edits=[];
+function setViews(cmd){
+  match.perception=!!cmd.perception;
+  match.targets=!!cmd.targets;
+  match.showTrails=!!cmd.showTrails;
+  match.fullPlan=!match.showTrails&&!!cmd.fullPlan;
+}
 function send(placement,gravityChange){
   const msg=match.packet();msg.generation=generation;if(placement!==undefined)msg.placement=placement;
   if(gravityChange!==undefined)msg.gravityChange=gravityChange;
   const buffers=[msg.xyz.buffer];
+  if(msg.motionPaths)buffers.push(msg.motionPaths.buffer);
   if(msg.posePlan)buffers.push(msg.posePlan.buffer);
   if(msg.future)buffers.push(msg.future.buffer);
   postMessage(msg,buffers);
@@ -55,7 +62,7 @@ async function run(){
         old.strikes?.dispose();old.forecast.dispose();old.fk.delete();old.live.delete();old.model.delete();
       }
       if(match.props)match.objects(false);
-      match.fullPlan=!!reset.fullPlan;match.targets=!!reset.targets;match.perception=!!reset.perception;
+      setViews(reset);
       match.start(reset.seed,reset.lunar===true,reset.boosters!==false,reset.style,lab);
       if(reset.props&&reset.drop){match.objects(true);match.obstacles.command({type:'throw',kind:reset.drop,x:reset.drop==='hurdle'?-1.44:-1.8,y:.1})}
       generation=reset.generation??(generation+1);reset=undefined;
@@ -67,7 +74,7 @@ async function run(){
         else postMessage({type:'gravityRejected',requestId,generation});
       }else if(type!=='placeBall'){
         if(g===generation){
-          if(type==='view'){match.perception=!!cmd.perception;match.targets=!!cmd.targets;match.fullPlan=!!cmd.fullPlan}
+          if(type==='view')setViews(cmd);
           else if(type==='lineup')match.changeLineup(cmd.lab);
           else if(type==='clearProps')match.objects(false);
           else{

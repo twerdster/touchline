@@ -4,7 +4,7 @@ import {withObstacles,Obstacles,PROP_COUNT} from '../control/obstacles.js';
 import {lost,place} from './continuity.js';
 import {recover,getUp,driveRecovery} from './getup.js';
 import {Cadence} from './cadence.js';
-import {posePlan} from './posePlan.js';
+import {posePlan,motionPaths} from './posePlan.js';
 import {pace} from './pace.js';
 import {Gait,PairedTracker} from './gait.js';
 import {Tactics} from './tactics.js';
@@ -292,7 +292,8 @@ export class Match {
       mj.mj_kinematics(m,fk);
       msg.future=new Float32Array(fk.xpos.subarray(0,bodies*3));
     }
-    if(this.fullPlan)msg.posePlan=posePlan(this,msg.future);
+    if(this.showTrails)msg.motionPaths=motionPaths(this,!msg.future);
+    else if(this.fullPlan)msg.posePlan=posePlan(this,msg.future);
     if(this.perception||this.targets)msg.aim=this.aim||this.decision.map(a=>a.aim);
     msg.lunar=this.lunar;msg.boosters=this.boosters;
     msg.jets=this.thrusters.level.slice();

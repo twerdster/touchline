@@ -1,30 +1,32 @@
 # Touchline
 
-[Play on the Moon](https://twerdster.github.io/touchline/?v=30&scene=moon&gravity=moon&boosters=on) · [Play in the park](https://twerdster.github.io/touchline/?v=30&scene=park&teams=2&seed=704) · [Download the source](https://github.com/twerdster/touchline/archive/refs/heads/main.zip)
+[Play on the Moon](https://twerdster.github.io/touchline/?v=31&scene=moon&gravity=moon&boosters=on) · [Play in the park](https://twerdster.github.io/touchline/?v=31&scene=park&teams=2&seed=704) · [Download the source](https://github.com/twerdster/touchline/archive/refs/heads/main.zip)
 
 [![Touchline kickoff with two humanoids, Earth and the lunar outpost](browser/dist/media/kickoff.jpg)](https://twerdster.github.io/touchline/)
 
 [Watch the highlights](https://twerdster.github.io/touchline/media/highlights.mp4) · [Download the offline player](https://github.com/twerdster/touchline/releases/latest/download/Touchline-Offline.zip) · [Full match and highlights](https://github.com/twerdster/touchline/releases/tag/v1.0.0)
 
-## See the full pose plan
+## Follow the next step
 
-[Park at half speed](https://twerdster.github.io/touchline/?v=30&scene=park&teams=1&seed=99&plan=on&view=side&speed=0.5) · [Park 2v2](https://twerdster.github.io/touchline/?v=30&scene=park&teams=2&seed=704&plan=on) · [Moon 3v3](https://twerdster.github.io/touchline/?v=30&scene=moon&teams=3&seed=704&boosters=on&plan=on&view=side)
+[Park at half speed](https://twerdster.github.io/touchline/?v=31&scene=park&teams=1&seed=99&plan=on&view=side&speed=0.5) · [Park 2v2](https://twerdster.github.io/touchline/?v=31&scene=park&teams=2&seed=704&plan=on&view=side) · [Moon 3v3](https://twerdster.github.io/touchline/?v=31&scene=moon&teams=3&seed=704&boosters=on&plan=on&view=side)
 
-[Watch the eight-second preview](https://twerdster.github.io/touchline/media/pose-plan.mp4) · [Download the MP4](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Pose-Plan.mp4)
+[Watch the eight-second preview](https://twerdster.github.io/touchline/media/motion-trails.mp4) · [Download the MP4](https://github.com/twerdster/touchline/releases/download/v1.8.1/Touchline-Motion-Trails.mp4)
 
-Tap **Pose Plan** beside **AI guide**, or press **P**. Red and blue outlines show each robot’s next 19 planned poses. Pause and drag on empty ground to inspect a turn from the side. Tap the button again to hide the trails. The match keeps its score, time and player positions.
+Tap **Trails** beside **AI guide** or press **P**. Each robot has five paths, one for the head, one for each hand and one for each foot. Each path starts at the robot’s current position for that body part and fades toward a dot at the last planned position. The head trail is the lightest. The feet use the strongest team colors.
 
-The sequence spans 20 to 380 milliseconds at normal stride speed. Five stronger outlines make overlapping steps easier to follow. The trail shows the current movement request. A kick, collision or change of plan can alter the next step. A robot getting up has no walking plan to show.
+Pause and drag empty ground to see a step from the side. To bring back the connected poses, choose **Match settings → Motion preview → Full skeletons**. The toolbar button hides and restores whichever view you selected.
 
-[Download the iPhone timing results](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Playback.csv) · [How the preview works](browser/README.md#full-pose-plan)
+Both views use the same 19 future gait samples, spanning 20 to 380 milliseconds at normal speed. An unassisted lunar stride can take longer. The trails show the current plan. A kick, collision or new decision can change it. A player getting up has no gait preview.
 
-**Throw the kitchen sink** · [Park](https://twerdster.github.io/touchline/?v=30&scene=park&seed=99&props=on&drop=sink) · [Moon](https://twerdster.github.io/touchline/?v=30&scene=moon&seed=99&props=on&drop=sink)
+[How the preview works](browser/README.md#motion-trails) · [Open the skeleton view](https://twerdster.github.io/touchline/?v=31&scene=park&teams=1&seed=99&plan=full&view=side&speed=0.5)
+
+**Throw the kitchen sink** · [Park](https://twerdster.github.io/touchline/?v=31&scene=park&seed=99&props=on&drop=sink) · [Moon](https://twerdster.github.io/touchline/?v=31&scene=moon&seed=99&props=on&drop=sink)
 
 Tap **Throw → Kitchen sink** during a match. Tap the pitch to drop it or swipe to launch it. You can drag it as the game continues. On smaller screens look for **Sink**.
 
 ## Watch the AI work in 1.7.0
 
-[Compare every policy](https://twerdster.github.io/touchline/guide/index.html?v=30&scene=park&teams=2&red=sight&blue=vision) · [Download all candidates and checks](https://github.com/twerdster/touchline/releases/download/v1.7.0/Touchline-Policies.zip) · [Training recipe](browser/league/README.md)
+[Compare every policy](https://twerdster.github.io/touchline/guide/index.html?v=31&scene=park&teams=2&red=sight&blue=vision) · [Download all candidates and checks](https://github.com/twerdster/touchline/releases/download/v1.7.0/Touchline-Policies.zip) · [Training recipe](browser/league/README.md)
 
 The head cameras are spectator views. Most controllers use numbers from the simulator. Limited sight uses detections and short-lived estimates. Visual coach uses four low-resolution masks, body data and words. A shared planner can use exact positions downstream of either restricted decision. The **AI guide** opens with the current teams and gravity. Pick one situation to see each controller’s observation, decision, movement and training side by side.
 
@@ -32,7 +34,7 @@ Fresh browser matches open 2v2. A dotted line shows the intended pass and a soli
 
 ## Team play
 
-[2v2 in the Park](https://twerdster.github.io/touchline/?v=30&scene=park&teams=2&seed=704) · [3v3 on the Moon](https://twerdster.github.io/touchline/?v=30&scene=moon&teams=3&seed=704&boosters=on) · [Look through the AI view](https://twerdster.github.io/touchline/?v=30&scene=park&vision=on&targets=on&red=sight&blue=vision&seed=99) · [Try a hurdle in slow motion](https://twerdster.github.io/touchline/?v=30&scene=park&seed=99&props=on&drop=hurdle&speed=0.5)
+[2v2 in the Park](https://twerdster.github.io/touchline/?v=31&scene=park&teams=2&seed=704) · [3v3 on the Moon](https://twerdster.github.io/touchline/?v=31&scene=moon&teams=3&seed=704&boosters=on) · [Look through the AI view](https://twerdster.github.io/touchline/?v=31&scene=park&vision=on&targets=on&red=sight&blue=vision&seed=99) · [Try a hurdle in slow motion](https://twerdster.github.io/touchline/?v=31&scene=park&seed=99&props=on&drop=hurdle&speed=0.5)
 
 Choose **AI Policy** under either team color to switch its lead robot during a match. Each team defends the goal in its own color. Drag a robot to pull it off balance, or move the ball to make everyone replan. In **Match settings**, choose one, two or three players per side and start a new match. In pairs and trios the extra robots spread out, offer a pass or cover the goal. **Diagonal pass** sets the opening positions. Defenders can intercept and the kicker can miss.
 

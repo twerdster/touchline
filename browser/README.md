@@ -2,17 +2,27 @@
 
 [Start a match](https://twerdster.github.io/touchline/) or serve `browser/dist` over HTTP as described in the [project guide](../README.md). The local mode runs MuJoCo and ONNX Runtime in a Web Worker. The [Python host](SERVER.md) can instead stream poses over a WebSocket.
 
+## Motion trails
+
+[Park at half speed](https://twerdster.github.io/touchline/?v=31&scene=park&teams=1&seed=99&plan=on&view=side&speed=0.5) · [Park 2v2](https://twerdster.github.io/touchline/?v=31&scene=park&teams=2&seed=704&plan=on&view=side) · [Moon 3v3](https://twerdster.github.io/touchline/?v=31&scene=moon&teams=3&seed=704&boosters=on&plan=on&view=side)
+
+[Watch the eight-second preview](https://twerdster.github.io/touchline/media/motion-trails.mp4) · [Download the MP4](https://github.com/twerdster/touchline/releases/download/v1.8.1/Touchline-Motion-Trails.mp4)
+
+Tap **Trails** beside **AI guide** or press **P**. Each robot has five paths, one for the head, one for each hand and one for each foot. Each path starts at the robot’s current position for that body part and fades toward a dot at the last planned position. The head trail is the lightest. The feet use the strongest team colors.
+
+Pause and drag empty ground to see a step from the side. To bring back the connected poses, choose **Match settings → Motion preview → Full skeletons**. The toolbar button hides and restores whichever view you selected.
+
+Both views use the same 19 future gait samples, spanning 20 to 380 milliseconds at normal speed. An unassisted lunar stride can take longer. The trails show the current plan. A kick, collision or new decision can change it. A player getting up has no gait preview.
+
+The worker uses [forward kinematics](src/posePlan.js) to locate the head on the torso, the palms on the wrist links and the shoes on the ankle links. It applies local offsets in each link’s rotated frame. The first point uses the measured pose. Subsequent points come directly from the current reference window. A bend near the start can show tracking error. The tracker consumes samples 1, 2, 4 and 8. Kick search can use later samples.
+
+[Motion trails](src/motionTrails.js) packs all players into one indexed draw, with one ribbon and one tip per body part. Each player adds 1,200 bytes of transferable coordinates per update, down from 3,192 for the [skeletons](src/planTrail.js). Switching off the preview stops both payloads. Neither overlay appears in the head cameras. **Target poses** remains independent and highlights sample eight plus the aim point. The Python stream has no reference window.
+
+Run `node browser/check-plan.mjs` to verify shader submissions, mode switching, recovery and seven screen layouts. Run `node browser/check-recovery.mjs` to force a context loss at startup and during play. Before the first kickoff, a lost graphics context gets one retry on a fresh surface without multisampling. These checks take HOST_ORIGIN. The first also accepts OFFLINE_PATH and CHECKS_DIR.
+
 ## Full pose plan
 
-[Park at half speed](https://twerdster.github.io/touchline/?v=30&scene=park&teams=1&seed=99&plan=on&view=side&speed=0.5) · [Park 2v2](https://twerdster.github.io/touchline/?v=30&scene=park&teams=2&seed=704&plan=on) · [Moon 3v3](https://twerdster.github.io/touchline/?v=30&scene=moon&teams=3&seed=704&boosters=on&plan=on&view=side)
-
-Tap **Pose Plan** beside **AI guide**, or press **P**. Red and blue outlines show each robot’s next 19 planned poses. Pause and drag on empty ground to inspect a turn from the side. Tap the button again to hide the trails. The match keeps its score, time and player positions.
-
-The sequence spans 20 to 380 milliseconds at normal stride speed. Five stronger outlines make overlapping steps easier to follow. The trail shows the current movement request. A kick, collision or change of plan can alter the next step. A robot getting up has no walking plan to show.
-
-Every active player supplies 19 future joint configurations. The normal stride advances one sample per 20 ms control step. Unassisted lunar gait can advance more slowly. The tracker consumes samples 1, 2, 4 and 8. A kick forecast can use later samples. **Match settings → Target poses** remains an independent way to isolate sample 8 and a target on the pitch.
-
-The browser worker computes [forward kinematics](src/posePlan.js) for all players together for each sample, using scratch state. It transfers 14 joint positions per player in time order. The [renderer](src/planTrail.js) connects those joints and extends the trunk to mark the head. Five poses are emphasized across the fading sequence. All 114 poses in 3v3 use one instanced draw. The preview stays out of both head cameras. Turning it off stops pose extraction and transfers. The separate Python streaming host does not send this data.
+The original skeleton view is available in the Motion preview menu or via `plan=full`. The measurements below are from 1.8.0 with that view, before motion trails were added.
 
 ### Playback and timing
 
@@ -54,7 +64,7 @@ Use the size selector beside Throw for an immediate new match or choose **Player
 | `teams=2` or `teams=3` | Pairs or trios. A fresh match defaults to pairs. Use teams=1 for a duel. Older bookmarks with a seed or actor picks and no explicit size keep duel behavior, except for seed 704. Without an explicit seed, teams use 704. |
 | `seed=704` | Diagonal pass. This selects pairs when size is omitted. The opening shape encourages an exchange. The solver must still make the contacts. |
 | `vision=on` | AI view. The two lead players show their current action and policy input. Hollow marks indicate estimates. Visual coach shows its four-channel semantic image. |
-| `plan=on` | Start with the complete pose trail visible. Add `view=side` for an oblique sideline camera or `speed=0.5` for half-speed playback. |
+| `plan=on` or `plan=full` | Show five trajectories or the connected skeletons, respectively. Add `view=side` for an oblique sideline camera or `speed=0.5` for half-speed playback. |
 | `targets=on` | Render frame eight of each player's actual gait window with forward kinematics in separate scratch data. It is a reference, before residual strikes or contact, about 160 ms ahead at full cadence. |
 | `props=on` | Show the throw tray on load. Select a kind, then tap a landing point or drag to set the launch velocity. Selecting the same kind again reuses its body. Clear removes all five. |
 | `props=on&drop=hurdle&scene=park&seed=99&speed=0.5` | Throw a low hurdle into the opening run and watch at half speed. Change the object to chair, table, fridge or sink to test avoidance. |
