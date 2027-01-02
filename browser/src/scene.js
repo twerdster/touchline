@@ -29,11 +29,64 @@ function background(task){
     requestIdleCallback(task,{timeout:180}):setTimeout(task,1));
 }
 
+// Batch identical rigid primitives across the lineup. The GLB has 73
+// primitives per robot. Both colors share most links, but the ankle, torso
+// and shoulder geometries carry team-specific vertex colors. Reuse the exact
+// geometry and keep a transform anchor for every joint. Camera, pick, pack
+// and overlay code continue to address the original simulator body numbers.
+export function robotDraws(root,bodies){
+  const groups=[];
+  for(let link=0;link<30;link++){
+    const sides=[1+link,31+link].map(id=>{
+      const parts=[];
+      const original=bodies[id];
+      original.traverse(o=>{if(o.isMesh)parts.push(o)});
+      // The GLB exporter bakes every vertex in the link's local frame.
+      // Discard the separate draws before compileAsync warms both venues.
+      const anchor=new T.Object3D().copy(original,false);
+      anchor.matrixAutoUpdate=false;
+      original.parent.add(anchor);original.removeFromParent();
+      bodies[id]=anchor;
+      return parts;
+    });
+    const shared=sides[0].length===sides[1].length&&sides[0].every((o,i)=>
+      o.geometry===sides[1][i].geometry&&o.material===sides[1][i].material);
+    for(let side=0;side<(shared?1:2);side++){
+      const step=shared?1:2;
+      const transforms=new T.InstancedBufferAttribute(new Float32Array(16*6/step),16);
+      transforms.setUsage(T.DynamicDrawUsage);
+      const parts=sides[side].map(source=>{
+        const mesh=new T.InstancedMesh(source.geometry,source.material,6/step);
+        mesh.name=source.name+' · squad';
+        mesh.instanceMatrix=transforms;
+        mesh.castShadow=source.castShadow;mesh.receiveShadow=source.receiveShadow;
+        // Move with the formation. The broadcast camera fits all players.
+        mesh.frustumCulled=false;
+        root.add(mesh);
+        return mesh;
+      });
+      groups.push({link,side,step,parts,transforms});
+    }
+  }
+  return ids=>{
+    for(const id of ids)for(let j=0;j<30;j++)bodies[id+j].updateMatrix();
+    for(const {link,side,step,parts,transforms} of groups){
+      let count=0;
+      for(let i=side;i<ids.length;i+=step){
+        const body=bodies[ids[i]+link];
+        body.matrix.toArray(transforms.array,16*count++);
+      }
+      transforms.needsUpdate=true;
+      for(const mesh of parts)mesh.count=count;
+    }
+  };
+}
+
 export class Ground{
   constructor(canvas){
     this.mobile=small()||(navigator.maxTouchPoints>0&&Math.min(innerWidth,innerHeight)<1024);
     this.budget=new RenderBudget();this.shadowTime=0;
-    const r=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+    const r=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:this.mobile?'default':'high-performance'});
     // Safari may reclaim GPU resources while another tab is being suspended.
     // Three.js rebuilds programs and buffers. Refill the cached images as well.
     this.contextLost=false;
@@ -103,9 +156,9 @@ export class Ground{
     this.lines.forEach(l=>l.material.resolution.set(w,h));
     this.cut=true;
   }
-  adapt(dt){
+  adapt(dt,clock){
     if(!this.mobile)return;
-    const previous=this.budget.scale,scale=this.budget.sample(dt);
+    const previous=this.budget.scale,scale=this.budget.sample(dt,clock,this.playbackSpeed);
     // A buffer resize must not signal a cut to the camera interpolator.
     if(scale!==previous)this.renderer.setDrawingBufferSize(innerWidth,innerHeight,this.pixelRatio*scale);
   }
@@ -130,6 +183,7 @@ export class Ground{
     bakePark(scene,this.parkLights);
     this.setFinish=finishRobots(this.bodies,this.renderer);
     this.crowd=buildSpectators(this.bodies,this.mobile);this.world.add(this.crowd.group);
+    this.robotDraws=robotDraws(this.root,this.bodies);
     this.thrusters=buildThrusters(this.bodies);
     this.park=this.root.getObjectByName('Park').children.filter(o=>!['goals','nets'].includes(o.name));
     // Each GLB mesh contains both ends. Split their indices once so a near
@@ -332,7 +386,7 @@ export class Ground{
       if(this.idle>1.25&&this.idle<2.25)return;
       if(this.idle>=2.25)this.idle=1.25;
     }else this.idle=0;
-    if(!paused&&packet)this.adapt(dt);
+    if(!paused&&packet)this.adapt(dt,packet.t);
     if(this.ballControl.preview)this.bodies[61].position.copy(this.ballControl.preview);
     placeContacts(this.contacts,this.bodies);
     const pts=[1,31,61].map(i=>this.bodies[i].position),ball=pts[2];
@@ -356,8 +410,11 @@ export class Ground{
     const cx=wide?0:mid('x')*.74+ball.x*.26, cy=wide?0:mid('y')*.74+ball.y*.26;
     const horizon=this.lunar&&!top, angle=portrait?-1.13:0;
     const target=v(cx,horizon?(wide?.5:.77):wide?.18:top?.3:.64,-cy);
-    const yaw=horizon?angle+this.offset:(portrait?-PI/2:wide?0:-.18*Math.tanh(cx*.4)) + this.offset;
-    const level=horizon?(wide?(portrait?.235:.137):portrait?.226:.082):top?1.48:wide?(portrait?1.06:.84):portrait?.79:.43;
+    // A side-on share link separates the steps. In-game toggles leave the
+    // normal broadcast angle and manual orbit untouched.
+    const side=this.sidePlan&&this.fullPlan&&!wide&&!top;
+    const yaw=(side?(portrait?-.48:0):horizon?angle:portrait?-PI/2:wide?0:-.18*Math.tanh(cx*.4))+this.offset;
+    const level=side?.24:horizon?(wide?(portrait?.235:.137):portrait?.226:.082):top?1.48:wide?(portrait?1.06:.84):portrait?.79:.43;
     // For the close practice formations open side-on so the ball stays
     // visible under the raised shoe. Ease back to normal follow after release.
     const at=packet?.t??0;
@@ -417,11 +474,14 @@ export class Ground{
       this.shadowTime+=dt;
       // Keep the foot and ball contact decals at display cadence. Update the
       // directional light atlas at up to 30 Hz and immediately after a cut.
-      if(cut||paused||this.shadowTime>=1/30-1e-4){
+      // When the match itself lags, halve shadow work until it recovers.
+      const period=this.budget.slow?1/15:1/30;
+      if(cut||paused||this.shadowTime>=period-1e-4){
         this.renderer.shadowMap.needsUpdate=true;this.shadowTime=0;
       }
     }
     this.details.frame(packet);
+    this.robotDraws(this.playerIds);
     this.renderer.render(this.world,this.camera);
     if(packet){
       this.headsets.render(this,dt,cut||paused||this.previewing);

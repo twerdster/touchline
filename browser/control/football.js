@@ -1,5 +1,6 @@
 // Shared controller for the on-device viewer and the browser physics tests.
 // The base tracker stays frozen. Every move passes through MuJoCo torques.
+import {Preview} from '../flight/preview.js';
 import {Selection} from '../league/selection.js';
 import {applyMotor} from '../league/motor.js';
 import {Drag} from './drag.js';
@@ -13,6 +14,10 @@ import {gravity} from '../src/gravity.js';
 import {surface} from './sole.js';
 
 export class Football extends Match {
+  constructor(mj,ort,session,cfg,pitch,scene,...rest){
+    super(mj,ort,session,cfg,pitch,scene,...rest);
+    this.duelScene=scene;
+  }
   // Precompile the alternate collision model. The free objects are
   // appended after every player and the ball, preserving their index layout.
   prepareObjects(){
@@ -23,6 +28,7 @@ export class Football extends Match {
     this.alternate={model,live:new mj.MjData(model),fk:new mj.MjData(model),trial:new mj.MjData(model)};
   }
   disposeAlternate(){
+    this.preview?.dispose();this.preview=null;
     if(!this.alternate)return;
     const {model,live,fk,trial}=this.alternate;
     trial.delete();fk.delete();live.delete();model.delete();this.alternate=null;
@@ -80,6 +86,7 @@ export class Football extends Match {
     this.selection.reset();
     super.setup(reason);
     this.bindJets();
+    if(this.squad&&this.mobile)this.preview??=new Preview(this);
     installKicks(this);
     this.possession.setup();
     this.drag.reset();

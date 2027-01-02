@@ -4,6 +4,7 @@ import {withObstacles,Obstacles,PROP_COUNT} from '../control/obstacles.js';
 import {lost,place} from './continuity.js';
 import {recover,getUp,driveRecovery} from './getup.js';
 import {Cadence} from './cadence.js';
+import {posePlan} from './posePlan.js';
 import {pace} from './pace.js';
 import {Gait,PairedTracker} from './gait.js';
 import {Tactics} from './tactics.js';
@@ -76,7 +77,7 @@ export class Match {
     const {mj,model:m,live:d,cfg,pitch}=this;
     this.cadence.release.fill(0);
     for(let i=0;i<this.count;i++)this.cadence.set(this,i,1);
-    this.play++;
+    this.play++;this.planReady=0;
     if(this.play)this.setField(this.lunar);
     if(reason) this.restarts[reason]=(this.restarts[reason]||0)+1;
     const list=pitch.formations[this.seed]||pitch.formations[2027];
@@ -123,6 +124,7 @@ export class Match {
     this.strikes.swings[i]=this.strikes.forks[i]=null;this.strikes.recheck[i]=0;
   }
   resetGait(i){
+    this.planReady&=~(1<<i);
     this.gait[i]=new Gait(i,this.live.qpos,this.cfg,this.ort,this.session);
     if(i<2)this.brain.filtered[i]=[0,0];
     else this.squad.motion[i]=[0,0];
@@ -182,6 +184,9 @@ export class Match {
     strikes.thrusters=this.lunar&&this.boosters?this.thrusters:null;
     strikes.assists=this.assists;
     this.attackTicks[brain.attacker]++;
+    // Track fresh references even with the overlay off so it can be turned
+    // on during pause. A slow lunar stride may hold a plan for several ticks.
+    if(this.invalidatePose)this.planReady=0;
     const windows=gait.map((g,i)=>this.cadence.advance(this,i,decision[i]));
     // Do not apply motor commands until both sides have searched from the
     // same physical state. The first nominal forecast action is also the
@@ -199,6 +204,7 @@ export class Match {
     for(let turn=0;turn<this.count;turn++){
       const i=(first+turn)%this.count;
       if(!windows[i])continue;
+      this.planReady|=1<<i;
       const trials=strikes.rollouts, swings=strikes.kicks;
       await strikes.choose(i,gait[i],windows[i],decision[i],nominal[i]);
       this.trialsByPlayer[i]+=strikes.rollouts-trials;
@@ -251,14 +257,14 @@ export class Match {
     this.peak=Math.max(this.peak,Math.hypot(v[70],v[71],v[72]));
     const x=q[72],y=q[73];
     if(!this.direction&&lost(x,y,q[74])){
-      if(place(this,x,y)){this.returns++;this.event='return'}
+      if(place(this,x,y)){this.returns++;this.event='return';this.planReady=0}
     }else if(this.direction||(Math.abs(x)<=7.5&&Math.abs(y)<=5.1)||Math.hypot(v[70],v[71])>.37){
       this.out=null;
     }else if(!this.out||Math.hypot(x-this.out.x,y-this.out.y)>.18){
       this.out={x,y,t:this.tick};
     }else if(this.tick-this.out.t>=100){
       const bound=(v,b)=>Math.max(-b,Math.min(b,v));
-      if(place(this,bound(x,6.95),bound(y,4.55))){this.returns++;this.event='return'}
+      if(place(this,bound(x,6.95),bound(y,4.55))){this.returns++;this.event='return';this.planReady=0}
     }
     for(let i=0;i<this.count;i++)recover(this,i);
     if(this.tick<9000){
@@ -286,6 +292,7 @@ export class Match {
       mj.mj_kinematics(m,fk);
       msg.future=new Float32Array(fk.xpos.subarray(0,bodies*3));
     }
+    if(this.fullPlan)msg.posePlan=posePlan(this,msg.future);
     if(this.perception||this.targets)msg.aim=this.aim||this.decision.map(a=>a.aim);
     msg.lunar=this.lunar;msg.boosters=this.boosters;
     msg.jets=this.thrusters.level.slice();

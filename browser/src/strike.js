@@ -101,15 +101,15 @@ export class Strikes {
     for (let k=0; k<4; k++) this.mj.mj_step(this.m,this.trial);
   }
 
-  async forecast(i, gait, window, nominal) {
+  async forecast(i, gait, window, nominal, source=gait) {
     const {trial, feet, controls, toes} = this;
     // mj_copyState takes source before destination. Include opponent targets,
     // time and warm starts so all trials begin at the same physical state.
     this.copyTrial();
     const tracker = this.forks[i] ??= gait.fork();
-    tracker.last.set(gait.last);
-    tracker.plant=gait.plant;
-    const rate=tracker.rate=gait.rate??1;
+    tracker.last.set(source.last);
+    tracker.plant=source.plant;
+    const rate=tracker.rate=source.rate??1;
     const left = toes[2*i], right = toes[2*i+1];
     for (let k=0; k<HORIZON; k++) {
       const angles = controls[k];
@@ -121,6 +121,7 @@ export class Strikes {
       }
       tracker.apply(trial.ctrl,angles);
       this.stepTrial();
+      if(k===0)this.savePrefix?.();
       const tips = trial.geom_xpos;
       for (let j=0; j<3; j++) {
         feet[k][j] = tips[left+j];

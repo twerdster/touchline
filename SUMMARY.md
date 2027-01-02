@@ -12,6 +12,16 @@ Start with [README.md](README.md) to play, install the Python environment or ver
 
 The repository keeps source and tests on `main`. The standalone GitHub Pages site uses a subtree split of `browser/dist` on `gh-pages`. The [browser guide](browser/README.md) covers building, testing and publication. The Python host reads its bundled viewer from `browser/dist`.
 
+## Full pose plan in 1.8.0
+
+[Park at half speed](https://twerdster.github.io/touchline/?v=30&scene=park&teams=1&seed=99&plan=on&view=side&speed=0.5) · [Park 2v2](https://twerdster.github.io/touchline/?v=30&scene=park&teams=2&seed=704&plan=on) · [Moon 3v3](https://twerdster.github.io/touchline/?v=30&scene=moon&teams=3&seed=704&boosters=on&plan=on&view=side) · [Offline ZIP](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Offline.zip) · [Measurements](https://github.com/twerdster/touchline/releases/tag/v1.8.0)
+
+[Watch the eight-second preview](https://twerdster.github.io/touchline/media/pose-plan.mp4) · [Download the MP4](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Pose-Plan.mp4)
+
+The match toolbar and **P** toggle 19 live references per active player. The worker uses scratch forward kinematics in `browser/src/posePlan.js`. `browser/src/planTrail.js` draws a single fading instanced trail for both teams. Target poses still highlights sample eight. The controls and links work in the browser and offline. The Python stream remains unchanged.
+
+Mobile team forecasts use `browser/flight/preview.js` for isolated kicks and dribbles. The live solver and learned weights are unchanged. Shared robot meshes, clock-aware mobile rendering and interpolation reduce overhead. Read the [browser notes](browser/README.md#full-pose-plan) for timing comparisons and limitations. Run `node browser/check-plan.mjs` with HOST_ORIGIN, CHECKS_DIR and optionally OFFLINE_PATH to check submissions to WebGL, both controls, seven layouts, all team sizes and pause integrity.
+
 ## Kitchen sink in 1.7.1
 
 [Park](https://twerdster.github.io/touchline/?v=29&scene=park&seed=99&props=on&drop=sink) · [Moon](https://twerdster.github.io/touchline/?v=29&scene=moon&seed=99&props=on&drop=sink) · [Offline player](https://github.com/twerdster/touchline/releases/download/v1.7.1/Touchline-Offline.zip)

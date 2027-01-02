@@ -83,3 +83,39 @@ test('trios keep their ball and obstacle addresses, release tugs and re-resolve 
     assert.ok(o.command({type:'clearProps'}));assert.equal(o.snapshot(),null);
   }finally{await g.close()}
 });
+
+test('mobile kick previews isolate the nearest pair and restore the shared first step',async()=>{
+  const g=await simulation({size:3});
+  try{
+    g.start(704,true,true,'auto',automatic);
+    const {live:d,preview:p}=g;
+    const places=[[-5,3],[.6,.1],[5,-3],[-5,-3],[-.4,0],[5,3]];
+    for(const [i,xy] of places.entries())d.qpos.set(xy,g.cfg.players[i].q0);
+    d.qpos.set([0,0],72);
+    const {q0,v0}=g.cfg.players[4];
+    g.thrusters.remaining[4]=2;
+    g.thrusters.level[4]=.33;
+    d.qfrc_applied[v0+1]=7;
+    assert.equal(p.begin(g,4,false),p);
+    assert.equal(p.m.nq,79);
+    assert.deepEqual(p.d.qpos.slice(0,36),d.qpos.slice(q0,q0+36));
+    assert.deepEqual(p.d.qpos.slice(36),d.qpos.slice(36,79));
+    assert.equal(p.d.qfrc_applied[1],7);
+    assert.deepEqual(p.d.ctrl.slice(0,29),d.ctrl.slice(116,145));
+    assert.equal(p.thrusters.remaining[0],2);
+    const before=d.qpos.slice();
+    p.copyTrial();p.stepTrial();p.savePrefix();p.stepTrial();
+    const expected=p.trial.qpos.slice();
+    p.copyTrial();p.stepTrial();
+    assert.deepEqual(p.trial.qpos,expected);
+    assert.deepEqual(d.qpos,before);
+    assert.equal(g.thrusters.remaining[4],2);
+    d.qpos.set([0,.5],g.cfg.players[3].q0);
+    assert.equal(p.begin(g,4,false),undefined);
+    d.qpos.set(places[3],g.cfg.players[3].q0);
+    g.objects(true);
+    assert.equal(p.begin(g,4,false),undefined);
+    g.disposeAlternate();
+    assert.equal(g.preview,null);
+  }finally{await g.close()}
+});

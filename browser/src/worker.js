@@ -2,6 +2,11 @@ import init from '@mujoco/mujoco';
 import * as ort from 'onnxruntime-web/wasm';
 import {Football as Match} from '../control/football.js';
 let match, initArgs, defaults, timer, running=false, busy=false, speed=1, due=0, reset, generation=0;
+// Yield overdue batches to the browser without the nested-timer delay.
+// Invalidate queued messages if a pause, edit or reset supersedes them.
+const pump=typeof MessageChannel==='function'?new MessageChannel():null;
+let ticket=0;
+if(pump)pump.port1.onmessage=e=>{if(e.data===ticket)run()};
 const fail=e=>{running=false;reset=undefined;edits.length=0;clearTimeout(timer);postMessage({type:'error',message:String(e?.message||e),trace:e?.stack})};
 const read=buf=>new TextDecoder().decode(buf);
 async function boot(data){
@@ -22,13 +27,18 @@ const edits=[];
 function send(placement,gravityChange){
   const msg=match.packet();msg.generation=generation;if(placement!==undefined)msg.placement=placement;
   if(gravityChange!==undefined)msg.gravityChange=gravityChange;
-  postMessage(msg,[msg.xyz.buffer]);
+  const buffers=[msg.xyz.buffer];
+  if(msg.posePlan)buffers.push(msg.posePlan.buffer);
+  if(msg.future)buffers.push(msg.future.buffer);
+  postMessage(msg,buffers);
   if(msg.done&&reset===undefined)running=false;
 }
 function schedule(){
   if(!match||busy||(!running&&!edits.length&&reset===undefined))return;
   clearTimeout(timer);
-  timer=setTimeout(run,Math.max(0,due-performance.now()));
+  const delay=due-performance.now(),id=++ticket;
+  if(pump&&delay<=0)pump.port2.postMessage(id);
+  else timer=setTimeout(run,Math.max(0,delay));
 }
 async function run(){
   if(busy||(!running&&!edits.length&&reset===undefined))return;
@@ -45,7 +55,7 @@ async function run(){
         old.strikes?.dispose();old.forecast.dispose();old.fk.delete();old.live.delete();old.model.delete();
       }
       if(match.props)match.objects(false);
-      match.targets=!!reset.targets;match.perception=!!reset.perception;
+      match.fullPlan=!!reset.fullPlan;match.targets=!!reset.targets;match.perception=!!reset.perception;
       match.start(reset.seed,reset.lunar===true,reset.boosters!==false,reset.style,lab);
       if(reset.props&&reset.drop){match.objects(true);match.obstacles.command({type:'throw',kind:reset.drop,x:reset.drop==='hurdle'?-1.44:-1.8,y:.1})}
       generation=reset.generation??(generation+1);reset=undefined;
@@ -57,7 +67,7 @@ async function run(){
         else postMessage({type:'gravityRejected',requestId,generation});
       }else if(type!=='placeBall'){
         if(g===generation){
-          if(type==='view'){match.perception=!!cmd.perception;match.targets=!!cmd.targets}
+          if(type==='view'){match.perception=!!cmd.perception;match.targets=!!cmd.targets;match.fullPlan=!!cmd.fullPlan}
           else if(type==='lineup')match.changeLineup(cmd.lab);
           else if(type==='clearProps')match.objects(false);
           else{
@@ -74,7 +84,7 @@ async function run(){
       do{
         await match.step();send(); due+=20/speed;
       }while(running&&!edits.length&&reset===undefined&&due<=performance.now()&&performance.now()<until);
-      due=Math.max(due,performance.now()-120);
+      due=Math.max(due,performance.now()-220);
     }
   }catch(e){fail(e)}
   finally{busy=false;schedule()}
@@ -93,6 +103,6 @@ self.onmessage=({data:cmd})=>{
   if(cmd.type==='pause'){running=false;match?.obstacles?.release()}
   if(cmd.type==='resume'&&match?.tick<9000)running=true;
   if(cmd.type==='speed')speed=cmd.speed;
-  if(cmd.type==='pause')clearTimeout(timer);
+  if(cmd.type==='pause'){ticket++;clearTimeout(timer)}
   due=performance.now();schedule();
 };

@@ -2,6 +2,41 @@
 
 [Start a match](https://twerdster.github.io/touchline/) or serve `browser/dist` over HTTP as described in the [project guide](../README.md). The local mode runs MuJoCo and ONNX Runtime in a Web Worker. The [Python host](SERVER.md) can instead stream poses over a WebSocket.
 
+## Full pose plan
+
+[Park at half speed](https://twerdster.github.io/touchline/?v=30&scene=park&teams=1&seed=99&plan=on&view=side&speed=0.5) · [Park 2v2](https://twerdster.github.io/touchline/?v=30&scene=park&teams=2&seed=704&plan=on) · [Moon 3v3](https://twerdster.github.io/touchline/?v=30&scene=moon&teams=3&seed=704&boosters=on&plan=on&view=side)
+
+Tap **Pose Plan** beside **AI guide**, or press **P**. Red and blue outlines show each robot’s next 19 planned poses. Pause and drag on empty ground to inspect a turn from the side. Tap the button again to hide the trails. The match keeps its score, time and player positions.
+
+The sequence spans 20 to 380 milliseconds at normal stride speed. Five stronger outlines make overlapping steps easier to follow. The trail shows the current movement request. A kick, collision or change of plan can alter the next step. A robot getting up has no walking plan to show.
+
+Every active player supplies 19 future joint configurations. The normal stride advances one sample per 20 ms control step. Unassisted lunar gait can advance more slowly. The tracker consumes samples 1, 2, 4 and 8. A kick forecast can use later samples. **Match settings → Target poses** remains an independent way to isolate sample 8 and a target on the pitch.
+
+The browser worker computes [forward kinematics](src/posePlan.js) for all players together for each sample, using scratch state. It transfers 14 joint positions per player in time order. The [renderer](src/planTrail.js) connects those joints and extends the trunk to mark the head. Five poses are emphasized across the fading sequence. All 114 poses in 3v3 use one instanced draw. The preview stays out of both head cameras. Turning it off stops pose extraction and transfers. The separate Python streaming host does not send this data.
+
+### Playback and timing
+
+The field still advances at 200 physics steps per simulated second, with 50 control decisions per second. In mobile team matches a [smaller scratch model](flight/preview.js) can test kick candidates with the nearest player when others are far from contact. Crowds and objects use the full forecast. The winning kick’s lateral alignment is recomputed with the full team. Every player stays in the live solver. Distant players can enter a forecast unexpectedly, so other matches may diverge.
+
+The renderer batches identical rigid parts across the team. If the simulated clock slips below 88% of the selected speed, it reduces render resolution and refreshes the sun shadow up to 15 times per second. Contact shadows, camera motion and input remain active on every displayed frame. Graphics load recovers with hysteresis. A short interpolation buffer eases brief gaps using solved poses only. A delayed worker can resume without waiting for a nested timer.
+
+| iPhone 12 Safari, 1× playback | Previous clock rate | 1.8 clock rate | 1.8 WebGL FPS |
+| --- | ---: | ---: | ---: |
+| Moon 2v2 | 0.966× | 0.978× | 55.7 |
+| Park 1v1 | 0.994× | 1.000× | 60.0 |
+| Park 2v2 | 0.689× | 0.741× | 55.4 |
+| Park 3v3 | 0.751× | 0.855× | 57.1 |
+| Park 2v2 with plan | — | 0.809× | 57.4 |
+
+These are individual 6.5-second windows at the start of play, including busy kick searches. Clock rate measures simulated time per wall second. FPS counts frames submitted for display. Results vary between runs. The separate plan sample cannot establish a speed advantage. Earlier Safari launches lost their graphics context on both versions. The final run completed without a reset after moving WebGL setup to when the scene bytes were ready.
+
+The [release measurements](https://github.com/twerdster/touchline/releases/tag/v1.8.0) include the following files.
+
+* [Playback](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Playback.csv) compares the rendered game with 1.7.1. [Worker](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Worker.csv) times a separate 7.5-second interval in Safari without rendering.
+* [Rendering](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Rendering.csv) compares a common 3v3 pose trace in Mac Chrome at a phone viewport. Each view used 30 warmup frames and 90 timed frames. Draw calls fell by 62–70%. All views reached about 60 FPS. CPU and GPU times varied by view. GPU time rose in the Moon and close views. The phone has no GPU timer.
+* [Planning](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Planning.csv) compares full and compact forecasts in the same version using Node and mobile settings. Four eight-second starts took 6–28% less compute with matching position digests.
+* [Matches](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Matches.csv) and [passes](https://github.com/twerdster/touchline/releases/download/v1.8.0/Touchline-Passes.csv) compare six full 180-second fixtures with the archived 1.7.0 team runs. The 1.7.1 sink update did not change these object-free games. All six recordings matched, including 19 receptions, 16 goals and 32 falls. These selected fixtures are regression checks.
+
 ## Team play in 1.7.1
 
 Tap **AI guide** by the bottom controls. Both teams, gravity and coaching command carry over. The guide contains saved example decisions from the actual browser controllers. Pick either color and compare the same three situations. For a live picture of the signals use **Match settings → AI view**. Head cams are separate spectator views. The schematic field in the guide is a teaching aid.
@@ -19,6 +54,7 @@ Use the size selector beside Throw for an immediate new match or choose **Player
 | `teams=2` or `teams=3` | Pairs or trios. A fresh match defaults to pairs. Use teams=1 for a duel. Older bookmarks with a seed or actor picks and no explicit size keep duel behavior, except for seed 704. Without an explicit seed, teams use 704. |
 | `seed=704` | Diagonal pass. This selects pairs when size is omitted. The opening shape encourages an exchange. The solver must still make the contacts. |
 | `vision=on` | AI view. The two lead players show their current action and policy input. Hollow marks indicate estimates. Visual coach shows its four-channel semantic image. |
+| `plan=on` | Start with the complete pose trail visible. Add `view=side` for an oblique sideline camera or `speed=0.5` for half-speed playback. |
 | `targets=on` | Render frame eight of each player's actual gait window with forward kinematics in separate scratch data. It is a reference, before residual strikes or contact, about 160 ms ahead at full cadence. |
 | `props=on` | Show the throw tray on load. Select a kind, then tap a landing point or drag to set the launch velocity. Selecting the same kind again reuses its body. Clear removes all five. |
 | `props=on&drop=hurdle&scene=park&seed=99&speed=0.5` | Throw a low hurdle into the opening run and watch at half speed. Change the object to chair, table, fridge or sink to test avoidance. |
@@ -38,6 +74,7 @@ node browser/control/turn-drills.mjs
 node browser/control/shot-drills.mjs
 node browser/control/team-match.mjs 2 park 704
 node browser/check-teams.mjs
+node browser/check-plan.mjs
 ```
 
 ## Automatic lineups in 1.5.1

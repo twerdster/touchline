@@ -144,7 +144,7 @@ function evaluate(d,s,near,m) {
 }
 
 async function chooseKick(i,gait,window,steering,nominal) {
-  const {d,trial,feet,controls,toes,skillGame:game}=this;
+  const {d,skillGame:game}=this;
   const now=d.time;
   if(this.swings[i]){
     if(now<this.swings[i].hit+.21)return;
@@ -191,7 +191,11 @@ async function chooseKick(i,gait,window,steering,nominal) {
   const context={q0,ax,ay,escape,shooting,sign:1-2*(i%2),g,blocked,blockDistance:along,
     meet:passing&&!passing.opening,passSpeed:passing?clamp(passing.speed??1.8+.44*len,1,6):0,rangeShot,tx:steering.aim[0],ty:steering.aim[1],
     vx:v[70],vy:v[71],vz:v[72],incoming:v[70]*ax+v[71]*ay};
-  await this.forecast(i,gait,window,nominal);
+  const local=game.preview?.begin(game,i,false);
+  const plan=local||this,index=local?i%2:i;
+  const {trial,feet,controls,toes}=plan;
+  if(local)context.q0=index*36;
+  await plan.forecast(index,local?game.gait[index]:gait,window,nominal,gait);
   this.searches++;
   let gap=Infinity,foot,tau,toe,lateral;
   for(let k=2;k<feet.length;k++){
@@ -213,8 +217,8 @@ async function chooseKick(i,gait,window,steering,nominal) {
   for(const tip of feet)nearest=min(nearest,square(tip,foot,toe));
   const baseline=evaluate(trial,context,nearest,null);
   this.rollouts++;
-  let best=baseline,winner=null;
-  const side=foot===0?1:-1,offset=toes[2*i+(side<0?1:0)];
+  let best=baseline,winner=null,bias;
+  const side=foot===0?1:-1,offset=toes[2*index+(side<0?1:0)];
   // A trial advances four or six bodies at 200 Hz. Compare the unmodified
   // step with a straight and an off-axis strike in crowded games. Retain
   // all six timings for two-a-side passes and the original duel.
@@ -222,20 +226,29 @@ async function chooseKick(i,gait,window,steering,nominal) {
   for(const [kind,power,correction,shift,profile] of trials){
     const motion={side,kind,profile,start:now,hit:now+max(kind==='chip'?.18+shift:.064,tau+shift),power,
                   lateral:clamp(lateral+correction,-.23,.23),toe};
-    this.copyTrial();
-    nearest=Infinity;
-    for(const reference of controls){
-      this.angles.set(reference);
+    plan.copyTrial();
+    nearest=local?square(feet[0],foot,toe):Infinity;
+    for(let k=local?1:0;k<controls.length;k++){
+      this.angles.set(controls[k]);
       blendKick(motion,this.angles,trial.time);
-      gait.apply(trial.ctrl,this.angles);
-      this.stepTrial();
+      (local?plan.forks[index]:gait).apply(trial.ctrl,this.angles);
+      plan.stepTrial();
       nearest=min(nearest,square(trial.geom_xpos,offset,toe));
     }
     const value=evaluate(trial,context,nearest,motion);
     this.rollouts++;
-    if(value>best){best=value;winner=motion}
+    if(value>best){best=value;winner=motion;bias=correction}
   }
   if(winner && best>baseline+.035){
+    // The solver can round the same foot placement slightly differently
+    // with fewer contacts. Refine only the chosen strike against the whole
+    // team before sending its lateral target to the live robot.
+    if(local){
+      await this.forecast(i,gait,window,nominal);
+      const tip=this.feet[Math.round(tau/DT)-1];
+      const err=-(toe[0]-tip[foot])*sin(yaw)+(toe[1]-tip[foot+1])*cos(yaw);
+      winner.lateral=clamp(clamp(err/.56,-.18,.18)+bias,-.23,.23);
+    }
     this.swings[i]=winner;
     this.kicks++;
     if(passing){

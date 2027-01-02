@@ -39,35 +39,35 @@ function surfaceMap(renderer){
 // The rigid glTF links have no UVs. Project in their own coordinate systems,
 // using the rotation columns to bring slopes into view space. The branch is
 // uniform across each draw, so texture gradients stay defined at the cutoff.
+// Rigid link axes and camera depth vary by instance, never within a
+// primitive. Pass them flat so the textile weave stays anchored to its link.
 const detail=/* glsl */`
-  uniform mat4 modelViewMatrix;
-  uniform sampler2D surfaceMap;
   varying vec3 linkPos;
+  flat varying mat3 linkAxes;
+  flat varying float distanceToLink;
 `;
 const fibre=/* glsl */`
   float yarn=0.;
-  float distanceToLink=-modelViewMatrix[3].z;
   if(distanceToLink<3.2){
     vec3 st=linkPos*26.;
     vec3 a=texture2D(surfaceMap,st.yz).rgb-.5;
     vec3 b=texture2D(surfaceMap,st.xz).rgb-.5;
-    float blend=dot(normal,modelViewMatrix[0].xyz);
+    float blend=dot(normal,linkAxes[0]);
     blend=clamp(blend*blend,0.,1.);
     float fade=1.-smoothstep(.85,3.2,distanceToLink);
     vec3 gradient=vec3(b.r*(1.-blend),a.r*blend,mix(b.g,a.g,blend));
-    normal=normalize(normal+mat3(modelViewMatrix)*gradient*(.39*fade));
+    normal=normalize(normal+linkAxes*gradient*(.39*fade));
     yarn=mix(b.b,a.b,blend)*fade;
     diffuseColor.rgb*=1.+.95*yarn;
     roughnessFactor-=.13*yarn;
   }
 `;
 const grain=/* glsl */`
-  float distanceToLink=-modelViewMatrix[3].z;
   if(distanceToLink<2.8){
     vec2 st=vec2(linkPos.x+.69*linkPos.y,linkPos.z+.11*linkPos.y);
     float grain=(texture2D(surfaceMap,st*vec2(2.8,7.5)).a-.5)
        *(1.-smoothstep(.6,2.8,distanceToLink));
-    normal=normalize(normal+.061*grain*modelViewMatrix[2].xyz);
+    normal=normalize(normal+.061*grain*linkAxes[2]);
     roughnessFactor+=grain*.094;
     diffuseColor.rgb*=1.+grain*.039;
   }
@@ -127,9 +127,13 @@ export function finishRobots(bodies,renderer){
     m.onBeforeCompile=shader=>{
       if(kind!=='mirror'){
         shader.uniforms.surfaceMap=tile;
-        shader.vertexShader='varying vec3 linkPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-          '#include <begin_vertex>\nlinkPos=position;');
-        shader.fragmentShader=detail+shader.fragmentShader.replace('#include <normal_fragment_maps>',
+        shader.vertexShader=detail+shader.vertexShader.replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          linkPos=position;
+          mat4 linkView=modelViewMatrix*instanceMatrix;
+          linkAxes=mat3(linkView);
+          distanceToLink=-linkView[3].z;`);
+        shader.fragmentShader='uniform sampler2D surfaceMap;\n'+detail+shader.fragmentShader.replace('#include <normal_fragment_maps>',
           '#include <normal_fragment_maps>\n'+(kind==='knit'?fibre:grain));
       }
       if(kind==='knit'){

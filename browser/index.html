@@ -106,7 +106,8 @@
  <button id="throw" aria-expanded="false" aria-controls="propTray"><span data-icon="throw"></span>Throw</button>
  <label class="quickSize"><b id="quickSizeText">2v2</b><span data-icon="down"></span><select id="quickSize" aria-label="Team size · starts a new match"><option value="1">1v1 · Duel</option><option value="2">2v2 · Pairs</option><option value="3">3v3 · Trios</option></select></label>
  <button id="passCount" title="Completed passes, Red and Blue"><b id="redPasses">0</b><span>Passes</span><b id="bluePasses">0</b></button>
- <a id="guideLink" href="guide/index.html?v=29" target="_blank" rel="noopener"><span data-icon="book"></span>AI guide</a>
+ <button id="posePlan" aria-label="Full pose plan" aria-pressed="false" aria-keyshortcuts="P" title="Full pose plan (P)"><span data-icon="pose"></span><span><span class="planLong">Full </span>Pose<span class="planSuffix"> Plan</span></span></button>
+ <a id="guideLink" href="guide/index.html?v=30" target="_blank" rel="noopener"><span data-icon="book"></span>AI guide</a>
 </div>
 <div id="throwMarker" hidden></div>
 <div id="propTray" class="glass" role="group" aria-label="Throw onto pitch" hidden>
@@ -135,7 +136,7 @@
 <p>Pick an AI Policy beneath either color to change that player live. Open Policy lab for coaching instructions. Auto changes controllers with gravity. Pick a named controller to keep it through every switch. Use Original 1.4 for the original pair, then start a new match. Coach and Visual coach share the selected instruction.</p>
 <p>The colored frame marks the goal each team defends. Set Players per side for pairs or trios. AI Policy controls the leading robot of each color. Teammates use a shared passing model and move into space. More robots need more processing time.</p>
 <p>Drag a robot during play to pull it. Tap Throw and pick an object, including the kitchen sink, then tap the pitch to drop it or swipe to throw. Players try to clear a low hurdle or go around furniture.</p>
-<p>AI view shows the two leads’ observations. Solid marks are detections and hollow marks are estimates. Target poses show a reference posture eight control steps ahead. These are motion goals, so collisions or slips can change the outcome.</p>
+<p>AI view shows the two leads’ observations. Solid marks are detections and hollow marks are estimates. Tap Full Pose Plan (P) for all 19 future reference poses. The nearest poses are brightest. Target poses in settings isolates one reference eight steps ahead and the current aim point. These are motion goals, so collisions or slips can change the outcome.</p>
 <p>Choose a Drag-back starting formation to try a close challenge. The player can lift a foot over the ball and roll it away with the sole. Use the speed control to watch in slow motion.</p>
 <p>On this device, Auto uses Possession in Earth gravity to keep the ball close and First Touch in lunar gravity to look for earlier shots. Near the boards, one robot works the ball back inside while the other covers the exit.</p>
 <p>Tap Paths to see the current defender’s decision. It compares seven routes against four ball forecasts. The bright line shows its chosen route. Yellow shows the ball’s projected path and possible shots. A lime arrow shows where the attacker aims when committing to a shot.</p>

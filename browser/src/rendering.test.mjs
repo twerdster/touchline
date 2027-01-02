@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {BoxGeometry,BufferAttribute,DirectionalLight,HemisphereLight,Mesh,
   MeshStandardMaterial,Object3D,Scene} from 'three';
 import {bakePark,placeContacts} from './lighting.js';
-import {RenderBudget} from './resolution.js';
+import {RenderBudget,playbackTime} from './resolution.js';
 
 test('sustained load adjusts pixels with hysteresis, ignoring tab pauses',()=>{
   const budget=new RenderBudget();
@@ -44,4 +44,34 @@ test('shoe and ball contacts follow support points, fading with height without e
   bodies[61].position.z=2;placeContacts(marks,bodies);
   assert.equal(ball.visible,false);
   assert.equal(bodies[61].position.z,2);
+});
+
+test('a lagging worker can free GPU time even at 60 fps, with speed factored out',()=>{
+  const budget=new RenderBudget();
+  let t=0;
+  const run=(rate,requested,seconds)=>{
+    for(let i=0;i<60*seconds;i++){
+      t+=rate/60;budget.sample(1/60,t,requested);
+    }
+  };
+  run(.5,.5,4);
+  assert.equal(budget.scale,1);assert.equal(budget.slow,false);
+  run(.67,1,4);assert.equal(budget.slow,true);assert.equal(budget.scale,.78125);
+  run(1,1,12);assert.equal(budget.slow,false);assert.equal(budget.scale,1);
+});
+
+test('short gaps interpolate real frames smoothly and drain through the final whistle',()=>{
+  for(const speed of [.25,.5,1,2]){
+    let t=0,flat=0;
+    for(let i=0;i<120;i++){
+      const limit=(1+Math.floor(i/5))*speed/12;
+      const next=playbackTime(t,limit,1/60,speed);
+      assert.ok(next>=t&&next<=limit&&limit-next<=.12001*speed);
+      if(next===t)flat++;
+      t=next;
+    }
+    assert.equal(flat,0);
+    for(let i=0;i<24;i++)t=playbackTime(t,2*speed,1/60,speed);
+    assert.equal(t,2*speed);
+  }
 });

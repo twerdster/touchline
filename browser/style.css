@@ -386,3 +386,32 @@ body:has(.legend:not([hidden])) #propTray{bottom:calc(var(--low) + 171px)}
  body #propTray,body:has(.legend:not([hidden])) #propTray{bottom:calc(var(--low) + 64px)}
  body:has(.legend:not([hidden])) #playTools{bottom:var(--low)}
 }
+/* Full pose plan stays beside the active match controls in every camera. */
+#playTools #posePlan{gap:5px;color:#d8eff7;background:#c1ecff0b;box-shadow:inset 0 0 0 1px #c1ecff26}
+#playTools #posePlan[aria-pressed=true]{background:#adf1ff;color:#09282f;box-shadow:none}
+#posePlan>[data-icon]{color:inherit}
+#posePlan .planSuffix{text-transform:none}
+body:has(#posePlan[aria-pressed=true]) #ballTarget.hint:not(.holding) #dragHint{display:none}
+@media(max-width:510px),(max-height:455px){
+ #posePlan .planLong{display:none}
+ #playTools :is(button,a,label),#playTools #passCount{padding:0 7px}
+ #playTools #guideLink [data-icon]{display:none}
+}
+@media(max-width:429px){
+ #playTools :is(button,a,label),#playTools #passCount{padding:0 6px;gap:3px}
+ #playTools #throw [data-icon]{display:none}
+}
+@media(max-width:390px){
+ #playTools #posePlan [data-icon]{display:none}
+ #playTools :is(button,a,label),#playTools #passCount{padding:0 5px}
+}
+@media(max-width:335px){
+ #playTools :is(button,a,label),#playTools #passCount{padding:0 4px;font-size:11px}
+}
+@media(max-height:455px) and (min-width:560px){
+ #playTools :is(button,a,label),#playTools #passCount{padding:0 4px;min-height:30px}
+ #playTools #posePlan [data-icon]{display:none}
+}
+@media(max-height:315px) and (min-width:560px){
+ #playTools :is(button,a,label),#playTools #passCount{min-height:26px}
+}

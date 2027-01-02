@@ -59,7 +59,7 @@ function carryValue(d,n,a,nearest,forwardBefore){
   -.12*max(0,forwardBefore-u);
 }
 async function chooseCarry(i,gait,window,a,nominal){
- const {d,trial,feet,controls,toes}=this;
+ const {d,skillGame:g}=this;
  const now=d.time;
  if(now+1e-8<this.recheck[i])return;
  this.recheck[i]=now+.06;
@@ -67,7 +67,9 @@ async function chooseCarry(i,gait,window,a,nominal){
  if(dist(b,[q[n],q[n+1]])>.91||q[74]>.25)return;
  if(this.lastSearch===now){this.priority=i;this.recheck[i]=now+.02;return}
  this.lastSearch=now;
- await this.forecast(i,gait,window,nominal);
+ const local=g.preview?.begin(g,i,true),plan=local||this;
+ const {trial,feet,controls,toes}=plan;
+ await plan.forecast(i,gait,window,nominal);
  this.searches++;
  let gap=Infinity,offset,tau,target;
  for(let k=1;k<feet.length;k++){
@@ -90,10 +92,12 @@ async function chooseCarry(i,gait,window,a,nominal){
  const steer=clamp((cos(face)*r[1]-sin(face)*r[0])*.145,-.12,.12);
  for(const [power,lateral,delay] of touches){
   const m={start:now,hit:now+max(.064,tau+delay),kind:'dribble',side,power,lateral:steer+lateral,toe:target};
-  this.copyTrial();let nearest=Infinity;
+  plan.copyTrial();
+  const f=feet[0];
+  let nearest=local?hypot(f[offset]-target[0],f[offset+1]-target[1],f[offset+2]-target[2]):Infinity;
   const j=toes[2*i+(side<0?1:0)];
-  for(const ref of controls){
-   this.angles.set(ref);blendKick(m,this.angles,trial.time);gait.apply(trial.ctrl,this.angles);this.stepTrial();
+  for(let k=local?1:0;k<controls.length;k++){
+   this.angles.set(controls[k]);blendKick(m,this.angles,trial.time);gait.apply(trial.ctrl,this.angles);plan.stepTrial();
    const p=trial.geom_xpos;
    nearest=min(nearest,hypot(p[j]-target[0],p[j+1]-target[1],p[j+2]-target[2]))
   }
@@ -103,7 +107,6 @@ async function chooseCarry(i,gait,window,a,nominal){
  }
  if(winner&&best>initial+.035){
   this.swings[i]=winner;this.kicks++;
-  const g=this.skillGame;
   g.kickEvents.push({t:g.tick/50,player:i,kind:'dribble',hit:g.tick/50+winner.hit-now,role:'attack',side})
  }
 }
