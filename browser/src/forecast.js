@@ -38,9 +38,9 @@ export class Forecast {
     mj.mj_resetData(model, data);
     data.time = live.time;
     const q = data.qpos, v = data.qvel;
-    q.set(live.qpos.subarray(-7));
-    v.set(live.qvel.subarray(-6));
-    data.qacc_warmstart.set(live.qacc_warmstart.subarray(-6));
+    q.set(live.qpos.subarray(72,79));
+    v.set(live.qvel.subarray(70,76));
+    data.qacc_warmstart.set(live.qacc_warmstart.subarray(70,76));
     const free = [[q[0], q[1], q[2]]];
     for (let k = 0; k < n; k++) {
       if (starts.has(k)) starts.set(k, {time: data.time, pose: q.slice()});

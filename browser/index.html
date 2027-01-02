@@ -8,7 +8,7 @@
 <!--PRELOAD-->
 <style>/*CSS*/</style></head>
 <body>
-<canvas id="pitch" aria-label="Live three-dimensional soccer field. Drag the ball to place it, or drag anywhere else to orbit. Double tap to reset the view."></canvas>
+<canvas id="pitch" aria-label="Live three-dimensional soccer field. Drag the ball to place it, pull a robot, or drag open ground to orbit. Double tap to reset the view."></canvas>
 <div id="shade"></div>
 <div id="ballTarget" aria-hidden="true"><span id="dragHint"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>Drag the ball to move it</span></div>
 <div class="feed" id="orangeView" hidden><span>Red · Head cam</span><button aria-label="Close Red head camera" data-icon="close"></button></div>
@@ -21,7 +21,10 @@
    <strong id="orange">0</strong><button id="radio" aria-label="Match clock · Tap three times for commentary"><time id="clock">00:00</time></button><strong id="blue">0</strong>
    <button id="blueCam" class="team blue" title="Blue head camera (2)" aria-pressed="false" aria-keyshortcuts="2" aria-label="Toggle Blue head camera"><div>Blue<small id="blueRole">—</small></div><i aria-hidden="true"></i></button>
   </div>
-  <div class="ribbon"><b id="state">LOADING</b><span></span><span id="period">1 v 1</span><span class="timeDivider"></span><span id="matchLength">03:00</span><button id="matchup" aria-label="Open Policy lab" hidden><bdi id="redName"></bdi><i>v</i><bdi id="blueName"></bdi></button><span></span><a id="github" href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer" aria-label="Touchline source on GitHub">GitHub ↗</a></div>
+  <div class="ribbon">
+   <label class="aiPick redPick">AI Policy<bdi id="redPickName"></bdi><select id="redAI" aria-label="Red AI Policy"></select></label>
+   <label class="aiPick bluePick">AI Policy<bdi id="bluePickName"></bdi><select id="blueAI" aria-label="Blue AI Policy"></select></label>
+   <b id="state">LOADING</b><span></span><span id="period">1 v 1</span><span class="timeDivider"></span><span id="matchLength">03:00</span><button id="matchup" aria-label="Open Policy lab" hidden><bdi id="redName"></bdi><i>Policy lab</i><bdi id="blueName"></bdi></button><span></span><a id="github" href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer" aria-label="Touchline source on GitHub">GitHub ↗</a></div>
  </div>
  <div class="right">
   <button id="quickBoost" class="glass" aria-label="Boosters" aria-keyshortcuts="B" role="switch" aria-checked="true" hidden disabled><span>Boosters</span><i aria-hidden="true"></i></button>
@@ -32,7 +35,7 @@
     <div class="panelTitle"><h3>Match settings</h3><button id="cage" aria-label="Enter the hidden arena" title="After hours · 3 vs 1 (X)" aria-keyshortcuts="X" disabled><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path d="m13 5-6 8h4l-1 6 7-9h-5z" fill="currentColor" stroke="none"/></svg></button></div>
     <nav class="projectLinks" aria-label="Project">
       <a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-      <a id="projectCredits" href="licenses/index.html?v=26" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a>
+      <a id="projectCredits" href="licenses/index.html?v=27" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a>
     </nav>
     <div id="settingsViews" role="group" aria-label="Settings view" hidden>
       <button id="matchTab" aria-pressed="true" aria-controls="matchPanel">Match</button>
@@ -40,6 +43,17 @@
     </div>
     <div id="matchPanel">
       <button id="boosters" aria-keyshortcuts="B" role="switch" aria-checked="true" disabled hidden><span>Descent boosters</span><i aria-hidden="true"></i></button>
+      <div id="squadSettings">
+        <label for="teamSize">Players per side</label>
+        <select id="teamSize"><option value="1">1 v 1 · Duel</option><option value="2">2 v 2 · Pairs</option><option value="3">3 v 3 · Trios</option></select>
+        <p id="teamHelp">Drag a robot to pull it off balance. Drag the ball to place it.</p>
+        <label class="option"><input type="checkbox" id="playground">Throw obstacles onto the pitch</label>
+        <div class="views">
+          <label class="option"><input type="checkbox" id="perception">AI view</label>
+          <label class="option"><input type="checkbox" id="targets">Target poses</label>
+        </div>
+        <p>Views update live. Team size and obstacles apply at the next kickoff.</p>
+      </div>
       <label for="mode">Simulation</label><select id="mode"><option value="local">On this device</option><option value="host">Stream from Mac</option></select>
       <p id="explain">Physics and motion tracking run in this browser.</p>
       <div id="policyMenu">
@@ -48,10 +62,10 @@
         <p id="styleNote"></p>
       </div>
       <label for="seed">Starting formation</label>
-      <select id="seed"><option value="43">Close contest</option><option value="2027">Season opener</option><option data-local value="2620">Quick exchange</option><option value="318">Deep defense</option><option value="22">Left channel</option><option value="2028">Right channel</option><option value="99">Open field</option><option data-skill value="701">Drag-back · Red</option><option data-skill value="702">Drag-back · Blue</option><option data-skill value="703">Get up &amp; play</option></select>
+      <select id="seed"><option data-local value="704">Diagonal pass · team play</option><option value="43">Close contest</option><option value="2027">Season opener</option><option data-local value="2620">Quick exchange</option><option value="318">Deep defense</option><option value="22">Left channel</option><option value="2028">Right channel</option><option value="99">Open field</option><option data-skill value="701">Drag-back · Red</option><option data-skill value="702">Drag-back · Blue</option><option data-skill value="703">Get up &amp; play</option></select>
     </div>
     <div id="labPanel" hidden>
-      <p>Auto follows gravity. Manual picks stay fixed. <a id="resultsLink" href="league/index.html?v=26" target="_blank" rel="noopener noreferrer">Match results ↗</a></p>
+      <p>Auto follows gravity. Manual picks stay fixed. <a id="resultsLink" href="league/index.html?v=27" target="_blank" rel="noopener noreferrer">Match results ↗</a></p>
       <div class="labRow">
         <label for="redPolicy">Red</label>
         <select id="redPolicy" aria-label="Red policy"></select>
@@ -87,6 +101,10 @@
 <div id="fightHud" hidden><div><strong>AFTER HOURS</strong><span>03 &nbsp; / &nbsp; 01</span></div><button id="leaveCage" title="Return to the match (Esc)">Back to match <span aria-hidden="true">×</span></button></div>
 <div id="notice" role="status" hidden></div>
 <div id="load"><svg class="loadericon" width="58" height="58" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="26" fill="none" stroke="#ffffff30" stroke-width="3"/><path d="M29 3a26 26 0 0 1 26 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><strong id="phase">Preparing the pitch</strong><span id="progress">Loading the stadium and players</span><button id="retry" class="primary" hidden>Try again</button></div>
+<div id="throwMarker" hidden></div>
+<div id="propTray" class="glass" role="group" aria-label="Throw onto pitch" hidden>
+ <button data-kind="hurdle" aria-pressed="false">Hurdle</button><button data-kind="chair" aria-pressed="false">Chair</button><button data-kind="table" aria-pressed="false">Table</button><button data-kind="fridge" aria-pressed="false">Fridge</button><button id="clearProps">Clear</button>
+</div>
 <div id="bottom">
  <div class="telemetry"><div><span id="ballSpeed">0.0</span> <span>m/s</span></div><small>BALL SPEED</small></div>
  <div class="dock glass">
@@ -107,7 +125,10 @@
 <div class="scrub" aria-hidden="true"><div id="elapsed"></div></div>
 <dialog id="info"><div class="dialog-header"><h3>Touchline</h3><button class="plain" id="dismiss" aria-label="Close"><span data-icon="close"></span></button></div>
 <p>Both robots try to score and protect their own goal. The scoreboard shows who is attacking and who is defending as play changes.</p>
-<p>Tap the matchup below the clock to open Policy lab. Auto changes controllers with gravity. Pick a named controller to keep it through every switch. Use Original 1.4 for the original pair, then start a new match. Coach and Visual coach share the selected instruction.</p>
+<p>Pick an AI Policy beneath either color to change that player live. Open Policy lab for coaching instructions. Auto changes controllers with gravity. Pick a named controller to keep it through every switch. Use Original 1.4 for the original pair, then start a new match. Coach and Visual coach share the selected instruction.</p>
+<p>The colored frame marks the goal each team defends. Set Players per side for pairs or trios. AI Policy controls the leading robot of each color. Teammates use a shared passing model and move into space. More robots need more processing time.</p>
+<p>Drag a robot during play to pull it. Enable obstacles and start a new match. Pick an object, then tap the pitch to drop it or swipe to throw. Players try to clear a low hurdle or go around furniture.</p>
+<p>AI view shows the two leads’ observations. Solid marks are detections and hollow marks are estimates. Target poses show a reference posture eight control steps ahead. These are motion goals, so collisions or slips can change the outcome.</p>
 <p>Choose a Drag-back starting formation to try a close challenge. The player can lift a foot over the ball and roll it away with the sole. Use the speed control to watch in slow motion.</p>
 <p>On this device, Auto uses Possession in Earth gravity to keep the ball close and First Touch in lunar gravity to look for earlier shots. Near the boards, one robot works the ball back inside while the other covers the exit.</p>
 <p>Tap Paths to see the current defender’s decision. It compares seven routes against four ball forecasts. The bright line shows its chosen route. Yellow shows the ball’s projected path and possible shots. A lime arrow shows where the attacker aims when committing to a shot.</p>
@@ -116,7 +137,7 @@
 <p>Tap Cams or press H for both head cameras. Tap a team name or press 1 or 2 to toggle its view. Drag the ball and release to place it. The clock pauses while you drag and both players replan from the new spot.</p>
 <p>Drag the pitch to orbit. Double tap to recenter. The camera button cycles through follow, wide and overhead views. Use the speed control to slow down a tackle.</p>
 <p>Only goals restart play at center. After a fall, a learned controller uses the robot’s joints to get back up. The opponent and clock keep going. Balls that clear the boards come back near the sideline.</p>
-<p>MuJoCo physics · Unitree G1 mechanics · Community Optimus exterior by Russell Ambriz · NVIDIA MotionBricks and BONES-SEED · ONNX Runtime Web · Three.js</p><a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub source ↗</a> · <a id="licenses" href="licenses/index.html?v=26" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a><p>Touchline’s original code is licensed under Apache 2.0. Third-party code, models and assets retain their own terms.</p>
+<p>MuJoCo physics · Unitree G1 mechanics · Community Optimus exterior by Russell Ambriz · NVIDIA MotionBricks and BONES-SEED · ONNX Runtime Web · Three.js</p><a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub source ↗</a> · <a id="licenses" href="licenses/index.html?v=27" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a><p>Touchline’s original code is licensed under Apache 2.0. Third-party code, models and assets retain their own terms.</p>
 </dialog>
 <!--EMBED-->
 <script>/*APP*/</script>

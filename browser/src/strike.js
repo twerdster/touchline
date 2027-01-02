@@ -47,7 +47,7 @@ function score(trial, q0, ax, ay, closestSquared, power, shooting, i) {
   // Check whether each forecast actually sends the ball between the posts.
   // This is a scoring bonus on a trial, never an impulse on the live ball.
   let bonus=0;
-  const sign=1-2*i;
+  const sign=1-2*(i%2);
   if(shooting&&sign*vx>.35){
     const t=(sign*7.5-pos[72])/vx;
     if(t>=0&&t<3&&abs(pos[73]+t*vy)<1.24)bonus=.62+.13*min(4,sign*vx);
@@ -71,9 +71,10 @@ export class Strikes {
     this.toes = toes.map(id => 3*id);
     this.trial = new mj.MjData(m);
     this.mask = mj.mjtState.mjSTATE_INTEGRATION.value;
-    this.swings = [null, null];
-    this.recheck = [0, 0];
-    this.forks = [null, null];
+    const players=toes.length/2;
+    this.swings = Array(players).fill(null);
+    this.recheck = Array(players).fill(0);
+    this.forks = Array(players).fill(null);
     this.feet = Array.from({length:HORIZON}, () => new Float64Array(6));
     this.controls = Array.from({length:HORIZON}, () => new Float32Array(29));
     this.angles = new Float32Array(29);
@@ -107,6 +108,7 @@ export class Strikes {
     this.copyTrial();
     const tracker = this.forks[i] ??= gait.fork();
     tracker.last.set(gait.last);
+    tracker.plant=gait.plant;
     const rate=tracker.rate=gait.rate??1;
     const left = toes[2*i], right = toes[2*i+1];
     for (let k=0; k<HORIZON; k++) {

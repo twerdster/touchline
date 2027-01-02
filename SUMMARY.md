@@ -12,6 +12,21 @@ Start with [README.md](README.md) to play, install the Python environment or ver
 
 The repository keeps source and tests on `main`. The standalone GitHub Pages site uses a subtree split of `browser/dist` on `gh-pages`. The [browser guide](browser/README.md) covers building, testing and publication. The Python host reads its bundled viewer from `browser/dist`.
 
+## Team play in 1.6.0
+
+[Pairs](https://twerdster.github.io/touchline/?v=27&scene=park&teams=2&seed=704) · [Trios](https://twerdster.github.io/touchline/?v=27&scene=moon&teams=3&seed=704&boosters=on) · [Hurdle](https://twerdster.github.io/touchline/?v=27&scene=park&seed=99&props=on&drop=hurdle&speed=0.5) · [Downloads](https://github.com/twerdster/touchline/releases/tag/v1.6.0)
+
+The on-device player still opens with the original team size and gravity-dependent Auto picks. Red and Blue can change their lead AI policy during play. The worker serializes edits between motor ticks. The new formation 704 stages a diagonal pass in pairs and trios. [Browser instructions](browser/README.md) cover settings, gestures, URL parameters and tests. The Python host stays 1v1.
+
+| Module | Responsibility |
+| --- | --- |
+| `browser/control/squad.js`, `browser/league/pass.js` | Add independent physical robots after the ball, choose chasers and support, score lanes and record pass contacts. See the [training guide](browser/league/README.md#passing-in-160). |
+| `browser/control/turn.js`, `shot.js`, `browser/flight/kicks.js` | Read loaded shoe contacts, reach and pivot, evaluate open shots and pass-specific swings. |
+| `browser/control/obstacles.js`, `browser/src/interact.js`, `props.js` | Spring pulls, freely moving furniture, geometry-based avoidance, hurdle steps and push-off. |
+| `browser/src/coachView.js`, `pitchDetails.js`, `audio.js` | Lead policy displays, gait references, goal signs, leaves, surface wear and recorded effects. |
+
+The measured 2v2 and 3v3 trials run the browser solver in Node. The single-player-per-side trials use the packaged Chrome worker. The new device samples measure 6.5 seconds per condition. Do not generalize these to thermal performance or describe policy classification accuracy as the percentage of passes completed. Earlier release measurements below refer to those earlier builds. Original code remains Apache-2.0 and the original outside notices remain in place.
+
 ## Automatic lineups in 1.5.1
 
 [Play on the Moon](https://twerdster.github.io/touchline/?v=26&scene=moon&boosters=on) · [Play in the park](https://twerdster.github.io/touchline/?v=26&scene=park) · [Training and speed](https://twerdster.github.io/touchline/league/index.html?v=26#networks) · [Offline game](https://github.com/twerdster/touchline/releases/download/v1.5.1/Touchline-Offline.zip)

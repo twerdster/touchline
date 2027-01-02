@@ -66,7 +66,9 @@ export function classify(net,x){
   return {h,logits};
 }
 export function sight(g,i,command,m){
-  const {h,logits}=classify(model,pixels(g,i,command||commands[0]));
+  const x=pixels(g,i,command||commands[0]);
+  m.image=x.slice(0,PIXELS);
+  const {h,logits}=classify(model,x);
   m.h=h;m.tick=g.tick;m.action=argmax(logits);
   return m.action;
 }

@@ -2,6 +2,37 @@
 
 [Start a match](https://twerdster.github.io/touchline/) or serve `browser/dist` over HTTP as described in the [project guide](../README.md). The local mode runs MuJoCo and ONNX Runtime in a Web Worker. The [Python host](SERVER.md) can instead stream poses over a WebSocket.
 
+## Team play in 1.6.0
+
+The two **AI Policy** menus beside the score replace a lead controller at the next worker boundary, including while paused. The lab remains available for staging changes with a restart. The live switches preserve the score, clock, ball and all joint states. Named picks stay fixed when gravity changes. Auto resolves independently for each color.
+
+In Match settings choose **Players per side** and **Throw obstacles**, then **Start new match**. Size changes build a MuJoCo model with independent bodies, contacts, servos, tracker history and recovery for every player. All sizes reuse the loaded ONNX sessions. The Mac streaming mode remains a two-player game with its original controls.
+
+| Link option | Effect |
+| --- | --- |
+| `teams=2` or `teams=3` | Pairs or trios. The default is one per side. Without an explicit seed, teams use 704. |
+| `seed=704` | Diagonal pass. This selects pairs when size is omitted. Only the opening pose changes. |
+| `vision=on` | AI view. The two lead players show their current action and policy input. Hollow marks indicate estimates. Visual coach shows its four-channel semantic image. |
+| `targets=on` | Render frame eight of each player's actual gait window with forward kinematics in separate scratch data. It is a reference, before residual strikes or contact, about 160 ms ahead at full cadence. |
+| `props=on` | Enable four dynamic objects. Select a kind, then tap a landing point or drag to set the launch velocity. Selecting the same kind again reuses its body. Clear removes all four. |
+| `props=on&drop=hurdle&scene=park&seed=99&speed=0.5` | Throw a low hurdle into the opening run and watch at half speed. Change the object to chair, table or fridge to test avoidance. |
+
+Dragging a robot applies a horizontal spring with a force limit of 185 N on Earth or 83 N on the Moon. Release, cancel, tab switches and pauses remove it. Dragging the ball takes priority at close range. A throw or a pull never writes a player pose. The obstacle planner estimates the top and footprint of each rigid body in the direction of travel. This uses simulator state. Tall objects call for avoidance, and an upright runner with a loaded leg can attempt a hop over the 6.5 cm beam. Contact and falls are possible.
+
+The keeper paths under **Paths** describe the original leading pair's route search. Team assignments can override those paths. Use **Target poses** to see the whole side. Both lead actors still have two-player observations. Supporting players use the [shared team planner](control/squad.js), and the [pass score](league/README.md#passing-in-160) uses all opposing positions. Only verified, directed boot contacts followed by a teammate impact earn a pass notification.
+
+The audio sprite in `src/audio/match.mp3` was made for Touchline with OpenAI Sound. Five dry impacts, a cheer and a quiet crowd bed are decoded locally. The mix changes with impact strength and location, and repeated weak contacts are suppressed. Moon sound is a stylized filtered feed. The visual weather and pitch wear are cosmetic.
+
+Run these checks in the repository root after building. For the browser checks serve the release directory and set `HOST_ORIGIN` and optionally `OFFLINE_PATH` and `CHECKS_DIR`.
+
+```sh
+node --test browser/control/*.test.mjs browser/src/*.test.mjs browser/league/*.test.mjs browser/test-{gait,gravity,grok,tactics,worker}.mjs
+node browser/control/turn-drills.mjs
+node browser/control/shot-drills.mjs
+node browser/control/team-match.mjs 2 park 704
+node browser/check-teams.mjs
+```
+
 ## Automatic lineups in 1.5.1
 
 Tap the matchup under the score or choose **Match settings → Policy lab**. Each side can follow gravity or keep a fixed controller. Auto gives both robots the Lunar specialist under Moon gravity. Earth gravity uses Coach for Red and Limited sight for Blue, even with the Moon backdrop. Boosters operate independently. A live gravity change preserves poses, clock and score and resets the tactical history.
@@ -21,7 +52,8 @@ The builder copies [LICENSE](../LICENSE) and [NOTICE](../NOTICE) to `dist/licens
 | Input | Action |
 | --- | --- |
 | Drag the ball | Pause play, reposition the ball and let the players replan on release |
-| Drag elsewhere, then double-tap | Orbit, then recenter |
+| Drag a robot | Apply a spring force until release |
+| Drag open grass, then double-tap | Orbit, then recenter |
 | C / H | Change the main camera / switch both visors |
 | 1 / 2 | Toggle Red / Blue visor |
 | D | Show forecast paths and shot direction |

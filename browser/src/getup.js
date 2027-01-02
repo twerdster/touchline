@@ -16,7 +16,7 @@ const sign=[1,-1,-1,1,1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,1,-1,1,-1,-1,1,-1];
 const {abs,hypot,min,max}=Math;
 
 export function observation(r,q,v,i,rate){
-  const n=i*36,j=i*35,h=r.obs;
+  const n=i*36+(i>=2?7:0),j=i*35+(i>=2?6:0),h=r.obs;
   // Five oldest-first samples per signal, not five interleaved frames.
   for(const [offset,width] of [[0,3],[15,3],[30,23],[145,23],[260,23]]){
     h.copyWithin(offset,offset+width,offset+5*width);
@@ -45,7 +45,7 @@ function planted(g,i){
   try{
     for(let k=0;k<cs.size();k++){
       const c=cs.get(k),a=ids[c.geom1],b=ids[c.geom2];
-      const foot=(c.geom1===g.floor?b:c.geom2===g.floor?a:-1)-30*i;
+      const foot=(c.geom1===g.floor?b:c.geom2===g.floor?a:-1)-30*i-(i>=2?1:0);
       const loaded=c.efc_address>=0&&(foot===7||foot===13);
       c.delete();
       if(loaded)return true;
@@ -57,13 +57,13 @@ function planted(g,i){
 // Settle after impact, then start the neural policy from measured state.
 // Time alone never completes a stand. A player knocked back over can retry.
 export function recover(g,i){
-  const q=g.live.qpos,v=g.live.qvel,n=36*i,j=35*i;
+  const q=g.live.qpos,v=g.live.qvel,n=36*i+(i>=2?7:0),j=35*i+(i>=2?6:0);
   const z=q[n+2],up=1-2*(q[n+4]**2+q[n+5]**2);
   const r=g.assists[i];
   if(!r){
     g.low[i]=z<.57?g.low[i]+1:0;
     if(z>=.41&&g.low[i]<65)return;
-    g.low[i]=0;g.cancelStrike(i);g.falls++;
+    g.low[i]=0;g.cancelStrike(i);g.gait[i].plant=null;g.falls++;
     const obs=new Float32Array(375);
     g.assists[i]={stage:'down',age:0,stable:0,settled:0,attempt:0,calls:0,clock:0,obs,
       input:new g.ort.Tensor('float32',obs,[1,375]),last:new Float32Array(23),
@@ -93,7 +93,7 @@ export function recover(g,i){
 export async function getUp(g,i){
   const r=g.assists[i],{qpos:q,qvel:v,ctrl}=g.live;
   if(r.stage==='down'){
-    g.gait[i].apply(ctrl,q.subarray(i*36+7,i*36+36));
+    g.gait[i].apply(ctrl,q.subarray(g.gait[i].player.q0+7,g.gait[i].player.q0+36));
     return;
   }
   const rate=g.lunar?moonRate:1;

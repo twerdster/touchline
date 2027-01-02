@@ -3,15 +3,15 @@ import {Thrusters} from '../src/gravity.js';
 export class Flight extends Thrusters{
  constructor(masses,w){
   super(masses);if(!w||w.length!==9||!w.every(Number.isFinite))throw Error('Invalid jet weights');
-  this.w=w;this.cut=[.6,.6]
+  this.w=w;this.cut=masses.map(()=>.6)
  }
  copyFrom(other){
-  super.copyFrom(other);this.cut[0]=other.cut[0];this.cut[1]=other.cut[1]
+  super.copyFrom(other);for(let i=0;i<this.cut.length;i++)this.cut[i]=other.cut[i]
  }
  apply(d,assists){
   const {min,max,tanh,hypot}=Math,{w}=this,q=d.qpos,v=d.qvel;
-  for(let i=0;i<2;i++){
-   const n=36*i,j=35*i,z=q[n+2],vz=v[j+2],tilt=min(1,16*(q[n+4]**2+q[n+5]**2));
+  for(let i=0;i<this.masses.length;i++){
+   const n=36*i+(i>=2?7:0),j=35*i+(i>=2?6:0),z=q[n+2],vz=v[j+2],tilt=min(1,16*(q[n+4]**2+q[n+5]**2));
    if(assists[i]||z<.63){this.remaining[i]=0;this.cooldown[i]=3}
    else if(this.cooldown[i])this.cooldown[i]--;
    else if(!this.remaining[i]&&z>.754&&vz>.08){

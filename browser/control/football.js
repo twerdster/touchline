@@ -44,13 +44,13 @@ export class Football extends Match {
     this.possession.setup();
     this.drag.reset();
     const choose=this.strikes.choose.bind(this.strikes);
-    this.strikes.choose=(i,gait,window,a,nominal)=>a.drag?undefined:choose(i,gait,window,a,nominal);
+    this.strikes.choose=(i,gait,window,a,nominal)=>a.drag||a.hold||a.obstacle?undefined:choose(i,gait,window,a,nominal);
     this.lastWall=[null,null];
     const apply=this.strikes.apply.bind(this.strikes);
     this.strikes.apply=(i,angles)=>{
       if(this.drag.m?.i===i)return this.drag.pose(i,angles);
       const intent=apply(i,angles);
-      return this.defense.pose(i,angles)||intent;
+      return (i<2&&this.defense.pose(i,angles))||intent;
     };
   }
   cancelStrike(i){
@@ -58,8 +58,22 @@ export class Football extends Match {
     this.drag?.cancel(i);
   }
   prepare(edit=false){
-    if(edit)this.selection.reset();
+    if(edit){
+      this.selection.reset();this.squad?.interrupt();
+      this.aim=this.lastIntent=null;this.invalidatePose=true;
+    }
     super.prepare(edit);
+  }
+  changeLineup(lab){
+    const next=new Selection(lab);
+    next.setGravity(this.lunar);
+    for(let i=0;i<2;i++){
+      if(next.ids[i]===this.selection.ids[i]&&next.coach===this.selection.coach){
+        next.mem[i]=this.selection.mem[i];next.calls[i]=this.selection.calls[i];
+      }else this.gait[i].motorMemory=null;
+    }
+    this.selection=next;
+    this.aim=this.lastIntent=null;this.invalidatePose=true;
   }
   motorStep(i,angles){
     const lab=this.selection;
@@ -70,6 +84,14 @@ export class Football extends Match {
     if(infer)lab.calls[i]++;
   }
   async step(){
+    if(this.squad||this.props){
+      // A supporting player can skip kick searches for many seconds.
+      // Retire their finished swing independently of the next search.
+      for(let i=0;i<this.count;i++){
+        const swing=this.strikes.swings[i];
+        if(swing&&this.live.time>=swing.hit+.21)this.strikes.swings[i]=null;
+      }
+    }
     for(let i=0;i<2;i++){
       const wall=this.decision[i].wall||null;
       if(wall!==this.lastWall[i]){
@@ -81,6 +103,8 @@ export class Football extends Match {
     this.defense.plan();
     this.drag.plan();
     this.selection.plan(this);
+    this.squad?.plan();
+    this.obstacles.plan();
     await super.step();
   }
   packet(){
@@ -92,6 +116,14 @@ export class Football extends Match {
       msg.shotTarget=null;
     }
     if(this.selection.active)msg.league=this.selection.snapshot();
+    if(this.perception)msg.seen=this.selection.mem.map((m,i)=>{
+      if(!m.view)return null;
+      if(this.selection.ids[i]==='sight')return {image:m.image};
+      if(this.selection.ids[i]!=='vision')return null;
+      const s=1-2*i,{bx,by,ox,oy,input}=m.view;
+      return {ball:m.seen[0]?[s*bx,s*by,m.seen[0][5]]:null,other:m.seen[1]?[s*ox,s*oy,m.seen[1][5]]:null,
+        ballVisible:!!input[33],otherVisible:!!input[34]};
+    });
     msg.style=this.effective;
     msg.wall=this.decision.map(d=>d.wall||null);
     return msg;

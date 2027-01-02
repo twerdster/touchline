@@ -52,6 +52,12 @@ export function blendKick(m, angles, now) {
 
 const drives=[['drive',.8,0,-.02],['drive',1.28,0,0],['drive',1.43,-.074,0],['drive',1.43,.074,0]];
 const straight=drives.concat([['drive',1.58,0,.03],['drive',1.06,0,.05]]);
+// Keep the original six counterfactual trials. A receiver needs a softer
+// contact than a shot from midfield and has no bonus for crossing the line.
+const passes=[['pass',.36,0,-.02],['pass',.70,0,0],['pass',1.04,-.077,0],
+              ['pass',1.04,.077,0],['pass',1.3,0,.024],['pass',.64,0,.05]];
+const longDrives=[['drive',1.16,0,-.02],['drive',1.52,0,0],['drive',1.62,-.076,0],
+                  ['drive',1.62,.076,0],['drive',1.76,0,.03],['drive',1.44,0,.05]];
 const loft=drives.slice(0,2).concat([
   ['chip',1.4,0,-.021,'mid'],['chip',1.63,0,0,'regular'],
   ['chip',1.63,0,0,'mid'],['chip',1.4,0,-.021,'low']]);
@@ -69,6 +75,11 @@ function evaluate(d,s,near,m) {
   const tilt=q[s.q0+4]**2+q[s.q0+5]**2;
   const power=m?.power||0;
   let result=forward-.86*cross-3*sqrt(near)-5.9*tilt-.045*power*power;
+  if(s.passSpeed){
+    const crossMiss=abs((q[72]-s.tx)*s.ay-(q[73]-s.ty)*s.ax);
+    return -1.2*abs(forward-s.passSpeed)-1.45*cross-.85*max(0,vz-.75)-crossMiss
+      -2*sqrt(near)-5.9*tilt-.04*power*power+.16*min(forward,s.passSpeed);
+  }
   if(s.escape){
     // Reward distance gained away from the board in each real trial.
     const distance=min(7.65-abs(q[72]),5.25-abs(q[73]));
@@ -91,7 +102,12 @@ function evaluate(d,s,near,m) {
       const reach=clamp((pace-2*.43*goalTime)/.85,0,1);
       const margin=min(1.24-wide,1.59-h);
       const firm=s.g>5&&s.shooting&&!s.blocked;
-      result-=(firm?.96:.72)*max(0,forward-(firm?3.1:4.2));
+      if(s.rangeShot){
+        // A slow, well-aimed ball from distance can stop short. Reward
+        // kinetic energy left at the line after a complete rolling approach.
+        const remaining=pace*pace-2*.43*pace*goalTime;
+        result+=margin>0?clamp(remaining/13,-2,2):-1.35;
+      }else result-=(firm?.96:.72)*max(0,forward-(firm?3.1:4.2));
       result+=reach*clamp(.94+margin*1.6,-.85,1.75)*(firm?4.5:2.65);
     }
   }
@@ -122,8 +138,9 @@ async function chooseKick(i,gait,window,steering,nominal) {
     if(now<this.swings[i].hit+.21)return;
     this.swings[i]=null;
   }
-  if(steering.dive||(steering.wall&&steering.wall!=='escape')||now+1e-8<this.recheck[i])return;
-  const escape=steering.wall==='escape',shooting=escape||steering.intent==='shoot';
+  if(steering.obstacle||steering.jump||steering.dive||(steering.wall&&steering.wall!=='escape')||now+1e-8<this.recheck[i])return;
+  const passing=steering.pass,rangeShot=!passing&&steering.rangeShot;
+  const escape=steering.wall==='escape',shooting=escape||!!passing||steering.intent==='shoot';
   this.recheck[i]=now+(shooting?.04:.06);
   const q0=gait.player.q0,q=d.qpos,v=d.qvel;
   const ball=[q[72],q[73]],speed=[v[70],v[71]];
@@ -137,20 +154,30 @@ async function chooseKick(i,gait,window,steering,nominal) {
     this.priority=i;this.recheck[i]=now+DT;return;
   }
   this.lastSearch=now;
+  // One search already looks 220 ms ahead. In team games, space out
+  // repeated previews by five ticks while the body tracker keeps running.
+  const quick=game.size===3||game.size===2&&!passing;
+  if(quick)this.recheck[i]=now+.1-1e-6;
   const x=steering.aim[0]-ball[0],y=steering.aim[1]-ball[1];
   const len=max(1e-8,hypot(x,y)),ax=x/len,ay=y/len;
   const w0=q[q0+3],x0=q[q0+4],y0=q[q0+5],z0=q[q0+6];
   const yaw=atan2(2*(w0*z0+x0*y0),1-2*(y0*y0+z0*z0));
-  const other=36*(1-i),ox=q[other]-ball[0],oy=q[other+1]-ball[1];
+  let nearestRival=Infinity,ox,oy;
+  for(let j=1-i%2;j<game.gait.length;j+=2){
+    const other=game.gait[j].player.q0,rx=q[other]-ball[0],ry=q[other+1]-ball[1];
+    const distance=rx*rx+ry*ry;
+    if(distance<nearestRival){nearestRival=distance;ox=rx;oy=ry}
+  }
   const along=ax*ox+ay*oy, across=abs(ax*oy-ay*ox);
   const blocked=along>.32 && along<min(3.2,len) && across<.65;
-  const contest=game.brain.attacker!==i &&
+  const contest=(game.squad?.attacker??game.brain.attacker)!==i &&
     (steering.challenge || hypot(ox,oy)<1.55 || speed[0]*ax+speed[1]*ay<-.3);
   const g=game.lunar?1.62:9.81;
   // Keep the six-trial budget. Use lateral and timing variations on an
   // open lane, reserving the four lofted alternatives for a real blocker.
-  const menu=escape?straight:contest?tackle:q[74]<.185 && len>1.0 && blocked?loft:straight;
-  const context={q0,ax,ay,escape,shooting,sign:1-2*i,g,blocked,blockDistance:along,
+  const menu=passing?passes:rangeShot?longDrives:escape?straight:contest?tackle:q[74]<.185 && len>1.0 && blocked?loft:straight;
+  const context={q0,ax,ay,escape,shooting,sign:1-2*(i%2),g,blocked,blockDistance:along,
+    passSpeed:passing?clamp(passing.speed??1.8+.44*len,1,6):0,rangeShot,tx:steering.aim[0],ty:steering.aim[1],
     vx:v[70],vy:v[71],vz:v[72],incoming:v[70]*ax+v[71]*ay};
   await this.forecast(i,gait,window,nominal);
   this.searches++;
@@ -176,7 +203,11 @@ async function chooseKick(i,gait,window,steering,nominal) {
   this.rollouts++;
   let best=baseline,winner=null;
   const side=foot===0?1:-1,offset=toes[2*i+(side<0?1:0)];
-  for(const [kind,power,correction,shift,profile] of menu){
+  // A trial advances four or six bodies at 200 Hz. Compare the unmodified
+  // step with a straight and an off-axis strike in crowded games. Retain
+  // all six timings for two-a-side passes and the original duel.
+  const trials=quick?[menu[1],menu[2+(game.tick+i)%2]]:menu;
+  for(const [kind,power,correction,shift,profile] of trials){
     const motion={side,kind,profile,start:now,hit:now+max(kind==='chip'?.18+shift:.064,tau+shift),power,
                   lateral:clamp(lateral+correction,-.23,.23),toe};
     this.copyTrial();
@@ -195,8 +226,12 @@ async function chooseKick(i,gait,window,steering,nominal) {
   if(winner && best>baseline+.035){
     this.swings[i]=winner;
     this.kicks++;
+    if(passing)winner.receiver=passing.receiver;
+    if(rangeShot)winner.longRange=true;
     game.kickEvents.push({t:game.tick/50,player:i,kind:winner.kind,hit:game.tick/50+winner.hit-now,
-      role:game.brain.attacker===i?'attack':'defend',side:winner.side});
+      ...(passing?{receiver:passing.receiver,passTarget:steering.aim.slice()}:{}),
+      ...(rangeShot?{longRange:true,range:rangeShot,shotTarget:steering.aim.slice()}:{}),
+      role:(game.squad?.attacker??game.brain.attacker)===i?'attack':'defend',side:winner.side});
   }
 }
 

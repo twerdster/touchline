@@ -2,10 +2,10 @@
 // walking network, reference phase and PD motors as one system. Time on the
 // scoreboard, ball dynamics and the 5 ms physics step remain unchanged.
 export class Cadence {
-  constructor(model){
+  constructor(model,players=Math.max(2,Math.floor(model.nu/29))){
     const m=model;
     this.servos=Array.from({length:m.nu},(_,j)=>[m.actuator_gainprm[j*10],m.actuator_biasprm[j*10+2],m.actuator_forcerange[j*2+1]]);
-    this.rates=[1,1];this.next=[0,0];this.release=[0,0];
+    this.rates=Array(players).fill(1);this.next=Array(players).fill(0);this.release=Array(players).fill(0);
   }
   set(g,i,rate){
     if(this.rates[i]===rate)return;

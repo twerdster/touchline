@@ -3,6 +3,8 @@ import {makeContacts,placeContacts,bakePark} from './lighting.js';
 import {finishMoon} from './moonFinish.js';
 import {finishPitch} from './pitchFinish.js';
 import {makeNet} from './net.js';
+import {buildPitchDetails} from './pitchDetails.js';
+import {Props} from './props.js';
 import {BallControl,HeadCameras} from './cameras.js';
 import {finishRobots} from './finishes.js';
 import {buildSpectators} from './spectators.js';
@@ -65,6 +67,8 @@ export class Ground{
     this.parkSky=s.background;this.parkFog=s.fog;
     this.space=new T.Color(0x030610);
     this.bodies=[];this.quat=new T.Quaternion();
+    this.playerIds=[1,31];this.extraContacts=[];
+    this.perception=this.targets=false;
     this.view='follow';this.overlay=false;this.lines=[];this.lastPlay=-1;
     this.pitch=.48;this.yaw=.03;this.distance=9;this.target=v(0,.6,0);
     this.offset=0;this.tilt=0;this.zoom=1;this.drag=null;
@@ -173,6 +177,8 @@ export class Ground{
     this.shotArrow=new T.Mesh(new T.ShapeGeometry(shape),material);
     this.shotArrow.renderOrder=15;this.shotArrow.visible=false;this.guides.add(this.shotArrow);
     this.contacts=makeContacts(this.root);
+    this.details=buildPitchDetails(this);
+    this.props=new Props(this.world);
   }
   setScenery(name){
     if(!this.preparing){
@@ -261,9 +267,47 @@ export class Ground{
       l.renderOrder=selected?12:i===7?11:8;
     });
   }
+  // The match keeps its original body layout, including ball 61. Teammates
+  // follow as whole 30-body rigs, alternating Red and Blue. Reuse the lead
+  // player's geometry, finishes and shaders, but never its pose or jet state.
+  setPlayerCount(count){
+    const ids=this.playerIds;
+    while(ids.length>count){
+      const start=ids.pop();
+      for(let j=0;j<30;j++)this.bodies[start+j].visible=false;
+      for(const [,mark] of this.contacts.splice(-2))mark.visible=false;
+    }
+    while(ids.length<count){
+      const i=ids.length,start=62+(i-2)*30,source=1+30*(i%2);
+      if(!this.bodies[start]){
+        for(let j=0;j<30;j++){
+          const original=this.bodies[source+j],body=original.clone(true);
+          body.userData.body=start+j;
+          body.name=original.name+' · '+(1+Math.floor(i/2));
+          original.parent.add(body);this.bodies[start+j]=body;
+        }
+        this.thrusters.add(this.bodies[start+15]);
+        this.extraContacts[i]=[6,12].map(offset=>{
+          const shadow=this.contacts[0][1].clone();
+          shadow.material=shadow.material.clone();
+          this.root.add(shadow);
+          return [start+offset,shadow];
+        });
+      }
+      for(let j=0;j<30;j++)this.bodies[start+j].visible=true;
+      this.contacts.push(...this.extraContacts[i]);
+      ids.push(start);
+    }
+    this.cut=true;
+  }
   pose(a,b,t){
     const qa=this.quat;
-    for(let i=1;i<62;i++){
+    const count=2+clamp(Math.floor((a.length/7-62)/30),0,4);
+    if(this.playerIds.length!==count)this.setPlayerCount(count);
+    // A new kickoff can arrive before the last image of the old lineup.
+    if(a.length!==b.length){b=a;t=0}
+    const end=62+(count-2)*30;
+    for(let i=1;i<end;i++){
       const j=i*7,body=this.bodies[i];
       body.position.set(mix(a[j],b[j],t),mix(a[j+1],b[j+1],t),mix(a[j+2],b[j+2],t));
       body.quaternion.set(a[j+4],a[j+5],a[j+6],a[j+3]).normalize();
@@ -288,6 +332,8 @@ export class Ground{
     if(this.ballControl.preview)this.bodies[61].position.copy(this.ballControl.preview);
     placeContacts(this.contacts,this.bodies);
     const pts=[1,31,61].map(i=>this.bodies[i].position),ball=pts[2];
+    for(let i=2;i<this.playerIds.length;i++)pts.push(this.bodies[this.playerIds[i]].position);
+    this.props.frame(packet?.props,dt);
     for(const net of this.nets)net.frame(packet?.t,play,ball,this.previewing);
     const targetShot=packet?.shotTarget;
     this.shotArrow.visible=!!(this.guides.visible&&targetShot);
@@ -356,7 +402,13 @@ export class Ground{
     if(this.lunar)this.moon.frame(this.camera,portrait,angle,packet?.t??0);
     this.thrusters.frame(this.lunar?packet:null);
     const world=pts.map(p=>v(p.x,p.z,-p.y));
-    this.crowd.frame({dt,time:packet?.t??0,play,score:packet?.score??[0,0],lunar:this.lunar,portrait,camera:this.camera,players:world.slice(0,2),ball:world[2]});
+    // Spectators react to the nearest opponent pair, including supporting runs.
+    const players=world.slice(0,2);
+    for(let i=2;i<this.playerIds.length;i++){
+      const runner=world[i+1];
+      if(runner.distanceToSquared(world[2])<players[i%2].distanceToSquared(world[2]))players[i%2]=runner;
+    }
+    this.crowd.frame({dt,time:packet?.t??0,play,score:packet?.score??[0,0],lunar:this.lunar,portrait,camera:this.camera,players,ball:world[2]});
     if(this.mobile){
       this.shadowTime+=dt;
       // Keep the foot and ball contact decals at display cadence. Update the
@@ -365,6 +417,7 @@ export class Ground{
         this.renderer.shadowMap.needsUpdate=true;this.shadowTime=0;
       }
     }
+    this.details.frame(packet);
     this.renderer.render(this.world,this.camera);
     if(packet){
       this.headsets.render(this,dt,cut||paused||this.previewing);

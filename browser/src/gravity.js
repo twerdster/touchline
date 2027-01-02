@@ -14,10 +14,10 @@ export function gravity(model,lunar){
 export class Thrusters {
   constructor(masses){
     this.masses=masses;
-    this.remaining=[0,0];this.cooldown=[0,0];this.level=[0,0];
+    this.remaining=masses.map(()=>0);this.cooldown=masses.map(()=>0);this.level=masses.map(()=>0);
   }
   copyFrom(other){
-    for(let i=0;i<2;i++){
+    for(let i=0;i<this.masses.length;i++){
       this.remaining[i]=other.remaining[i];
       this.cooldown[i]=other.cooldown[i];
       this.level[i]=other.level[i];
@@ -26,8 +26,8 @@ export class Thrusters {
   // Choose the strength only on ignition. Braking is limited to a short
   // burst even if the other player hits us while we are in the air.
   apply(d,assists){
-    for(let i=0;i<2;i++){
-      const j=35*i+2,z=d.qpos[36*i+2],vz=d.qvel[j];
+    for(let i=0;i<this.masses.length;i++){
+      const j=35*i+2+(i>=2?6:0),z=d.qpos[36*i+2+(i>=2?7:0)],vz=d.qvel[j];
       if(assists[i]){
         this.remaining[i]=this.cooldown[i]=0;
       }else if(this.cooldown[i]){

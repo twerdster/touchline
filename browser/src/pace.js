@@ -1,9 +1,12 @@
+import {longShot} from '../control/shot.js';
+import {plant} from '../control/turn.js';
 // Bound the requested stride after pursuit, pressing and wall overrides.
 // These are reference velocities only. The solver owns the robot's momentum.
 export function pace(game,i){
-  const a=game.decision[i],q=game.live.qpos,n=i*36;
-  const v=game.brain.filtered[i],lunar=game.lunar;
+  const a=game.decision[i],q=game.live.qpos,n=game.gait[i].player?.q0??i*36;
+  const v=game.brain.filtered[i]??a.filtered,lunar=game.lunar;
   const cap=lunar?(game.boosters?1.60:.77):1.92;
+  longShot(game,i,a);
   const cmd=a.vel.slice();
   for(let k=0;k<2;k++){
     const sign=q[n+k]<0?-1:1;
@@ -25,4 +28,5 @@ export function pace(game,i){
   }
   const speed=Math.hypot(...cmd);
   a.vel=speed>cap?cmd.map(x=>x*cap/speed):cmd;
+  plant(game,i,v,a);
 }

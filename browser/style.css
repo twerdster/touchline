@@ -228,7 +228,7 @@ body[data-lab=true] #engine{border-color:var(--lime)}
 body[data-lab=true] #state{white-space:nowrap}
 @media(max-height:455px) and (min-width:508px){
  body[data-lab=true] .ribbon{display:flex;gap:6px;padding:4px 8px}
- body[data-lab=true] .ribbon>:not(#matchup){display:none}
+ body[data-local=false][data-lab=true] .ribbon>:not(#matchup){display:none}
  body[data-lab=true] #notice{top:calc(var(--top) + 60px)}
 }
 @media(max-height:455px) and (min-width:508px) and (max-width:779px){
@@ -251,3 +251,91 @@ body[data-lab=true] #state{white-space:nowrap}
 
 #resultsLink{color:#caf779;display:inline-block;font-weight:650;text-decoration:none;padding:3px 0}
 #resultsLink:hover,#resultsLink:focus-visible{text-decoration:underline}
+
+/* One native control per side. Keep the team buttons independent so either
+   visor can be toggled without opening the policy selector. */
+.aiPick{display:none}
+body[data-local=true] .score{border-radius:12px 12px 0 0}
+body[data-local=true] .ribbon{
+ position:relative;align-self:stretch;display:grid;grid-template-columns:1fr 1fr;justify-content:center;
+ height:45px;align-items:center;padding:4px 28%;gap:0 9px;letter-spacing:.1px;
+ background:var(--dark);border-radius:0 0 12px 12px;border-top:1px solid #ffffff12;
+}
+body[data-local=true] .ribbon :is(#matchLength,.timeDivider,span:empty,#matchup bdi){display:none}
+body[data-local=true] .ribbon :is(#period,#state,#github){display:block}
+body[data-local=true] .ribbon :is(#state,#matchup){justify-self:end}
+body[data-local=true] .ribbon :is(#period,#github){justify-self:start}
+body[data-local=true] .ribbon #period{white-space:nowrap;font-variant-numeric:tabular-nums}
+body[data-local=true] .ribbon #matchup:not([hidden]){display:flex;padding:3px 0;margin:0;gap:0}
+body[data-local=true] #matchup i{color:#e6eeee;font-weight:550}
+body[data-local=true] #github{font-size:inherit;margin:0;padding:3px 0}
+body[data-local=true] .ribbon:has(#matchup[hidden]) #github{grid-column:1/3;justify-self:center}
+body[data-local=true] .aiPick{
+ position:absolute;inset-block:0;display:flex;flex-direction:column;justify-content:center;
+ pointer-events:auto;cursor:pointer;width:28%;font-size:10px;line-height:1.15;gap:2px;letter-spacing:.2px;
+}
+.redPick{left:0;padding-left:13px;background:linear-gradient(90deg,#fd25411e,#fd25410a);color:#ff9fa8;border-bottom-left-radius:inherit}
+.bluePick{right:0;padding-right:13px;background:linear-gradient(-90deg,#439dff28,#439dff0d);color:#94cbff;text-align:right;border-bottom-right-radius:inherit}
+.aiPick bdi{color:#fff;font-size:12px;letter-spacing:0;white-space:nowrap;font-weight:650}
+.aiPick:after{content:"";border:solid currentColor;border-width:0 1.6px 1.6px 0;width:5px;height:5px;transform:rotate(45deg);position:absolute;top:10px}
+.redPick:after{right:10px}.bluePick:after{left:10px}
+.aiPick select{position:absolute;inset:0;width:100%;height:100%;appearance:none;opacity:0;font-size:16px}
+.aiPick:focus-within,.aiPick:hover{box-shadow:inset 0 0 0 1px currentColor}
+#settings .option{cursor:pointer;display:flex;align-items:center;margin:0;gap:9px;min-height:39px;font-weight:600}
+#settings .option input{margin:0;accent-color:var(--lime);width:17px;height:17px}
+.views{display:flex;justify-content:space-between;border-block:1px solid #ffffff18}
+#propTray{position:fixed;display:flex;align-items:center;justify-content:center;bottom:calc(var(--low) + 75px);left:50%;transform:translateX(-50%);border-radius:13px;padding:4px;gap:2px;z-index:3}
+#propTray button{height:36px;font-size:.82rem;border-radius:9px;padding-inline:11px}
+#propTray button[aria-pressed=true]{color:var(--dark);background:var(--lime)}
+#clearProps{color:var(--lime)}
+#propTray[hidden],body[data-cage=true] #propTray{display:none}
+#throwMarker{position:fixed;left:-18px;top:-18px;width:36px;height:36px;pointer-events:none;border:2px dashed white;border-radius:50%;background:#97e3ff3a;box-shadow:0 1px 5px #0006}
+#pitch.throwing{cursor:crosshair}
+body:has(.legend:not([hidden])) #propTray{bottom:calc(var(--low) + 119px)}
+@media(max-width:879px){
+ #quickBoost,#gravity,#scenery{top:calc(var(--top) + 105px)}
+ #notice,body[data-lab=true] #notice{top:calc(var(--top) + 151px)}
+}
+@media(max-width:695px),(max-height:530px){
+ body[data-local=true] .ribbon{height:41px;padding-inline:30%;gap:0 6px;font-size:10px}
+ body[data-local=true] .aiPick{font-size:9.5px;width:30%}
+ .redPick{padding-left:8px}.bluePick{padding-right:8px}
+ .aiPick bdi{font-size:11px}.aiPick:after{top:9px}
+ #propTray{bottom:calc(var(--low) + 62px)}
+ #propTray button{font-size:12px;padding:0 8px}
+ body:has(.legend:not([hidden])) #propTray{bottom:calc(var(--low) + 103px)}
+}
+@media(max-width:695px){
+ #quickBoost,#gravity,#scenery{top:calc(var(--top) + 89px)}
+ #notice,body[data-lab=true] #notice{top:calc(var(--top) + 133px)}
+}
+@media(max-width:507px) and (orientation:portrait){
+ body:has(#propTray:not([hidden])) .feed{bottom:calc(var(--low) + 116px)}
+ body:has(#propTray:not([hidden])):has(.legend:not([hidden])) .feed{bottom:calc(var(--low) + 162px)}
+ body[data-scenery=moon] .policyViews{top:calc(var(--top) + 133px)}
+}
+@media(max-width:363px){
+ body[data-local=true] .ribbon{font-size:9px;gap:0 4px}
+ .redPick{padding-left:6px}.bluePick{padding-right:6px}
+ .aiPick bdi{font-size:10px}
+ #propTray button{padding:0 6px}
+}
+@media(min-width:880px) and (max-height:530px){
+ body[data-local=true] .aiPick{padding-inline:12px}
+}
+@media(max-height:455px) and (min-width:508px) {
+ body[data-local=true] .ribbon>.aiPick{display:flex}
+ body[data-local=true] .ribbon #github{display:block}
+}
+@media(min-width:880px){
+ body[data-local=true] #notice{top:calc(var(--top) + 105px)}
+}
+@media(max-width:395px){
+ body:has(.legend:not([hidden])) #propTray{bottom:calc(var(--low) + 124px)}
+ body:has(#propTray:not([hidden])):has(.legend:not([hidden])) .feed{bottom:calc(var(--low) + 177px)}
+}
+@media(max-width:360px){
+ body[data-local=true] .scorearea{left:calc(50% - 22px)}
+}
+body:has(.feed:not([hidden])) #ballTarget.hint:not(.holding) #dragHint,
+body:has(.policyViews:not([hidden])) #ballTarget.hint:not(.holding) #dragHint{display:none}

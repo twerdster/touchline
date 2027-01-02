@@ -4,6 +4,24 @@
 
 Open **Match settings → Policy lab** to choose Red and Blue independently. The lab runs on the device. Selecting a coach makes four instructions available. Swap sides to change kickoff assignments. **Original 1.4** and **Start new match** return both players to the 1.4 controller. A shared URL preserves the lineup. Streaming from a Python host uses its own controller.
 
+## Passing in 1.6.0
+
+[Try the Park opening](https://twerdster.github.io/touchline/?v=27&scene=park&teams=2&seed=704) or [try the lunar opening](https://twerdster.github.io/touchline/?v=27&scene=moon&teams=3&seed=704&boosters=on). Pick a lead player with either AI Policy menu. This release retains the nine earlier actors and both learned ONNX controllers. The historical tables below describe their original evaluation builds.
+
+The new trainable component is an eight-coefficient logistic classifier, including its intercept. A deterministic simulator rolls a ball with uncertain speed and direction past two or three bounded runners with reaction delays. [Features](pass.js) describe the lane, receiving area, arrival error, time, pressure, remaining speed and range. A supervised fit used 32,000 examples and 80 epochs. It classified 77.44% of 5,000 held-out simplified situations correctly. The majority-class baseline got 65.84%. The cross-entropy was 0.5014. This is a prediction benchmark, separate from full-body match success.
+
+To reproduce the fit locally with Node, use a fresh directory. The script writes epoch metrics, periodic checkpoints, the held-out evaluation and the final [coefficients](pass-model.json).
+
+```sh
+run="$(mktemp -d)"
+node browser/league/train-pass.mjs "$run"
+cmp "$run/pass-model.json" browser/league/pass-model.json
+```
+
+[Squad](../control/squad.js) picks the nearest available chaser with hysteresis and chooses width or cover for the others. It scores forward destinations using the learned probability plus hand-authored pressure and alignment terms. [Kick search](../flight/kicks.js) tests different joint commands in a copied MuJoCo world. The full pass chain cannot be described as end-to-end reinforcement learning. No new motor, recovery, vision or obstacle network was trained.
+
+The match CSV distinguishes selected pass swings from directed ball departures and completions. To count a departure, the boot must deliver a substantial impact in the swing window, add speed toward its receiver and put the ball on a plausible line. The next independent player impact must be the intended teammate within 3.2 seconds after at least 0.75 m of travel. An interception, a later touch by the passer, a placement or a restart breaks the chain. A completion is a touch, with no guarantee of retaining possession. Formation 704 was chosen using short physical trials to show the behavior, so these results are demonstrations rather than an unbiased win-rate estimate.
+
 ## Auto in 1.5.1
 
 [Play on the Moon](https://twerdster.github.io/touchline/?v=26&scene=moon&boosters=on) · [Play in the park](https://twerdster.github.io/touchline/?v=26&scene=park) · [Training times](../public/league/networks.csv) · [Shared models](../public/league/base.csv) · [Opening tests](../public/league/openings.csv) · [Browser timings](../public/league/runtime.csv)

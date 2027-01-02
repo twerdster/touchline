@@ -52,9 +52,13 @@ export function buildThrusters(bodies){
   const alloy=new T.MeshStandardMaterial({color:0x6a727d,metalness:.6,roughness:.36,side:T.DoubleSide});
   const flame=plume(),led=new T.SphereGeometry(.008,10,6);
   const hot=new T.MeshBasicMaterial({color:0xe4fdff,toneMapped:false});
-  const packs=[16,46].map((id,index)=>{
-    const torso=bodies[id],pack=new T.Mesh(packShape,housing);
-    pack.name=(index?'Blue':'Red')+' · lunar descent pack';
+  const packs=[];
+  function add(torso){
+    const index=packs.length,pack=new T.Mesh(packShape,housing);
+    pack.name=(index%2?'Blue':'Red')+' · lunar descent pack';
+    // A teammate's torso was cloned with the lead player's pack. Bind a
+    // fresh set of gimbals, sharing the existing meshes' geometry and ink.
+    if(index>=2)torso.getObjectByName(pack.name)?.removeFromParent();
     pack.scale.setScalar(.78);pack.position.set(-.029,0,.042);
     pack.visible=false;pack.castShadow=true;torso.add(pack);
     const ports=[-1,1].map(sign=>{
@@ -64,12 +68,13 @@ export function buildThrusters(bodies){
       const core=new T.Mesh(led,hot);core.position.z=.043;bell.add(core);
       return {bell,core,exhaust,sign};
     });
-    return {torso,pack,ports};
-  });
+    packs.push({torso,pack,ports});
+  }
+  add(bodies[16]);add(bodies[46]);
   function frame(packet){
-    for(let i=0;i<2;i++){
+    for(let i=0;i<packs.length;i++){
       const {torso,pack,ports}=packs[i];
-      pack.visible=packet?.lunar===true&&packet.boosters!==false;
+      pack.visible=torso.visible&&packet?.lunar===true&&packet.boosters!==false;
       if(!pack.visible)continue;
       const power=T.MathUtils.clamp(packet.jets?.[i]||0,0,1);
       for(const {bell,core,exhaust,sign} of ports){
@@ -81,5 +86,5 @@ export function buildThrusters(bodies){
       }
     }
   }
-  return {frame,packs};
+  return {frame,packs,add};
 }

@@ -1,16 +1,26 @@
 # Touchline
 
-[Play on the Moon](https://twerdster.github.io/touchline/?v=26&scene=moon&gravity=moon&boosters=on) · [Play in the park](https://twerdster.github.io/touchline/?v=26&scene=park&seed=99) · [Download the source](https://github.com/twerdster/touchline/archive/refs/heads/main.zip)
+[Play on the Moon](https://twerdster.github.io/touchline/?v=27&scene=moon&gravity=moon&boosters=on) · [Play in the park](https://twerdster.github.io/touchline/?v=27&scene=park&seed=99) · [Download the source](https://github.com/twerdster/touchline/archive/refs/heads/main.zip)
 
 [![Touchline kickoff with two humanoids, Earth and the lunar outpost](browser/dist/media/kickoff.jpg)](https://twerdster.github.io/touchline/)
 
 [Watch the highlights](https://twerdster.github.io/touchline/media/highlights.mp4) · [Download the offline player](https://github.com/twerdster/touchline/releases/latest/download/Touchline-Offline.zip) · [Full match and highlights](https://github.com/twerdster/touchline/releases/tag/v1.0.0)
 
+## Team play in 1.6.0
+
+[2v2 in the Park](https://twerdster.github.io/touchline/?v=27&scene=park&teams=2&seed=704) · [3v3 on the Moon](https://twerdster.github.io/touchline/?v=27&scene=moon&teams=3&seed=704&boosters=on) · [Look through the AI view](https://twerdster.github.io/touchline/?v=27&scene=park&vision=on&targets=on&red=sight&blue=vision&seed=99) · [Try a hurdle in slow motion](https://twerdster.github.io/touchline/?v=27&scene=park&seed=99&props=on&drop=hurdle&speed=0.5)
+
+Choose **AI Policy** under either team color to switch its lead robot during a match. Each team defends the goal in its own color. Drag a robot to pull it off balance, or move the ball to make everyone replan. In **Match settings**, choose one, two or three players per side and start a new match. In pairs and trios the extra robots spread out, offer a pass or cover the goal. **Diagonal pass** sets the opening positions. Defenders can intercept and the kicker can miss.
+
+**AI view** shows what each lead policy uses. **Target poses** draws the planned body positions. Turn on **Throw obstacles** at kickoff, then select a hurdle, chair, table or fridge and tap or swipe the pitch. Robots can push off and tuck a foot over a low beam. They try to steer around tall furniture. The Park collects scuffs as they play. Turn on sound for ball impacts and the crowd.
+
+The new [passing model](browser/league/README.md#passing-in-160) estimates interception risk. Physical contact decides where the ball goes. The body and get-up networks are unchanged. Team games take more CPU time. For smoother play on older phones, start with 1v1. [Download measurements](https://github.com/twerdster/touchline/releases/tag/v1.6.0) or read the [controls and testing guide](browser/README.md).
+
 ## Automatic lineups in 1.5.1
 
 [Play the lunar specialist](https://twerdster.github.io/touchline/?v=26&scene=moon&seed=2027&boosters=on&red=lunar&blue=classic) · [Try a visual instruction](https://twerdster.github.io/touchline/?v=26&scene=park&seed=99&red=sight&blue=classic&coach=shoot) · [Compare all nine](https://twerdster.github.io/touchline/league/index.html?v=26) · [Download trained actors](https://github.com/twerdster/touchline/releases/download/v1.5.0/Touchline-Policies.zip)
 
-**Auto follows gravity.** In lunar gravity both robots run the Lunar specialist. In Earth gravity Red uses Coach and Blue uses Limited sight. Tap the matchup under the clock to open **Policy lab**. Choose a named controller to keep it through gravity switches, or **Use auto** to restore the defaults. Apply picks with **Start new match**. The Python host keeps its own controls.
+**Auto follows gravity.** In lunar gravity both robots run the Lunar specialist. In Earth gravity Red uses Coach and Blue uses Limited sight. Tap **Policy lab** under the clock for coaching instructions. Choose a named controller to keep it through gravity switches, or **Use auto** to restore the defaults. Apply picks with **Start new match**. The Python host keeps its own controls.
 
 Try the new **Quick exchange** Moon opening. In the test match, the two robots scored a goal each in the first 12 seconds. Drag the ball to change the play or turn on Paths to see the defender replan. [See the opening tests, training times and browser speeds](https://twerdster.github.io/touchline/league/index.html?v=26#networks).
 
@@ -29,6 +39,7 @@ The original Touchline code is licensed under the [Apache License, Version 2.0](
 | Body control | NVIDIA trained the [G1 tracker](assets/tracker/MODEL_CARD.md) with [ProtoMotions](https://github.com/NVlabs/ProtoMotions) in [Isaac Lab](https://github.com/isaac-sim/IsaacLab), using [PPO](https://arxiv.org/abs/1707.06347) and an [adversarial motion prior](https://xbpeng.github.io/projects/AMP/) on [BONES-SEED](https://huggingface.co/datasets/bones-studio/seed). The pretrained tracker follows reference poses at up to 50 Hz. |
 | Getting up | [ovc24’s G1 getup_v8](assets/getup/README.md) controls 23 joints after a fall. It was trained with [RSL-RL](https://github.com/leggedrobotics/rsl_rl) PPO in [mjlab](https://github.com/mujocolab/mjlab). Both players use the same frozen actor and keep their own observation history. |
 | Footwork and tactics | [MotionBricks](https://github.com/NVlabs/motionbricks) generated seven reference cycles offline. A mirrored sidestep supplies the eighth clip. Touchline [plans attacks and defense](browser/src/tactics.js) and [tests foot contacts](browser/src/strike.js) in simulation. |
+| Passing | A [logistic model](browser/league/pass.js) trained on 32,000 simulated passing situations estimates the chance of reaching a teammate. [Team tactics](browser/control/squad.js) combine that estimate with progress and pressure. |
 | Lunar boosters | A [NumPy](https://numpy.org/) cross-entropy search with a frozen [MimicNow](https://github.com/wangyenjen/MimicNow) tracker fitted the [Sport thrust controller](browser/flight/boost.js). The browser uses the fitted coefficients with BONES-SEED. |
 | Runtime | [MuJoCo](https://github.com/google-deepmind/mujoco) simulates contact and motors at 200 Hz. [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) evaluates the tracker, and [Three.js](https://github.com/mrdoob/three.js) draws the match. |
 

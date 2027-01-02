@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 process.chdir(path.dirname(fileURLToPath(import.meta.url)));
 fs.mkdirSync('dist',{recursive:true});
 const assets={mujoco:'node_modules/@mujoco/mujoco/mujoco.wasm',ort:'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm',tracker:'public/tracker.onnx',getup:'../assets/getup/policy.onnx',gait:'public/gait.json',pitch:'public/pitch.json',match:'public/match.xml',ball:'public/ball.xml',arena:'public/arena.glb'};
-const opts={absWorkingDir:process.cwd(),loader:{'.jpg':'dataurl'},bundle:true,minify:true,legalComments:'inline',format:'iife',define:{'import.meta.url':'self.location.href'},target:'es2022',platform:'browser',write:false,external:['module','node:*','fs','path','url','worker_threads']};
+const opts={absWorkingDir:process.cwd(),loader:{'.jpg':'dataurl','.mp3':'dataurl'},bundle:true,minify:true,legalComments:'inline',format:'iife',define:{'import.meta.url':'self.location.href'},target:'es2022',platform:'browser',write:false,external:['module','node:*','fs','path','url','worker_threads']};
 const worker=(await build({...opts,entryPoints:['src/worker.js']})).outputFiles[0].contents;
 const compressed={};
 for(const [name,src] of Object.entries({...assets,worker:null})){

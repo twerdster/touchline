@@ -17,7 +17,7 @@ export function place(match,x,y,kind='return') {
   if(!Number.isFinite(x)||!Number.isFinite(y)||match.direction||match.tick>=9000)return false;
   trial.qpos.set(q);
   for(const [a,b] of sites(x,y,7.28,4.90,.16)){
-    if([0,36].some(j=>hypot(a-q[j],b-q[j+1])<.48))continue;
+    if((match.cfg?.players.map(p=>p.q0)??[0,36]).some(j=>hypot(a-q[j],b-q[j+1])<.48))continue;
     trial.qpos.set([a,b,.11,1,0,0,0],72);
     mj.mj_fwdPosition(m,trial);
     const contacts=trial.contact,ids=m.geom_bodyid;
@@ -29,11 +29,12 @@ export function place(match,x,y,kind='return') {
       }
     } finally {contacts.delete()}
     if(blocked)continue;
-    q.set(trial.qpos.subarray(72),72);d.qvel.fill(0,70);d.qacc_warmstart.fill(0,70);
+    q.set(trial.qpos.subarray(72,79),72);d.qvel.fill(0,70,76);d.qacc_warmstart.fill(0,70,76);
     match.pending=0;match.out=null;
     const brain=match.brain;
     brain.clearShot();brain.mark=[a,b];brain.reached=false;brain.lastMove=brain.tick;brain.next=brain.tick;brain.advantageTicks=0;brain.plan=null;
-    for(let i=0;i<2;i++)match.cancelStrike(i);
+    match.squad?.interrupt();
+    for(let i=0;i<(match.count??2);i++)match.cancelStrike(i);
     // Refresh FK on interactive edits without changing the players' solver state.
     if(kind==='placement')mj.mj_kinematics(m,d);
     else mj.mj_forward(m,d);

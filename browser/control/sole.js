@@ -9,7 +9,8 @@ export function surface(model,profile){
  if(!model.pair_solimp||!model.pair_friction||!model.pair_dim)throw Error('MuJoCo pair parameters missing');
  const floor=model.geom('floor'),floorId=floor.id;floor.delete();
  let count=0;
- for(const team of ['a','d'])for(const side of ['left','right'])for(let j=1;j<=7;j++){
+ for(let i=0;i<(model.nu/29||2);i++)for(const side of ['left','right'])for(let j=1;j<=7;j++){
+  const team=i<2?['a','d'][i]:'team'+i;
   const shoe=model.geom(team+'_'+side+'_foot'+j+'_collision'),id=shoe.id;shoe.delete();
   for(let k=0;k<model.npair;k++){
     const a=model.pair_geom1[k],b=model.pair_geom2[k];
@@ -22,5 +23,5 @@ export function surface(model,profile){
     count++;
   }
  }
- if(count!==28)throw Error('Missing explicit floor pair');
+ if(count!==14*(model.nu/29||2))throw Error('Missing explicit floor pair');
 }

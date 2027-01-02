@@ -58,6 +58,12 @@
     </div>
   </article>
   <article>
+    <div><h3>Team play</h3><small>Touchline · local supervised fit</small></div>
+    <div><p>Teams estimate interception risk with eight learned coefficients. The fit used 32,000 simulated situations. A planner assigns support and cover, then tests kicks in MuJoCo. The next player must make physical contact to complete a pass.</p>
+      <nav aria-label="Passing model"><a href="https://github.com/twerdster/touchline/blob/main/browser/league/train-pass.mjs">Training code</a><a href="https://github.com/twerdster/touchline/blob/main/browser/control/squad.js">Team planner</a></nav>
+    </div>
+  </article>
+  <article>
     <div><h3>Body control</h3><small>Pretrained by NVIDIA</small></div>
     <div><p>At 50 updates per second, one learned controller gives each robot 29 joint targets. NVIDIA trained the G1 tracker in Isaac Lab using proximal policy optimization (PPO) and an adversarial motion prior (AMP) on BONES-SEED motion retargeted to the G1.</p>
       <nav aria-label="Tracker training"><a href="https://github.com/NVlabs/ProtoMotions">ProtoMotions</a><a href="https://github.com/NVlabs/ProtoMotions/tree/ad3be4df7d0841c30d2cb1e26d2a60262ce43b6d/data/pretrained_models/motion_tracker/g1-bones-deploy">G1 tracker</a><a href="https://github.com/isaac-sim/IsaacLab">Isaac Lab</a><a href="https://huggingface.co/datasets/bones-studio/seed">BONES-SEED data</a><a href="https://arxiv.org/abs/1707.06347">PPO paper</a><a href="https://xbpeng.github.io/projects/AMP/">AMP project</a></nav></div>
@@ -105,6 +111,7 @@
       <nav aria-label="Blue Marble"><a href="https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/">NASA imagery and credits</a></nav></div>
   </article>
   <h2>Players and movement</h2>
+  <p>Ball impacts and crowd effects were created for Touchline with OpenAI Sound. They play locally from a compressed audio sprite.</p>
   <article>
     <div><h3>Optimus exterior</h3><small>Russell Ambriz · 2026</small></div>
     <div><p>Touchline adapts Ambriz’s community Gen 3 design to the G1 skeleton. The visor, boots, leg panels and team markings were reshaped or recolored for this simulation. The model supplies no Tesla engineering or performance data.</p>

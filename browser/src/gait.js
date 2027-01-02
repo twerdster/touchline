@@ -1,3 +1,4 @@
+import {plantMotors} from '../control/turn.js';
 // Browser equivalent of cycle_stream.py, tracker.py and the extra lean in
 // Athletic.control. This class never writes to the simulated pose or velocity.
 const {abs, atan2, sin, cos, hypot, exp, min, max, PI} = Math;
@@ -109,6 +110,7 @@ export class Gait {
     const speed=hypot(vx,vy);
     let target=atan2(face[1],face[0]);
     if (speed > .1) target += clip((speed-.38)/1.02,0,.94)*wrap(atan2(vy,vx)-target);
+    if(this.plant)target=this.plant.heading;
     const angle=wrap(target-heading);
     const c=cos(heading), s=sin(heading);
     const forward=c*vx+s*vy, lateral=-s*vx+c*vy;
@@ -121,12 +123,17 @@ export class Gait {
     const scale=min(1,.10*min(count/35,1)/max(hypot(ax,ay),1e-6));
     this.lx += .15*(ax*scale-this.lx);
     this.ly += .15*(ay*scale-this.ly);
+    // As the lead foot catches, ask the tracker to keep the pelvis behind
+    // the plant in world coordinates even while turning to the new lane.
+    const yawSpeed=this.plant?3:2.5;
+    const brake=this.plant?this.plant.depth*.13:0;
+    const lx=.5*this.lx-brake*(this.plant?.x??0),ly=.5*this.ly-brake*(this.plant?.y??0);
     let phase=this.phase;
     for (let k=0;k<WINDOW;k++) {
       const out=frames[k];
       out.fill(0);
       const t=k*DT;
-      const yaw=heading+clip(angle,-2.5*t,2.5*t);
+      const yaw=heading+clip(angle,-yawSpeed*t,yawSpeed*t);
       const phaseSample=(phase%1)*SAMPLES;
       const i=Math.floor(phaseSample), alpha=phaseSample-i;
       const from=i*WIDTH, to=((i+1)%SAMPLES)*WIDTH;
@@ -149,7 +156,7 @@ export class Gait {
       out[1]=qpos[q0+1]+t*vy;
       const p=pitch+leanFade[k]*(this.pitch-pitch);
       const r=roll+leanFade[k]*(this.roll-roll);
-      orient(out,yaw,p,r,.5*this.lx,.5*this.ly);
+      orient(out,yaw,p,r,lx,ly);
       if (k===1) {
         this.phase=phase%1;
         this.heading=yaw;
@@ -195,6 +202,11 @@ export class Gait {
   }
 
   apply(ctrl,angles) {
+    if(this.plant){
+      this.braced??=new Float32Array(29);
+      this.braced.set(angles);angles=this.braced;
+      plantMotors(this.plant,angles);
+    }
     const ids=this.player.aids;
     for (let j=0;j<29;j++) ctrl[ids[j]]=angles[j];
   }
