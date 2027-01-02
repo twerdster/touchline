@@ -13,7 +13,7 @@ import {gravity} from '../src/gravity.js';
 import {surface} from './sole.js';
 
 export class Football extends Match {
-  // Precompile the alternate collision model. The four free objects are
+  // Precompile the alternate collision model. The free objects are
   // appended after every player and the ball, preserving their index layout.
   prepareObjects(){
     if(this.alternate)return;

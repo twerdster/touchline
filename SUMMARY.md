@@ -12,6 +12,12 @@ Start with [README.md](README.md) to play, install the Python environment or ver
 
 The repository keeps source and tests on `main`. The standalone GitHub Pages site uses a subtree split of `browser/dist` on `gh-pages`. The [browser guide](browser/README.md) covers building, testing and publication. The Python host reads its bundled viewer from `browser/dist`.
 
+## Kitchen sink in 1.7.1
+
+[Park](https://twerdster.github.io/touchline/?v=29&scene=park&seed=99&props=on&drop=sink) · [Moon](https://twerdster.github.io/touchline/?v=29&scene=moon&seed=99&props=on&drop=sink) · [Offline player](https://github.com/twerdster/touchline/releases/download/v1.7.1/Touchline-Offline.zip)
+
+Use **Throw → Kitchen sink** or **Sink** on a narrow screen. The 24 kg prop uses an open compound collider in `browser/control/obstacles.js` and a single merged mesh from `browser/src/sink.js`. Five objects can coexist, one of each kind. The optional physics model is active between the first throw and Clear. Ordinary play, training weights and the Python host are unchanged. The browser checks cover kickoff links, six tray sizes, live drags, rethrows, and a physical catch in the open bowl. See [browser tests](browser/README.md#verifying-the-guide-and-live-edits).
+
 ## Inside the AI in 1.7.0
 
 [Park pairs](https://twerdster.github.io/touchline/?v=28&scene=park&teams=2&seed=704) · [Lunar one-two](https://twerdster.github.io/touchline/?v=28&scene=moon&teams=3&seed=704&boosters=on) · [AI guide](https://twerdster.github.io/touchline/guide/index.html?v=28&scene=park&teams=2&red=sight&blue=vision) · [Downloads](https://github.com/twerdster/touchline/releases/tag/v1.7.0)

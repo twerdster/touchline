@@ -27,17 +27,17 @@ test('Playground contacts, motor commands and free-base forces',async t=>{
       assert.ok(o.command({type:'tug',release:true}));
       assert.ok(Math.hypot(f[35],f[36])<1e-7);assert.equal(o.snapshot(),null);
     });
-    await t.test('four independent rigid bodies settle on the field and render at solver poses',async()=>{
+    await t.test('five independent rigid bodies settle on the field and render at solver poses',async()=>{
       init();
       const initial=Array.from(d.qpos.subarray(0,79));
       assert.equal(o.command({type:'throw',kind:'unknown',x:0,y:0}),false);
       for(const item of o.items){
-        assert.ok(o.command({type:'throw',kind:item.kind,x:-4.5+item.i*3,y:3.5}));
+        assert.ok(o.command({type:'throw',kind:item.kind,x:-5+item.i*2.5,y:3.5}));
         assert.equal(g.model.body_gravcomp[item.b],0);
         assert.ok(Math.abs(g.model.body_mass[item.b]-furniture[item.kind].mass)<1e-4);
       }
       assert.deepEqual(Array.from(d.qpos.subarray(0,79)),initial);
-      assert.equal(o.snapshot().items.length,4);
+      assert.equal(o.snapshot().items.length,5);
       for(let n=0;n<94;n++)await g.step();
       const view=new Props({add(){}});
       const packet=o.snapshot();view.frame(packet);
@@ -98,6 +98,37 @@ test('Playground contacts, motor commands and free-base forces',async t=>{
         }
         else assert.ok(offset>.5,'no room for the body to pass the fridge');
       }
+    });
+  }finally{await g.close()}
+});
+
+test('the kitchen sink catches a falling ball inside its open bowl',async t=>{
+  const g=await simulation({props:true});
+  try{
+    for(const lunar of [false,true])await t.test(lunar?'Moon':'Park',async()=>{
+      g.start(99,lunar,lunar);
+      const o=g.obstacles,d=g.live,m=g.model;
+      assert.ok(o.command({type:'throw',kind:'sink',x:-4,y:3}));
+      const {q,b}=o.items.find(item=>item.kind==='sink');
+      // Drop it clear of both players. Let the model settle first, then
+      // release a stationary ball over the open half away from the tap.
+      for(let j=0;j<400;j++)g.mj.mj_step(m,d);
+      const x=d.qpos[q]-.04,y=d.qpos[q+1]+.20;
+      d.qpos.set([x,y,.43,1,0,0,0],72);d.qvel.fill(0,70,76);
+      g.mj.mj_forward(m,d);
+      for(let j=0;j<400;j++)g.mj.mj_step(m,d);
+      assert.ok(Math.hypot(d.qpos[72]-x,d.qpos[73]-y)<.09,'ball left the bowl');
+      // The floor is 4 cm thick and the radius is 11 cm.
+      assert.ok(Math.abs(d.qpos[74]-.15)<.004,'ball must settle below the rim, above the turf');
+      const cs=d.contact,ids=m.geom_bodyid;
+      try{
+        let resting=false;
+        for(let k=0;k<cs.size();k++){
+          const c=cs.get(k),a=ids[c.geom1],z=ids[c.geom2];c.delete();
+          if((a===61&&z===b)||(z===61&&a===b))resting=true;
+        }
+        assert.ok(resting,'ball has no physical sink contact');
+      }finally{cs.delete()}
     });
   }finally{await g.close()}
 });

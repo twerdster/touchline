@@ -286,6 +286,11 @@ body[data-local=true] .aiPick{
 .views{display:flex;justify-content:space-between;border-block:1px solid #ffffff18}
 #propTray{position:fixed;display:flex;align-items:center;justify-content:center;bottom:calc(var(--low) + 75px);left:50%;transform:translateX(-50%);border-radius:13px;padding:4px;gap:2px;z-index:3}
 #propTray button{height:36px;font-size:.82rem;border-radius:9px;padding-inline:11px}
+#propTray [data-kind="sink"]{gap:3px}
+@media(max-width:379px){
+ #propTray [data-kind="sink"] span{display:none}
+ #propTray [data-kind="sink"]{text-transform:capitalize}
+}
 #propTray button[aria-pressed=true]{color:var(--dark);background:var(--lime)}
 #clearProps{color:var(--lime)}
 #propTray[hidden],body[data-cage=true] #propTray{display:none}
@@ -318,7 +323,7 @@ body:has(.legend:not([hidden])) #propTray{bottom:calc(var(--low) + 119px)}
  body[data-local=true] .ribbon{font-size:9px;gap:0 4px}
  .redPick{padding-left:6px}.bluePick{padding-right:6px}
  .aiPick bdi{font-size:10px}
- #propTray button{padding:0 6px}
+ #propTray button{padding:0 5px}
 }
 @media(min-width:880px) and (max-height:530px){
  body[data-local=true] .aiPick{padding-inline:12px}

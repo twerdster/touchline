@@ -3,6 +3,7 @@ import test from 'node:test';
 import {simulation} from '../league/sim.mjs';
 import {automatic} from '../league/lineup.js';
 import {Squad} from './squad.js';
+import {PROP_COUNT} from './obstacles.js';
 import {passFeatures,chance} from '../league/pass.js';
 import model from '../league/pass-model.json' with {type:'json'};
 
@@ -64,7 +65,7 @@ test('trios keep their ball and obstacle addresses, release tugs and re-resolve 
   const g=await simulation({size:3,props:true});
   try{
     g.start(2620,true,true,'auto',automatic);
-    assert.equal(g.model.nq,251);assert.equal(g.model.nbody,186);assert.equal(g.pitch.toes.length,12);
+    assert.equal(g.model.nq,223+7*PROP_COUNT);assert.equal(g.model.nbody,182+PROP_COUNT);assert.equal(g.pitch.toes.length,12);
     const o=g.obstacles;
     assert.ok(o.command({type:'throw',kind:'chair',x:5,y:-2}));
     assert.ok(o.command({type:'tug',player:5,x:3,y:4}));

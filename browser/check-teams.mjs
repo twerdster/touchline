@@ -40,7 +40,7 @@ try{
    const shot=async k=>{if(out)await page.screenshot({path:out+'/'+label+'-'+k+'.jpg',quality:90})};
    const wait=async fn=>page.waitForFunction(fn,undefined,{timeout:35000});
    const open=async q=>{
-     const u=new URL(root);u.search='?v=28&'+q;
+     const u=new URL(root);u.search='?v=29&'+q;
      await page.goto(u.href,{waitUntil:'domcontentloaded'});
      await wait(()=>f?.t>.12&&document.querySelector('#load').hidden);
    };
@@ -62,12 +62,12 @@ try{
      await tap('engine');await page.selectOption('#teamSize','3');await tap('playground');await tap('targets');await tap('kickoff');
      await wait(()=>f.generation===2&&f.xyz.length===1274&&f.future?.length===546&&f.t>.2);
      await tap('play');await shot('trio');
-     for(const k of ['hurdle','chair','table','fridge']){
-       const index=['hurdle','chair','table','fridge'].indexOf(k);
+     for(const [index,k] of ['hurdle','chair','table','fridge','sink'].entries()){
        await page.locator('button[data-kind="'+k+'"]').tap();
-       await page.touchscreen.tap(90+index*68,435+index*32);
+       await page.touchscreen.tap(70+index*62,425+index*31);
        await page.waitForFunction(n=>f.props?.items.length===n,index+1);
      }
+     assert.equal(await page.evaluate(()=>f.props.items.at(-1).kind),'sink');
      await tap('play');await wait(()=>f.t>1.9);await shot('playground');
      await tap('clearProps');await wait(()=>!f.props?.items.length);
      await tap('scenery');await wait(()=>f.lunar&&f.jets.length===6);
@@ -112,6 +112,25 @@ try{
      assert.ok(cleared.at>cleared.x+.4&&cleared.z>.56&&!cleared.down);
      assert.deepEqual([...errors,...await page.evaluate(()=>issues)],[]);
      console.log(label,'lunar 3v3 pass and Park hurdle positions verified');
+     for(const venue of ['park','moon']){
+       await open('scene='+venue+'&seed=99&props=on&drop=sink');
+       await wait(()=>f.t>1.16&&f.props?.items[0]?.kind==='sink');
+       await tap('play');
+       await shot(venue+'-sink');
+       assert.ok(await page.evaluate(()=>f.props.items[0].q.every(Number.isFinite)));
+       if(venue==='park')for(const [width,height] of [[320,568],[375,667],[390,844],[568,320],[844,390],[1280,800]]){
+         await page.setViewportSize({width,height});
+         await page.waitForTimeout(100);
+         const hit=await page.locator('#propTray button').evaluateAll(buttons=>buttons.filter(b=>{
+           const r=b.getBoundingClientRect();
+           return r.left>=0&&r.right<=innerWidth&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+         }).length);
+         assert.equal(hit,6,'throw menu at '+width);
+       }
+       await page.setViewportSize({width:390,height:844});
+     }
+     assert.deepEqual([...errors,...await page.evaluate(()=>issues)],[]);
+     console.log(label,'sink kickoff in both venues and six tray layouts passed');
    }catch(e){await shot('error');console.error(errors,await page.evaluate(()=>({issues,t:f?.t,items:f?.props?.items.length,samples,tugs,contacts})));throw e}
    finally{await page.close()}
  }

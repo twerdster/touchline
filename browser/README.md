@@ -2,11 +2,11 @@
 
 [Start a match](https://twerdster.github.io/touchline/) or serve `browser/dist` over HTTP as described in the [project guide](../README.md). The local mode runs MuJoCo and ONNX Runtime in a Web Worker. The [Python host](SERVER.md) can instead stream poses over a WebSocket.
 
-## Team play in 1.7.0
+## Team play in 1.7.1
 
 Tap **AI guide** by the bottom controls. Both teams, gravity and coaching command carry over. The guide contains saved example decisions from the actual browser controllers. Pick either color and compare the same three situations. For a live picture of the signals use **Match settings → AI view**. Head cams are separate spectator views. The schematic field in the guide is a teaching aid.
 
-**Throw** opens a tray immediately. Choose a chair, table, fridge or hurdle and tap the pitch or drag to throw. Tap the highlighted type again to disarm it. The worker precompiles a second physics model with four free bodies. It switches models on the first throw and switches back on Clear, preserving the clock, player state and ball. Ordinary matches skip the cost of simulating unused furniture. A throw consumes the selection. **Clear** removes the objects. A full 3D ray test also lets you pull an object that has tipped on its side. Live pulls use bounded horizontal forces. The camera stays still while the ball or a body is held, then resumes tracking. Open ground remains available to orbit.
+**Throw** opens a tray immediately. Choose a chair, table, fridge, kitchen sink or hurdle and tap the pitch or drag to throw. Tap the highlighted type again to disarm it. The worker precompiles a second physics model with five free bodies. It switches models on the first throw and switches back on Clear, preserving the clock, player state and ball. Ordinary matches skip the cost of simulating unused furniture. A throw consumes the selection. **Clear** removes the objects. A full 3D ray test also lets you pull an object that has tipped on its side. Live pulls use bounded horizontal forces. The camera stays still while the ball or a body is held, then resumes tracking. Open ground remains available to orbit.
 
 A dotted lane marks setup, long dashes mark a directed kick and the solid line joins two measured contacts. The small ring shows the target or the actual receipt. Tap **Passes** for each team's completion count and attempts. Receivers now run to a predicted interception point, avoid tackling the incoming pass and can play a first-time return. A defender can disrupt both legs.
 
@@ -20,8 +20,9 @@ Use the size selector beside Throw for an immediate new match or choose **Player
 | `seed=704` | Diagonal pass. This selects pairs when size is omitted. The opening shape encourages an exchange. The solver must still make the contacts. |
 | `vision=on` | AI view. The two lead players show their current action and policy input. Hollow marks indicate estimates. Visual coach shows its four-channel semantic image. |
 | `targets=on` | Render frame eight of each player's actual gait window with forward kinematics in separate scratch data. It is a reference, before residual strikes or contact, about 160 ms ahead at full cadence. |
-| `props=on` | Show the throw tray on load. Select a kind, then tap a landing point or drag to set the launch velocity. Selecting the same kind again reuses its body. Clear removes all four. |
-| `props=on&drop=hurdle&scene=park&seed=99&speed=0.5` | Throw a low hurdle into the opening run and watch at half speed. Change the object to chair, table or fridge to test avoidance. |
+| `props=on` | Show the throw tray on load. Select a kind, then tap a landing point or drag to set the launch velocity. Selecting the same kind again reuses its body. Clear removes all five. |
+| `props=on&drop=hurdle&scene=park&seed=99&speed=0.5` | Throw a low hurdle into the opening run and watch at half speed. Change the object to chair, table, fridge or sink to test avoidance. |
+| `props=on&drop=sink&scene=park&seed=99` | Drop the kitchen sink in the opening lane. On a narrow phone its button reads **Sink**. The hollow bowl can catch the ball. |
 
 Dragging a robot applies a horizontal spring with a force limit of 185 N on Earth or 83 N on the Moon. Release, cancel, tab switches and pauses remove it. Dragging the ball takes priority at close range. A throw or a pull never writes a player pose. The obstacle planner estimates the top and footprint of each rigid body in the direction of travel. This uses simulator state. Tall objects call for avoidance, and an upright runner with a loaded leg can attempt a hop over the 6.5 cm beam. Contact and falls are possible.
 
@@ -252,4 +253,4 @@ The published branch includes the static build, its licenses and a short highlig
 
 Run `node browser/public/guide/replay.mjs` after changing actor weights, then rebuild. The generator embeds the three examples in the HTML so the offline guide has no model downloads or network dependency. Put the entire `guide` folder from the distribution next to the offline player alongside `licenses` and `league`.
 
-Set `HOST_ORIGIN` to a server with a trailing slash, `OFFLINE_PATH` to the extracted Touchline.html and `CHECKS_DIR` to a writable evidence folder. Run `node browser/check-teams.mjs` followed by `node browser/live-check.mjs`. Also run `node browser/check-guide.mjs` for team sizes, counted passes, both input types and navigation back to the player. These use a touch viewport. The live check observes each worker tick while the ball and a fridge are dragged. It fails on an unexpected pause, placement or reset.
+Set `HOST_ORIGIN` to a server with a trailing slash, `OFFLINE_PATH` to the extracted Touchline.html and `CHECKS_DIR` to a writable evidence folder. Run `node browser/check-teams.mjs` followed by `node browser/live-check.mjs`. Also run `node browser/check-guide.mjs` for team sizes, counted passes, both input types and navigation back to the player. These use a touch viewport. The live check observes each worker tick while the ball, fridge and kitchen sink are dragged. It fails on an unexpected pause, placement or reset.

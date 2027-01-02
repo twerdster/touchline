@@ -1,10 +1,14 @@
 # Touchline
 
-[Play on the Moon](https://twerdster.github.io/touchline/?v=28&scene=moon&gravity=moon&boosters=on) · [Play in the park](https://twerdster.github.io/touchline/?v=28&scene=park&teams=2&seed=704) · [Download the source](https://github.com/twerdster/touchline/archive/refs/heads/main.zip)
+[Play on the Moon](https://twerdster.github.io/touchline/?v=29&scene=moon&gravity=moon&boosters=on) · [Play in the park](https://twerdster.github.io/touchline/?v=29&scene=park&teams=2&seed=704) · [Download the source](https://github.com/twerdster/touchline/archive/refs/heads/main.zip)
 
 [![Touchline kickoff with two humanoids, Earth and the lunar outpost](browser/dist/media/kickoff.jpg)](https://twerdster.github.io/touchline/)
 
 [Watch the highlights](https://twerdster.github.io/touchline/media/highlights.mp4) · [Download the offline player](https://github.com/twerdster/touchline/releases/latest/download/Touchline-Offline.zip) · [Full match and highlights](https://github.com/twerdster/touchline/releases/tag/v1.0.0)
+
+**Throw the kitchen sink** · [Park](https://twerdster.github.io/touchline/?v=29&scene=park&seed=99&props=on&drop=sink) · [Moon](https://twerdster.github.io/touchline/?v=29&scene=moon&seed=99&props=on&drop=sink)
+
+Tap **Throw → Kitchen sink** during a match. Tap the pitch to drop it or swipe to launch it. You can drag it as the game continues. On smaller screens look for **Sink**.
 
 ## Watch the AI work in 1.7.0
 
@@ -16,11 +20,11 @@ Fresh browser matches open 2v2. A dotted line shows the intended pass and a soli
 
 ## Team play
 
-[2v2 in the Park](https://twerdster.github.io/touchline/?v=28&scene=park&teams=2&seed=704) · [3v3 on the Moon](https://twerdster.github.io/touchline/?v=28&scene=moon&teams=3&seed=704&boosters=on) · [Look through the AI view](https://twerdster.github.io/touchline/?v=28&scene=park&vision=on&targets=on&red=sight&blue=vision&seed=99) · [Try a hurdle in slow motion](https://twerdster.github.io/touchline/?v=28&scene=park&seed=99&props=on&drop=hurdle&speed=0.5)
+[2v2 in the Park](https://twerdster.github.io/touchline/?v=29&scene=park&teams=2&seed=704) · [3v3 on the Moon](https://twerdster.github.io/touchline/?v=29&scene=moon&teams=3&seed=704&boosters=on) · [Look through the AI view](https://twerdster.github.io/touchline/?v=29&scene=park&vision=on&targets=on&red=sight&blue=vision&seed=99) · [Try a hurdle in slow motion](https://twerdster.github.io/touchline/?v=29&scene=park&seed=99&props=on&drop=hurdle&speed=0.5)
 
 Choose **AI Policy** under either team color to switch its lead robot during a match. Each team defends the goal in its own color. Drag a robot to pull it off balance, or move the ball to make everyone replan. In **Match settings**, choose one, two or three players per side and start a new match. In pairs and trios the extra robots spread out, offer a pass or cover the goal. **Diagonal pass** sets the opening positions. Defenders can intercept and the kicker can miss.
 
-**AI view** shows what each lead policy uses. **Target poses** draws the planned body positions. Tap **Throw** during play, select a hurdle, chair, table or fridge and tap or swipe the pitch. Robots can push off and tuck a foot over a low beam. They try to steer around tall furniture. Drag the ball, a robot or furniture without pausing. Release to let inertia take over. Pause before dragging the ball for a precise placement. The Park collects scuffs as they play. Turn on sound for ball impacts and the crowd.
+**AI view** shows what each lead policy uses. **Target poses** draws the planned body positions. Tap **Throw** during play, select a hurdle, chair, table, fridge or kitchen sink and tap or swipe the pitch. Robots can push off and tuck a foot over a low beam. They try to steer around tall furniture. Drag the ball, a robot or furniture without pausing. Release to let inertia take over. Pause before dragging the ball for a precise placement. The Park collects scuffs as they play. Turn on sound for ball impacts and the crowd.
 
 The new [passing model](browser/league/README.md#passing-in-170) estimates interception risk. Physical contact decides where the ball goes. The body and get-up networks are unchanged. Team games take more CPU time. For smoother play on older phones, start with 1v1. [Download measurements](https://github.com/twerdster/touchline/releases/tag/v1.7.0) or read the [controls and testing guide](browser/README.md).
 

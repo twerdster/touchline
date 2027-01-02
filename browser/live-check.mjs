@@ -69,7 +69,7 @@ try{
     };
     try{
       const url=new URL(root);
-      url.search='?v=28&teams=1&seed=99&scene='+scene;
+      url.search='?v=29&teams=1&seed=99&scene='+scene;
       await page.goto(url.href,{waitUntil:'domcontentloaded'});
       await wait(()=>latest?.t>.12&&document.getElementById('load').hidden);
       const guide=new URL(await page.locator('#guideLink').getAttribute('href'));
@@ -87,6 +87,10 @@ try{
       await tap('throw');
       assert.ok(await page.evaluate(()=>document.getElementById('propTray').hidden&&!document.getElementById('pitch').classList.contains('throwing')));
       await tap('throw');await shot('tray');
+      assert.ok(await page.locator('#propTray button').evaluateAll(buttons=>buttons.every(b=>{
+        const r=b.getBoundingClientRect();
+        return r.width>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;
+      })),'throw tray clipped');
       await page.locator('[data-kind=fridge]').tap();
       await page.touchscreen.tap(123,472);
       await wait(()=>latest.props?.items.length===1);
@@ -99,11 +103,27 @@ try{
       await wait(()=>!latest.props?.pull);
       await finger('End');await tap('clearProps');
       await wait(()=>!latest.props?.items.length);
+      // Throw again after returning to the empty pitch. Aim inside the near
+      // touchline, clear of the goal and the players converging at midfield.
+      const sink=page.locator('[data-kind=sink]');
+      const point=scene==='moon'?{x:218,y:452}:{x:123,y:472};
+      await sink.tap();
+      await page.touchscreen.tap(point.x,point.y);
+      await wait(()=>latest.props?.items.length===1&&latest.props.items[0].kind==='sink');
+      assert.equal(await sink.getAttribute('aria-pressed'),'false');
+      await wait(t=>latest.t>t+1.55,await page.evaluate(()=>latest.t));
+      await shot('sink');
+      await drag({x:point.x,y:point.y-4},scene==='moon'?-40:56,-24);
+      const sinkPull=await checkMotion('sink');
+      await finger('End');
+      await wait(()=>!latest.props?.pull);
+      await tap('clearProps');
+      await wait(()=>!latest.props?.items.length);
       assert.equal(await page.evaluate(()=>latest.generation),1);
       assert.deepEqual(await page.evaluate(()=>cmds.filter(c=>['pause','placeBall','reset'].includes(c))),[]);
       assert.deepEqual(await page.evaluate(()=>issues),[]);
       assert.deepEqual(errors,[]);
-      console.log(JSON.stringify({label,ballPull,fridgePull,disarmed:true,guide:true,generation:1}));
+      console.log(JSON.stringify({label,ballPull,fridgePull,sinkPull,disarmed:true,guide:true,generation:1}));
     }catch(e){
       await shot('error');
       console.error(label,errors,await page.evaluate(()=>({issues,cmds,t:latest?.t,props:latest?.props})));

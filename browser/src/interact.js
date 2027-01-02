@@ -12,7 +12,7 @@ export function bindPlayground(ground,canvas,send,canPlay,status){
    kind=k;
    options.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.kind===k)));
    canvas.classList.toggle('throwing',!!kind);
-   if(kind)status('Tap the pitch to throw · Drag to aim',1600);
+   if(kind)status(kind==='sink'?'Kitchen sink · Tap to drop or swipe to throw':'Tap the pitch to throw · Drag to aim',1600);
  }
  for(const btn of options)btn.onclick=()=>choose(kind===btn.dataset.kind?null:btn.dataset.kind);
  document.getElementById('clearProps').onclick=()=>{cancel();send({type:'clearProps'})};

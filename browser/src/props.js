@@ -1,13 +1,14 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {kitchenSink} from './sink.js';
 import {furniture} from '../control/obstacles.js';
 
 // All visible parts of each prop share one draw. Dimensions for the major
 // pieces come from the physics model, including openings and leg positions.
 const colors={yellow:0xf5d447,iron:0x374350,oak:0xbc8150,rubber:0x19202a,steel:0x9eabb5,
   edge:0xe1ab74,chrome:0xb7c3ca,shell:0xe4ebef,screen:0x21313c,led:0x4bddbf};
-function makeItem(kind){
+function boxedItem(kind){
   const parts=[];
   const add=(x,y,z,w,d,h,key,r=.008)=>{
     const g=new RoundedBoxGeometry(w,d,h,1,Math.min(r,w*.38,d*.38,h*.38));
@@ -53,7 +54,10 @@ function makeItem(kind){
   }
   const merged=mergeGeometries(parts);
   for(const part of parts)part.dispose();
-  const mesh=new T.Mesh(merged,new T.MeshStandardMaterial({vertexColors:true,roughness:kind==='fridge'?.35:.62,metalness:kind==='fridge'?.32:.09}));
+  return new T.Mesh(merged,new T.MeshStandardMaterial({vertexColors:true,roughness:kind==='fridge'?.35:.62,metalness:kind==='fridge'?.32:.09}));
+}
+function makeItem(kind){
+  const mesh=kind==='sink'?kitchenSink():boxedItem(kind);
   mesh.castShadow=mesh.receiveShadow=true;mesh.name=kind;mesh.visible=false;
   return mesh;
 }

@@ -44,7 +44,7 @@ test('live grab keeps play running and releases under inertia',async t=>{
     });
     await t.test('all props react to force and reject stale grabs after a rethrow',async()=>{
       g.start(99,false,false);
-      for(const {kind,i} of o.items)assert.ok(o.command({type:'throw',kind,x:-4.5+3*i,y:3.5}));
+      for(const {kind,i} of o.items)assert.ok(o.command({type:'throw',kind,x:-5+2.5*i,y:3.5}));
       await advance(94);
       for(const slot of o.items){
         const {kind,serial,q,v}=slot,x=d.qpos[q],y=d.qpos[q+1];

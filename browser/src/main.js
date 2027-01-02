@@ -49,7 +49,8 @@ let mode=canHost&&params.get('mode')==='host'?'host':'local';
 const fresh=!['seed','red','blue','teams','drop'].some(key=>params.has(key));
 let size=mode==='host'?1:fresh?2:[2,3].includes(+params.get('teams'))?+params.get('teams'):1;
 let props=mode==='local'&&params.get('props')==='on',cancelDrag;
-const openingProp=['hurdle','chair','table','fridge'].includes(params.get('drop'))?params.get('drop'):null;
+const openingProp=Array.from($('propTray').querySelectorAll('[data-kind]'),b=>b.dataset.kind)
+ .find(kind=>kind===params.get('drop'))??null;
 let perception=mode==='local'&&params.get('vision')==='on',targets=mode==='local'&&params.get('targets')==='on';
 const styles=['auto','possession','first'];
 let style=params.get('style');
@@ -290,7 +291,7 @@ function paintGravity(){
 function updateGuide(){
  const link=new URL('guide/index.html',location.href);
  const params=link.searchParams;
- for(const [key,val] of Object.entries({v:28,scene:scenery,teams:size,seed,gravity:lunarGravity?'moon':'earth',boosters:boosters?'on':'off',...lab}))
+ for(const [key,val] of Object.entries({v:29,scene:scenery,teams:size,seed,gravity:lunarGravity?'moon':'earth',boosters:boosters?'on':'off',...lab}))
    params.set(key,val);
  $('guideLink').href=link.href;
 }

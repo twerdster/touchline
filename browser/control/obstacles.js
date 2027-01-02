@@ -11,7 +11,18 @@ export const furniture={
     [0,0,.015,.45,.46,.056,'oak'],[-.203,0,.303,.05,.455,.254,'oak'],
     ...legs(.183,.181,-.217,.426,.038,'iron'),...[-1,1].map(j=>[-.201,j*.18,.132,.038,.038,.24,'iron'])]},
   table:{mass:13,h:.72,parts:[[0,0,.333,.76,1.22,.054,'oak'],...legs(.304,.54,-.027,.666,.052,'iron')]},
-  fridge:{mass:48,h:1.53,parts:[[0,0,0,.65,.68,1.53,'steel']]}
+  fridge:{mass:48,h:1.53,parts:[[0,0,0,.65,.68,1.53,'steel']]},
+  // A farmhouse sink. Leave the bowl and the space beneath the spout open.
+  // The rounded porcelain and gooseneck use simple compound collision boxes.
+  sink:{mass:24,h:.62,parts:[
+    [0,0,-.29,.58,.88,.04,'porcelain'],
+    [-.268,0,-.165,.044,.88,.21,'porcelain'],
+    [.227,0,-.165,.126,.88,.21,'porcelain'],
+    ...[-1,1].map(s=>[-.041,s*.417,-.165,.41,.046,.21,'porcelain']),
+    [.228,0,.058,.046,.046,.236,'chrome'],[.195,0,.221,.065,.044,.115,'chrome'],
+    [.104,0,.28,.19,.044,.06,'chrome'],[.008,0,.212,.055,.044,.117,'chrome'],
+    [-.018,0,.126,.053,.053,.087,'chrome'],
+    ...[-1,1].map(s=>[.228,s*.155,-.013,.066,.066,.094,'chrome'])]}
 };
 const kinds=Object.keys(furniture);
 export const PROP_COUNT=kinds.length;
@@ -66,7 +77,7 @@ export class Obstacles {
   constructor(game){
     this.g=game;this.serial=0;this.active=0;this.steps=[];this.responses=[];this.tug=this.pull=null;
     const m=game.model;
-    this.items=(m.nq-79)%36===PROP_COUNT*7?kinds.map((kind,i)=>{
+    this.items=game.props?kinds.map((kind,i)=>{
       const b=m.nbody-PROP_COUNT+i;
       return {kind,i,b,q:m.body_jntadr?m.jnt_qposadr[m.body_jntadr[b]]:m.nq-7*(PROP_COUNT-i),v:m.body_dofadr[b],active:false};
     }):[];
