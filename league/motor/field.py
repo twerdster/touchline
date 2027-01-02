@@ -184,6 +184,13 @@ class Field:
         reward -= .024*((previous-self.memory)**2).mean(1) + .015*(self.memory**2).mean(1)
         reward += SIDE * (.65*(d.qpos[72]-origin) + 14.*goal)
         reward += touch * np.clip(SIDE*d.qvel[70]*.17, -.65, .65)
+        if getattr(self, "control_drills", False):
+            # Train on contact speed, lateral braking and a composed first touch.
+            gap = np.linalg.norm(q[:, :2] - d.qpos[72:74], axis=1)
+            braking = np.maximum(0., -(v[:, :2]*command).sum(axis=1))
+            reward -= .45*slip + .04*np.minimum(braking, 2) + .03*(1.-upright)
+            reward -= .04*((previous-self.memory)**2).mean(1)
+            reward += .09*touch*(gap < .8)*(np.linalg.norm(d.qvel[70:72]) < 3.)
         self.add("falls", int(fall.sum()))
         self.add("contact_windows", int(touch.sum()))
         self.add("goals", int(bool(goal)))

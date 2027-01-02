@@ -88,9 +88,10 @@ export class Props {
     this.line.visible=this.knob.visible=true;
   }
   frame(snapshot,dt=.02){
-    this.group.visible=!!(snapshot?.items?.length||snapshot?.tug);
+    const tether=snapshot?.tug||snapshot?.pull;
+    this.group.visible=!!(snapshot?.items?.length||tether);
     if(!this.group.visible)return;
-    if(snapshot.tug)this.tension(snapshot.tug);
+    if(tether)this.tension(tether);
     else if(this.line)this.line.visible=this.knob.visible=false;
     for(const entry of this.entries.values())entry.mesh.visible=entry.shadow.visible=false;
     for(const {kind,q,serial} of snapshot.items){

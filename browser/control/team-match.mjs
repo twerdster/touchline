@@ -11,6 +11,7 @@ try{
   g.start(seed,venue!=='park',venue!=='free','auto',automatic);
   for(let t=0;t<9000;t++){
     await g.step();
+    if(process.env.PROGRESS&&t%500===499)console.error(JSON.stringify({t:g.tick/50,score:g.score,falls:g.falls,attempts:g.squad.attempts.length,passes:g.squad.completed.length}));
     if(t%50===49)assert.ok(g.live.qpos.every(Number.isFinite)&&g.live.qvel.every(Number.isFinite));
   }
   const stats=g.stats();

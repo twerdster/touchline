@@ -2,7 +2,11 @@
 
 Select **Joint control** for either robot in the browser policy lab. The original tactical planner picks runs and strike opportunities. One new PPO actor adjusts the 29 joint targets for the selected player. In self-play the two robots share weights and keep separate action histories. The [browser adapter](../../browser/league/motor.js) applies the corrections after the normal swing controller, immediately before writing the torque-limited position targets. Recovery stays under the [stand-up policy](../../assets/getup/README.md).
 
-## What was trained
+## Current model
+
+The deployed 1.7 correction network continued from the earlier actor for 153 additional PPO updates of 256 decisions. New penalties target loaded-foot speed, overshoot and abrupt residual changes. A bonus rewards a close slow touch. In the same 12 native test drills the previous actor, current actor and no correction averaged 2.19, 1.54 and 1.76 cm/s of loaded-foot speed. Each scored twice with no fall. Contact windows went from 14 to 12 with the update. See the [current evaluation](evaluation.json) and [training recipe](../../browser/league/README.md#follow-up-training-in-170). Only Joint control uses this actor.
+
+## What was trained in 1.5.0
 
 [DeepMind’s bipedal soccer work](https://arxiv.org/abs/2304.13653) combined previously learned movement skills with competitive play. [SoccerBot](https://arxiv.org/abs/2611.06564) learned soccer skills using a motion prior. This small study borrows the idea of reusing learned movement. It keeps Touchline’s existing BONES-SEED reference tracker frozen and learns a correction directly in joint space. It does not replicate either paper’s training procedure, learn the tactics end to end or establish transfer to a physical robot.
 
@@ -16,14 +20,14 @@ The robot receives +14 for a goal and −14 for conceding. A score requires the 
 
 ## Pilot results
 
-The published checkpoint reached 128 updates (32,768 individual actions and 196,464 MuJoCo steps). It saw 322 drill starts, 448 boot contact windows and 33 goals during training. For the [paired native evaluation](evaluation.json), each controller played the same 12 short starts. Both teams used the same controller in each trial.
+The published checkpoint reached 128 updates (32,768 individual actions and 196,464 MuJoCo steps). It saw 322 drill starts, 448 boot contact windows and 33 goals during training. For the [paired native evaluation](https://github.com/twerdster/touchline/blob/v1.5.0/league/motor/evaluation.json), each controller played the same 12 short starts. Both teams used the same controller in each trial.
 
 | Controller | Goals | Falls | Boot contact windows | Mean loaded contact speed |
 | --- | ---: | ---: | ---: | ---: |
 | Original | 2 | 0 | 20 | 1.76 cm/s |
 | Joint control | 2 | 0 | 14 | 2.19 cm/s |
 
-Scoring tied, and the learned corrections increased the slip measure. This pilot gives no evidence that the residual improves full-match performance. Joint control remains an experimental selection. The [published weights](../../browser/league/motor.json) contain the new actor only. The tracker, gait planner, kick planner and get-up network are unchanged by training.
+Scoring tied, and the learned corrections increased the slip measure. This pilot gives no evidence that the residual improves full-match performance. Joint control remains an experimental selection. The [published weights](https://github.com/twerdster/touchline/blob/v1.5.0/browser/league/motor.json) contain the new actor only. The tracker, gait planner, kick planner and get-up network are unchanged by training.
 
 ## Reproduction
 

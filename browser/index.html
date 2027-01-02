@@ -8,11 +8,11 @@
 <!--PRELOAD-->
 <style>/*CSS*/</style></head>
 <body>
-<canvas id="pitch" aria-label="Live three-dimensional soccer field. Drag the ball to place it, pull a robot, or drag open ground to orbit. Double tap to reset the view."></canvas>
+<canvas id="pitch" aria-label="Live three-dimensional soccer field. Drag the ball in play, pull a robot, or drag open ground to orbit. Double tap to reset the view."></canvas>
 <div id="shade"></div>
-<div id="ballTarget" aria-hidden="true"><span id="dragHint"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>Drag the ball to move it</span></div>
-<div class="feed" id="orangeView" hidden><span>Red · Head cam</span><button aria-label="Close Red head camera" data-icon="close"></button></div>
-<div class="feed" id="blueView" hidden><span>Blue · Head cam</span><button aria-label="Close Blue head camera" data-icon="close"></button></div>
+<div id="ballTarget" aria-hidden="true"><span id="dragHint"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>Drag the ball during play</span></div>
+<div class="feed" id="orangeView" hidden><span>Red · Spectator cam</span><button aria-label="Close Red head camera" data-icon="close"></button></div>
+<div class="feed" id="blueView" hidden><span>Blue · Spectator cam</span><button aria-label="Close Blue head camera" data-icon="close"></button></div>
 <header>
  <div class="brand"><svg viewBox="0 0 46 34" aria-hidden="true"><path fill="currentColor" d="M6 2h39l-4 8H27L16 32H6l11-22H2zm-2 12h7l-3 6H1z"/></svg><div><b>TOUCHLINE</b><small>HUMANOID SOCCER</small></div></div>
  <div class="scorearea">
@@ -35,7 +35,7 @@
     <div class="panelTitle"><h3>Match settings</h3><button id="cage" aria-label="Enter the hidden arena" title="After hours · 3 vs 1 (X)" aria-keyshortcuts="X" disabled><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path d="m13 5-6 8h4l-1 6 7-9h-5z" fill="currentColor" stroke="none"/></svg></button></div>
     <nav class="projectLinks" aria-label="Project">
       <a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-      <a id="projectCredits" href="licenses/index.html?v=27" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a>
+      <a id="projectCredits" href="licenses/index.html?v=28" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a>
     </nav>
     <div id="settingsViews" role="group" aria-label="Settings view" hidden>
       <button id="matchTab" aria-pressed="true" aria-controls="matchPanel">Match</button>
@@ -46,8 +46,8 @@
       <div id="squadSettings">
         <label for="teamSize">Players per side</label>
         <select id="teamSize"><option value="1">1 v 1 · Duel</option><option value="2">2 v 2 · Pairs</option><option value="3">3 v 3 · Trios</option></select>
-        <p id="teamHelp">Drag a robot to pull it off balance. Drag the ball to place it.</p>
-        <label class="option"><input type="checkbox" id="playground">Throw obstacles onto the pitch</label>
+        <p id="teamHelp">Drag a robot to pull it off balance. Drag the ball in play.</p>
+        <label class="option"><input type="checkbox" id="playground">Show the throw tray at kickoff</label>
         <div class="views">
           <label class="option"><input type="checkbox" id="perception">AI view</label>
           <label class="option"><input type="checkbox" id="targets">Target poses</label>
@@ -65,7 +65,7 @@
       <select id="seed"><option data-local value="704">Diagonal pass · team play</option><option value="43">Close contest</option><option value="2027">Season opener</option><option data-local value="2620">Quick exchange</option><option value="318">Deep defense</option><option value="22">Left channel</option><option value="2028">Right channel</option><option value="99">Open field</option><option data-skill value="701">Drag-back · Red</option><option data-skill value="702">Drag-back · Blue</option><option data-skill value="703">Get up &amp; play</option></select>
     </div>
     <div id="labPanel" hidden>
-      <p>Auto follows gravity. Manual picks stay fixed. <a id="resultsLink" href="league/index.html?v=27" target="_blank" rel="noopener noreferrer">Match results ↗</a></p>
+      <p>Auto follows gravity. Manual picks stay fixed. <a id="resultsLink" href="league/index.html?v=28" target="_blank" rel="noopener noreferrer">Match results ↗</a></p>
       <div class="labRow">
         <label for="redPolicy">Red</label>
         <select id="redPolicy" aria-label="Red policy"></select>
@@ -101,6 +101,13 @@
 <div id="fightHud" hidden><div><strong>AFTER HOURS</strong><span>03 &nbsp; / &nbsp; 01</span></div><button id="leaveCage" title="Return to the match (Esc)">Back to match <span aria-hidden="true">×</span></button></div>
 <div id="notice" role="status" hidden></div>
 <div id="load"><svg class="loadericon" width="58" height="58" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="26" fill="none" stroke="#ffffff30" stroke-width="3"/><path d="M29 3a26 26 0 0 1 26 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><strong id="phase">Preparing the pitch</strong><span id="progress">Loading the stadium and players</span><button id="retry" class="primary" hidden>Try again</button></div>
+<svg id="passPath" aria-hidden="true" width="100%" height="100%" fill="none" style="display:none"><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle r="6.5" stroke="currentColor" stroke-width="2.4"/></svg>
+<div id="playTools" class="glass" role="group" aria-label="Match tools">
+ <button id="throw" aria-expanded="false" aria-controls="propTray"><span data-icon="throw"></span>Throw</button>
+ <label class="quickSize"><b id="quickSizeText">2v2</b><span data-icon="down"></span><select id="quickSize" aria-label="Team size · starts a new match"><option value="1">1v1 · Duel</option><option value="2">2v2 · Pairs</option><option value="3">3v3 · Trios</option></select></label>
+ <button id="passCount" title="Completed passes, Red and Blue"><b id="redPasses">0</b><span>Passes</span><b id="bluePasses">0</b></button>
+ <a id="guideLink" href="guide/index.html?v=28" target="_blank" rel="noopener"><span data-icon="book"></span>AI guide</a>
+</div>
 <div id="throwMarker" hidden></div>
 <div id="propTray" class="glass" role="group" aria-label="Throw onto pitch" hidden>
  <button data-kind="hurdle" aria-pressed="false">Hurdle</button><button data-kind="chair" aria-pressed="false">Chair</button><button data-kind="table" aria-pressed="false">Table</button><button data-kind="fridge" aria-pressed="false">Fridge</button><button id="clearProps">Clear</button>
@@ -134,10 +141,10 @@
 <p>Tap Paths to see the current defender’s decision. It compares seven routes against four ball forecasts. The bright line shows its chosen route. Yellow shows the ball’s projected path and possible shots. A lime arrow shows where the attacker aims when committing to a shot.</p>
 <p>Tap Moon or Park, or press L, to switch locations without restarting the match. Park always uses Earth gravity. Returning to the Moon restores your last gravity setting. Earth uses NASA’s Blue Marble imagery.</p>
 <p>The Moon starts at 1.62 m/s². Tap Moon gravity or press G to toggle it. The ball and both robots feel the change immediately. Tap Boosters or press B to turn landing assistance on or off. A free jump can last longer and upset balance. Turn Moon gravity off for Earth gravity at 9.81 m/s².</p>
-<p>Tap Cams or press H for both head cameras. Tap a team name or press 1 or 2 to toggle its view. Drag the ball and release to place it. The clock pauses while you drag and both players replan from the new spot.</p>
+<p>Tap Cams or press H for both head cameras. Tap a team name or press 1 or 2 to toggle its view. Drag the ball, a player or a thrown object while the match runs. Release to let go. Pause first to place the ball exactly. Tap Throw, pick an object, then tap the pitch or swipe to aim. Head cameras show a spectator view. The AI guide explains the data each player uses.</p>
 <p>Drag the pitch to orbit. Double tap to recenter. The camera button cycles through follow, wide and overhead views. Use the speed control to slow down a tackle.</p>
 <p>Only goals restart play at center. After a fall, a learned controller uses the robot’s joints to get back up. The opponent and clock keep going. Balls that clear the boards come back near the sideline.</p>
-<p>MuJoCo physics · Unitree G1 mechanics · Community Optimus exterior by Russell Ambriz · NVIDIA MotionBricks and BONES-SEED · ONNX Runtime Web · Three.js</p><a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub source ↗</a> · <a id="licenses" href="licenses/index.html?v=27" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a><p>Touchline’s original code is licensed under Apache 2.0. Third-party code, models and assets retain their own terms.</p>
+<p>MuJoCo physics · Unitree G1 mechanics · Community Optimus exterior by Russell Ambriz · NVIDIA MotionBricks and BONES-SEED · ONNX Runtime Web · Three.js</p><a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub source ↗</a> · <a id="licenses" href="licenses/index.html?v=28" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a><p>Touchline’s original code is licensed under Apache 2.0. Third-party code, models and assets retain their own terms.</p>
 </dialog>
 <!--EMBED-->
 <script>/*APP*/</script>

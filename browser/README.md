@@ -2,24 +2,30 @@
 
 [Start a match](https://twerdster.github.io/touchline/) or serve `browser/dist` over HTTP as described in the [project guide](../README.md). The local mode runs MuJoCo and ONNX Runtime in a Web Worker. The [Python host](SERVER.md) can instead stream poses over a WebSocket.
 
-## Team play in 1.6.0
+## Team play in 1.7.0
+
+Tap **AI guide** by the bottom controls. Both teams, gravity and coaching command carry over. The guide contains saved example decisions from the actual browser controllers. Pick either color and compare the same three situations. For a live picture of the signals use **Match settings → AI view**. Head cams are separate spectator views. The schematic field in the guide is a teaching aid.
+
+**Throw** opens a tray immediately. Choose a chair, table, fridge or hurdle and tap the pitch or drag to throw. Tap the highlighted type again to disarm it. The worker precompiles a second physics model with four free bodies. It switches models on the first throw and switches back on Clear, preserving the clock, player state and ball. Ordinary matches skip the cost of simulating unused furniture. A throw consumes the selection. **Clear** removes the objects. A full 3D ray test also lets you pull an object that has tipped on its side. Live pulls use bounded horizontal forces. The camera stays still while the ball or a body is held, then resumes tracking. Open ground remains available to orbit.
+
+A dotted lane marks setup, long dashes mark a directed kick and the solid line joins two measured contacts. The small ring shows the target or the actual receipt. Tap **Passes** for each team's completion count and attempts. Receivers now run to a predicted interception point, avoid tackling the incoming pass and can play a first-time return. A defender can disrupt both legs.
 
 The two **AI Policy** menus beside the score replace a lead controller at the next worker boundary, including while paused. The lab remains available for staging changes with a restart. The live switches preserve the score, clock, ball and all joint states. Named picks stay fixed when gravity changes. Auto resolves independently for each color.
 
-In Match settings choose **Players per side** and **Throw obstacles**, then **Start new match**. Size changes build a MuJoCo model with independent bodies, contacts, servos, tracker history and recovery for every player. All sizes reuse the loaded ONNX sessions. The Mac streaming mode remains a two-player game with its original controls.
+Use the size selector beside Throw for an immediate new match or choose **Players per side** in Match settings. Size changes build a MuJoCo model with independent bodies, contacts, servos, tracker history and recovery for every player. All sizes reuse the loaded ONNX sessions. The Mac streaming mode remains a two-player game with its original controls.
 
 | Link option | Effect |
 | --- | --- |
-| `teams=2` or `teams=3` | Pairs or trios. The default is one per side. Without an explicit seed, teams use 704. |
-| `seed=704` | Diagonal pass. This selects pairs when size is omitted. Only the opening pose changes. |
+| `teams=2` or `teams=3` | Pairs or trios. A fresh match defaults to pairs. Use teams=1 for a duel. Older bookmarks with a seed or actor picks and no explicit size keep duel behavior, except for seed 704. Without an explicit seed, teams use 704. |
+| `seed=704` | Diagonal pass. This selects pairs when size is omitted. The opening shape encourages an exchange. The solver must still make the contacts. |
 | `vision=on` | AI view. The two lead players show their current action and policy input. Hollow marks indicate estimates. Visual coach shows its four-channel semantic image. |
 | `targets=on` | Render frame eight of each player's actual gait window with forward kinematics in separate scratch data. It is a reference, before residual strikes or contact, about 160 ms ahead at full cadence. |
-| `props=on` | Enable four dynamic objects. Select a kind, then tap a landing point or drag to set the launch velocity. Selecting the same kind again reuses its body. Clear removes all four. |
+| `props=on` | Show the throw tray on load. Select a kind, then tap a landing point or drag to set the launch velocity. Selecting the same kind again reuses its body. Clear removes all four. |
 | `props=on&drop=hurdle&scene=park&seed=99&speed=0.5` | Throw a low hurdle into the opening run and watch at half speed. Change the object to chair, table or fridge to test avoidance. |
 
 Dragging a robot applies a horizontal spring with a force limit of 185 N on Earth or 83 N on the Moon. Release, cancel, tab switches and pauses remove it. Dragging the ball takes priority at close range. A throw or a pull never writes a player pose. The obstacle planner estimates the top and footprint of each rigid body in the direction of travel. This uses simulator state. Tall objects call for avoidance, and an upright runner with a loaded leg can attempt a hop over the 6.5 cm beam. Contact and falls are possible.
 
-The keeper paths under **Paths** describe the original leading pair's route search. Team assignments can override those paths. Use **Target poses** to see the whole side. Both lead actors still have two-player observations. Supporting players use the [shared team planner](control/squad.js), and the [pass score](league/README.md#passing-in-160) uses all opposing positions. Only verified, directed boot contacts followed by a teammate impact earn a pass notification.
+The keeper paths under **Paths** describe the original leading pair's route search. Team assignments can override those paths. Use **Target poses** to see the whole side. Both lead actors still have two-player observations. Supporting players use the [shared team planner](control/squad.js), and the [pass score](league/README.md#passing-in-170) uses all opposing positions. Only verified, directed boot contacts followed by a teammate impact earn a pass notification.
 
 The audio sprite in `src/audio/match.mp3` was made for Touchline with OpenAI Sound. Five dry impacts, a cheer and a quiet crowd bed are decoded locally. The mix changes with impact strength and location, and repeated weak contacts are suppressed. Moon sound is a stylized filtered feed. The visual weather and pitch wear are cosmetic.
 
@@ -51,7 +57,7 @@ The builder copies [LICENSE](../LICENSE) and [NOTICE](../NOTICE) to `dist/licens
 
 | Input | Action |
 | --- | --- |
-| Drag the ball | Pause play, reposition the ball and let the players replan on release |
+| Drag the ball | Pull with a spring during play. When paused, place it exactly on release |
 | Drag a robot | Apply a spring force until release |
 | Drag open grass, then double-tap | Orbit, then recenter |
 | C / H | Change the main camera / switch both visors |
@@ -71,7 +77,7 @@ A goal triggers a kickoff. After a fall the robot uses a learned motor policy to
 
 ## Balance and finishing in 1.4
 
-Fresh automatic games open with **Open field** (99) in Earth gravity or **Quick exchange** (2620) in lunar gravity. Legacy manual Moon links still open with **Season opener** (2027) unless the URL supplies a seed. These are standard starting positions, with the ball at midfield. Pick any formation in Match settings or set the seed in a link. Switching venues during play keeps the current match.
+Fresh automatic **duels** open with **Open field** (99) in Earth gravity or **Quick exchange** (2620) in lunar gravity. Legacy manual Moon links still open with **Season opener** (2027) unless the URL supplies a seed. These are standard starting positions, with the ball at midfield. Pick any formation in Match settings or set the seed in a link. Switching venues during play keeps the current match.
 
 [Get up & play](https://twerdster.github.io/touchline/?v=24&scene=park&seed=703) starts two tilted players close to the ground. It uses the same fall detector and controller as open play. The first kickoff sets the starting poses. The rest of the game runs for the usual three minutes. The optional Python host has its own drop tests.
 
@@ -216,12 +222,12 @@ cd browser
 npm ci
 mkdir -p checks/offline
 node build.mjs --offline checks/offline/Touchline.html
-cp -R dist/licenses dist/league checks/offline/
-(cd checks/offline && zip -qr ../Touchline-Offline.zip Touchline.html licenses league -x '*/.*')
+cp -R dist/licenses dist/league dist/guide checks/offline/
+(cd checks/offline && zip -qr ../Touchline-Offline.zip Touchline.html licenses league guide -x '*/.*')
 node --test test-gait.mjs test-gravity.mjs test-grok.mjs test-tactics.mjs test-worker.mjs src/*.test.mjs control/*.test.mjs league/*.test.mjs
 ```
 
-The exporters regenerate the field, meshes, model definitions, tracker and gait data. The builder writes `dist/` and optionally a portable `Touchline.html`. Keep the `licenses/` and `league/` directories with each distribution. Use an HTTP server for the multi-file build. Mobile file preview apps may restrict the standalone page.
+The exporters regenerate the field, meshes, model definitions, tracker and gait data. The builder writes `dist/` and optionally a portable `Touchline.html`. Keep the `licenses/`, `league/` and `guide/` directories with each distribution. Use an HTTP server for the multi-file build. Mobile file preview apps may restrict the standalone page.
 
 To run a browser match check with Chrome, set `CHROME_BIN` to its executable if needed and run `mkdir -p checks` followed by `node check-worker.mjs checks/match.json 43` in this directory.
 
@@ -241,3 +247,9 @@ git subtree push --prefix=browser/dist origin gh-pages
 ```
 
 The published branch includes the static build, its licenses and a short highlight under `media/`. For a fork, select the root of `gh-pages` in **Settings → Pages** and update project links for the new URL. After publishing, open the site in a signed-out browser and verify that the match starts, the field responds to touch and all `.bin` files load from the project path.
+
+## Verifying the guide and live edits
+
+Run `node browser/public/guide/replay.mjs` after changing actor weights, then rebuild. The generator embeds the three examples in the HTML so the offline guide has no model downloads or network dependency. Put the entire `guide` folder from the distribution next to the offline player alongside `licenses` and `league`.
+
+Set `HOST_ORIGIN` to a server with a trailing slash, `OFFLINE_PATH` to the extracted Touchline.html and `CHECKS_DIR` to a writable evidence folder. Run `node browser/check-teams.mjs` followed by `node browser/live-check.mjs`. Also run `node browser/check-guide.mjs` for team sizes, counted passes, both input types and navigation back to the player. These use a touch viewport. The live check observes each worker tick while the ball and a fridge are dragged. It fails on an unexpected pause, placement or reset.

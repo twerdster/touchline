@@ -1,6 +1,9 @@
 // Use measured momentum to catch a late change of direction on the next step.
 // Commands affect only the existing gait reference and joint targets. In
 // particular, neither foot nor the free pelvis is fixed to a world point.
+import turnFit from './turn-fit.json' with {type:'json'};
+// Reference yaw rate, pelvis brake, braking blend, free hip and torso yaw.
+export const turnParameters=turnFit;
 const {atan2,cos,hypot,max,min,sin}=Math;
 const clamp=(x,a=0,b=1)=>max(a,min(b,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
@@ -46,24 +49,29 @@ export function plant(g,i,v,a){
      ['release','separate','unpin','make room'].includes(a.intent)){
     gait.plant=null;return;
   }
+  // Stronger cuts helped lunar jogs, but overshot at running speed.
+  // In duels, keep the old straight-stop brake. Team defenders repeatedly
+  // stop to switch markers, where the continuous step gave cleaner outlets.
+  const speed=hypot(...v),wanted=hypot(...a.vel),now=g.tick;
+  const prior=m?.prior??(g.turnBaseline||(!g.fitAllSpeeds&&(!g.squad&&wanted<.12||g.lunar&&speed>=1.36)));
   // Inside striking distance the two feet are already being sampled
   // against the ball. Never issue a second, conflicting reach command.
-  if(hypot(g.live.qpos[q]-g.live.qpos[72],g.live.qpos[q+1]-g.live.qpos[73])<.65){
+  if(hypot(g.live.qpos[q]-g.live.qpos[72],g.live.qpos[q+1]-g.live.qpos[73])<(prior ? .65:.51)){
     gait.plant=null;return;
   }
-  const speed=hypot(...v),wanted=hypot(...a.vel),now=g.tick;
   if(m&&(m.tick!==now-1||m.lunar!==g.lunar))m=gait.plant=null;
   if(!m){
-    if(speed<(g.lunar?1.12:1.21)||now<gait.nextPlant||gait.count<23||g.live.qpos[q+2]<.67)return;
+    if(speed<(prior ? (g.lunar?1.12:1.21):(g.lunar?.94:.86))||now<gait.nextPlant||gait.count<23||g.live.qpos[q+2]<.67)return;
     const x=v[0]/speed,y=v[1]/speed;
     const along=x*a.vel[0]+y*a.vel[1];
     // A defender easing into a screen still wants to move forward. Use
     // a plant only for a stop, a reversal or a sharp change of lane.
-    if(wanted>.12&&along>.17*wanted||cos(gait.heading)*x+sin(gait.heading)*y<.62)return;
+    if(wanted>.12&&along>(prior ? .17:.36)*wanted||cos(gait.heading)*x+sin(gait.heading)*y<.62)return;
     // In low gravity, release earlier on a full stop or near-reversal.
     // A sideways cut needs longer to transfer the load between feet.
     const short=g.lunar&&(wanted<.12||along<-.7*wanted);
-    m=gait.plant={start:now,x,y,speed,q,short,duration:short?24:31,
+    const gain=prior ? [3,.13,.7,.11,.075]:turnFit[g.lunar?'moon':'park'];
+    m=gait.plant={gain,prior,start:now,x,y,speed,q,short,duration:short?24:31,
       lunar:g.lunar,stage:'reach',side:0,loaded:false};
     gait.nextPlant=now+40;
   }
@@ -77,10 +85,10 @@ export function plant(g,i,v,a){
   m.heading=angle;
   m.turn=clamp(wrap(angle-gait.heading),-1,1);
   m.stage=m.loaded?'pivot':'reach';
-  m.depth=clamp((m.speed-.82)/1.13)*(m.short?.85:g.lunar?.5:1)
+  m.depth=clamp((m.speed-(prior ? .82:.60))/(prior ? 1.13:1.35))*(m.short?.85:g.lunar?.5:1)
     *smooth((k+1)/8)*smooth((m.duration-k)/14);
   const back=clamp((forward-.25)*.61,0,.95);
-  const hold=(m.short?.65:.7)*(m.loaded?1-smooth((k-3)/16):1-smooth((k-7)/15));
+  const hold=(m.gain[2]-(m.short?.05:0))*(m.loaded?1-smooth((k-3)/16):1-smooth((k-7)/15));
   a.vel=[(1-hold)*a.vel[0]-hold*m.x*back,(1-hold)*a.vel[1]-hold*m.y*back];
 }
 
@@ -92,8 +100,8 @@ export function plantMotors(m,targets){
   targets[front+4]+=stretch*.73;
   // Open the free foot into the new lane, led by torso rotation. The
   // loaded ankle stays unrotated while friction transfers body weight.
-  if(m.support)targets[6-front+2]+=.11*m.turn*amount;
-  targets[12]+=.075*m.turn*amount;
+  if(m.support)targets[6-front+2]+=m.gain[3]*m.turn*amount;
+  targets[12]+=m.gain[4]*m.turn*amount;
   for(const j of [0,6])if((j?m.right:m.left)<=10){
     // Reach from the hip on an unloaded leg. Offset ankle pitch so the
     // contact patch can land flat instead of digging in toe first.

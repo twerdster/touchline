@@ -15,7 +15,7 @@ export async function simulation(options={}){
     read('match').toString(),read('ball').toString(),{mobile:true,getup,...options});
   game.close=async()=>{
     await session.release();await getup.release();
-    game.strikes?.dispose();game.forecast.dispose();game.fk.delete();game.live.delete();game.model.delete();
+    game.disposeAlternate();game.strikes?.dispose();game.forecast.dispose();game.fk.delete();game.live.delete();game.model.delete();
   };
   return game;
 }

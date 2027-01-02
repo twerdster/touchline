@@ -45,6 +45,7 @@ export class Ground{
       r.shadowMap.needsUpdate=true;
       this.headsets.previous=-1;
       this.idle=0;
+      this.cut=true;
       if(this.root)this.queueViews();
     });
     r.localClippingEnabled=true;
@@ -200,12 +201,15 @@ export class Ground{
     this.cut=true;
   }
   queueViews(){
-    background(()=>{
+    // Give the first frame priority on mobile. Safari can also lose the
+    // context during startup. Coalesce warmups after a context restoration.
+    clearTimeout(this.warmTimer);
+    this.warmTimer=setTimeout(()=>background(()=>{
       if(this.contextLost)return;
       try{this.prepareViews()}catch(e){
         if(!this.renderer.getContext().isContextLost())throw e;
       }
-    });
+    }),this.mobile?1300:0);
   }
   prepareViews(){
     // Temporarily select the other lights and fog. The renderer reads these
@@ -363,7 +367,7 @@ export class Ground{
     const cut=this.cut||this.lastPlay!==play;
     this.lastPlay=play;this.cut=false;
     const ease=cut?1:1-Math.exp(-dt*6.5);
-    if(!this.ballControl.preview||cut){
+    if((!this.ballControl.preview&&!this.ballControl.live)||cut){
       this.target.lerp(target,ease);
       this.pitch=mix(this.pitch,pitch,ease);this.yaw=mix(this.yaw,mix(yaw,this.offset+.10,focus),ease);
       const cp=Math.cos(this.pitch), sp=Math.sin(this.pitch),sy=Math.sin(this.yaw),ca=Math.cos(this.yaw);
@@ -422,6 +426,27 @@ export class Ground{
     if(packet){
       this.headsets.render(this,dt,cut||paused||this.previewing);
       this.ballControl.frame();
+      passPath(packet,this.camera);
     }
   }
+}
+
+// Project the requested lane while lining up and the measured endpoints on
+// reception. The line is a pitch annotation, never a ball trajectory command.
+function passPath({squad,t},camera){
+  const svg=document.getElementById('passPath');
+  const order=squad?.pass,rec=order?.phase==='flight'?null:squad?.recent,p=rec||order;
+  const a=rec?.origin??order?.start,b=rec?.destination??order?.aim;
+  if(!a||!b){if(svg.style.display!=='none')svg.style.display='none';return}
+  const project=([x,y])=>v(x,.045,-y).project(camera);
+  const A=project(a),B=project(b);
+  if(Math.abs(A.z)>1||Math.abs(B.z)>1){svg.style.display='none';return}
+  const x=(B.x+1)*innerWidth*.5,y=(1-B.y)*innerHeight*.5;
+  const path=svg.firstElementChild,ring=svg.lastElementChild;
+  path.setAttribute('d','M'+(A.x+1)*innerWidth*.5+' '+(1-A.y)*innerHeight*.5+'L'+x+' '+y);
+  path.setAttribute('stroke-dasharray',rec?'none':order.phase==='flight'?'9 6':'3 7');
+  ring.setAttribute('cx',x);ring.setAttribute('cy',y);
+  svg.style.color=p.from%2?'#93d8ff':'#ff969d';
+  svg.style.opacity=rec?Math.min(.94,Math.max(0,(1.5-(t-rec.t))*1.28)):order.phase==='flight'?.95:.62;
+  svg.style.display='block';
 }

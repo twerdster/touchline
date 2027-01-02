@@ -76,6 +76,18 @@ function evaluate(d,s,near,m) {
   const power=m?.power||0;
   let result=forward-.86*cross-3*sqrt(near)-5.9*tilt-.045*power*power;
   if(s.passSpeed){
+    if(s.meet){
+      // Predict the closest approach to the receiver's stride. A strong
+      // pass which flies past a teammate is worse than a slower, clean one.
+      const dx=s.tx-q[72],dy=s.ty-q[73];
+      const speed2=vx*vx+vy*vy;
+      const dt=clamp((dx*vx+dy*vy)/max(.05,speed2),0,1.5);
+      const miss=hypot(dx-vx*dt,dy-vy*dt);
+      const controlled=clamp(forward/.95,0,1);
+      return -.93*abs(forward-s.passSpeed)-.77*cross-.78*max(0,vz-.72)
+        -1.6*sqrt(near)-5.9*tilt-.04*power*power+.19*min(forward,s.passSpeed)
+        +controlled*(1.35-1.8*min(1.7,miss));
+    }
     const crossMiss=abs((q[72]-s.tx)*s.ay-(q[73]-s.ty)*s.ax);
     return -1.2*abs(forward-s.passSpeed)-1.45*cross-.85*max(0,vz-.75)-crossMiss
       -2*sqrt(near)-5.9*tilt-.04*power*power+.16*min(forward,s.passSpeed);
@@ -177,7 +189,7 @@ async function chooseKick(i,gait,window,steering,nominal) {
   // open lane, reserving the four lofted alternatives for a real blocker.
   const menu=passing?passes:rangeShot?longDrives:escape?straight:contest?tackle:q[74]<.185 && len>1.0 && blocked?loft:straight;
   const context={q0,ax,ay,escape,shooting,sign:1-2*(i%2),g,blocked,blockDistance:along,
-    passSpeed:passing?clamp(passing.speed??1.8+.44*len,1,6):0,rangeShot,tx:steering.aim[0],ty:steering.aim[1],
+    meet:passing&&!passing.opening,passSpeed:passing?clamp(passing.speed??1.8+.44*len,1,6):0,rangeShot,tx:steering.aim[0],ty:steering.aim[1],
     vx:v[70],vy:v[71],vz:v[72],incoming:v[70]*ax+v[71]*ay};
   await this.forecast(i,gait,window,nominal);
   this.searches++;
@@ -226,7 +238,13 @@ async function chooseKick(i,gait,window,steering,nominal) {
   if(winner && best>baseline+.035){
     this.swings[i]=winner;
     this.kicks++;
-    if(passing)winner.receiver=passing.receiver;
+    if(passing){
+      winner.receiver=passing.receiver;
+      winner.aim=steering.aim.slice();
+      winner.probability=passing.probability;
+      winner.opening=passing.opening;
+      winner.returned=passing.returned;
+    }
     if(rangeShot)winner.longRange=true;
     game.kickEvents.push({t:game.tick/50,player:i,kind:winner.kind,hit:game.tick/50+winner.hit-now,
       ...(passing?{receiver:passing.receiver,passTarget:steering.aim.slice()}:{}),

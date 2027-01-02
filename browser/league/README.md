@@ -4,11 +4,54 @@
 
 Open **Match settings → Policy lab** to choose Red and Blue independently. The lab runs on the device. Selecting a coach makes four instructions available. Swap sides to change kickoff assignments. **Original 1.4** and **Start new match** return both players to the 1.4 controller. A shared URL preserves the lineup. Streaming from a Python host uses its own controller.
 
-## Passing in 1.6.0
+## Follow-up training in 1.7.0
 
-[Try the Park opening](https://twerdster.github.io/touchline/?v=27&scene=park&teams=2&seed=704) or [try the lunar opening](https://twerdster.github.io/touchline/?v=27&scene=moon&teams=3&seed=704&boosters=on). Pick a lead player with either AI Policy menu. This release retains the nine earlier actors and both learned ONNX controllers. The historical tables below describe their original evaluation builds.
+[Interactive guide](https://twerdster.github.io/touchline/guide/index.html?v=28&teams=2) · [Candidate weights and measurements](https://github.com/twerdster/touchline/releases/download/v1.7.0/Touchline-Policies.zip)
 
-The new trainable component is an eight-coefficient logistic classifier, including its intercept. A deterministic simulator rolls a ball with uncertain speed and direction past two or three bounded runners with reaction delays. [Features](pass.js) describe the lane, receiving area, arrival error, time, pressure, remaining speed and range. A supervised fit used 32,000 examples and 80 epochs. It classified 77.44% of 5,000 held-out simplified situations correctly. The majority-class baseline got 65.84%. The cross-entropy was 0.5014. This is a prediction benchmark, separate from full-body match success.
+The two **AI Policy** menus change the lead players. **Auto** routes by gravity. **Original** is a rules planner. Neither is a trainable actor. The other nine received separate follow-up experiments. The tracker, learned recovery and booster coefficients were held fixed. Turn and touch searches tune shared planning parameters, independently of the nine networks.
+
+### How to repeat a continuation
+
+Use a separate checkout at tag v1.6.0 with the browser dependencies installed. Copy the current `browser/league/{train,episodes,compare,train-sight,promote}.mjs` into that checkout. This keeps the exact earlier body controller for all the short tactical comparisons. Set `out` to a fresh directory. Keep the original schedule lengths of 96 tactical and 320 motor updates. The commands below stop at the recorded final batches without changing learning rates. The 720 s and 600 s time limits still apply and may cut a run short on slower machines. Check the completed batch count before comparing results.
+
+```sh
+out="$(mktemp -d)"
+for id in duel sparse league memory lunar vision coach
+do
+  case "$id" in
+    duel) batch=56 ;; sparse) batch=62 ;; league) batch=53 ;; memory) batch=54 ;;
+    lunar) batch=72 ;; vision) batch=55 ;; coach) batch=58 ;;
+  esac
+  STOP_AFTER="$batch" START_MODELS=browser/league/models.json node browser/league/train.mjs "$id" "$out/$id" 96 720
+done
+node browser/league/compare.mjs "$out" prior
+node browser/league/compare.mjs "$out" policy
+node browser/league/promote.mjs "$out" browser/league/models.json "$out"
+START_SIGHT=browser/league/sight.json node browser/league/train-sight.mjs "$out/sight"
+```
+
+The seven PPO actors start with the prior actor parameters, fresh optimizer statistics, an independent seed and a reduced learning rate. Two of each six starts move the ball across the approaching runner. The shaped rewards add braking, low tilt and a ball within another step. Goals only keeps the score reward alone. Each policy plays 12 new positions in both colors against Original. This isolates the tactical decision from the release changes in locomotion. The small screening set selects weights and cannot establish a tournament ranking.
+
+[Selection](promote.mjs) rejects more falls and worse goal difference. The decision score gives four points per net goal, subtracts two for a fall and adds 0.20 per metre of forward ball progress (clipped at ±5 m per trial), 0.09 per repeat touch and 0.035 per slower contact. A new touch requires a different player or more than 140 ms since contact. A repeat is the same player again within 1.6 s. A slow contact leaves horizontal speed below 2.8 m/s. The candidate needs over 0.1 more total points. On equal goal difference, it also needs at least as many goals, no fewer repeats and an improvement in slow or repeat contacts. [Comparison code](compare.mjs) writes every trial. The weights ZIP includes rejected candidates for inspection. Only accepted changes go into the live game.
+
+For Joint control, run from the current project using the 1.6 actor as `START_MOTOR`. The native test uses 12 paired finishing drills. Visual coach uses teacher agreement on 6,000 held-out examples. These measures have different units and neither measures full-match win rate.
+
+```sh
+git show v1.6.0:browser/league/motor.json > "$out/prior-motor.json"
+START_MOTOR="$out/prior-motor.json" python -m league.motor.train --out "$out/motor" --updates 320 --stop-after 153 --seconds 600
+node browser/control/fit-turn.mjs park "$out/park" fast
+node browser/control/fit-turn.mjs moon "$out/moon" mixed
+node browser/control/fit-touch.mjs "$out/touch"
+node browser/control/fit-touch.mjs "$out/follow" follow
+```
+
+For exact controller experiments, start with the 1.6.0 solver and copy in the turn scripts, turn controller, gain file and gait changes. For the carry tests also copy the touch scripts, play controller and touch parameters, and initialize both turn arrays to [3, 0.13, 0.7, 0.11, 0.075] with the full-stop gate disabled as in the search. The final turn controller keeps the previous full-stop brake and blends the fitted foot, pelvis and torso references during cuts. `BASELINE=1 node browser/control/turn-drills.mjs` runs the earlier brake for comparison. No program writes a foot pose into the physics state.
+
+## Passing in 1.7.0
+
+[Try the Park opening](https://twerdster.github.io/touchline/?v=28&scene=park&teams=2&seed=704) or [try the lunar opening](https://twerdster.github.io/touchline/?v=28&scene=moon&teams=3&seed=704&boosters=on). Pick a lead player with either AI Policy menu. All players use the same two frozen ONNX controllers for tracking and recovery. The historical tables below describe their original evaluation builds.
+
+The new trainable component is an eight-coefficient logistic classifier, including its intercept. A deterministic simulator rolls a ball with uncertain speed and direction past two or three bounded runners with reaction delays. [Features](pass.js) describe the lane, receiving area, arrival error, time, pressure, remaining speed and range. The new teacher includes wider directional errors and slower contacts, emphasizing short routes. Training used 160,000 simulated passes over 80 epochs. On 24,000 new examples, accuracy rose from 74.78% to 79.98% and Brier score fell from 0.1631 to 0.1462. Brier score measures the squared difference between the probability and the outcome. The majority baseline was 67.63%. This tests a simplified model. Real receptions require a separate physical match.
 
 To reproduce the fit locally with Node, use a fresh directory. The script writes epoch metrics, periodic checkpoints, the held-out evaluation and the final [coefficients](pass-model.json).
 
@@ -18,9 +61,11 @@ node browser/league/train-pass.mjs "$run"
 cmp "$run/pass-model.json" browser/league/pass-model.json
 ```
 
-[Squad](../control/squad.js) picks the nearest available chaser with hysteresis and chooses width or cover for the others. It scores forward destinations using the learned probability plus hand-authored pressure and alignment terms. [Kick search](../flight/kicks.js) tests different joint commands in a copied MuJoCo world. The full pass chain cannot be described as end-to-end reinforcement learning. No new motor, recovery, vision or obstacle network was trained.
+[Squad](../control/squad.js) picks the nearest available chaser with hysteresis and chooses width or cover for the others. It scores forward destinations using the learned probability plus hand-authored pressure and alignment terms. [Kick search](../flight/kicks.js) tests different joint commands in a copied MuJoCo world. The full pass chain cannot be described as end-to-end reinforcement learning. The passing fit changes only lane scoring. Joint control and the two visual policies were updated separately.
 
-The match CSV distinguishes selected pass swings from directed ball departures and completions. To count a departure, the boot must deliver a substantial impact in the swing window, add speed toward its receiver and put the ball on a plausible line. The next independent player impact must be the intended teammate within 3.2 seconds after at least 0.75 m of travel. An interception, a later touch by the passer, a placement or a restart breaks the chain. A completion is a touch, with no guarantee of retaining possession. Formation 704 was chosen using short physical trials to show the behavior, so these results are demonstrations rather than an unbiased win-rate estimate.
+The match CSV counts directed departures and completions. A planned swing that misses the ball is excluded. To count a departure, the boot must deliver a substantial impact in the swing window, add speed toward its receiver and put the ball on a plausible line. The next independent player impact must be the intended teammate within 3.2 seconds after at least 0.75 m of travel. An interception, a later touch by the passer, a placement or a restart breaks the chain. A completion is a touch, with no guarantee of retaining possession. Formation 704 was chosen using short physical trials to show the behavior, so these results are demonstrations rather than an unbiased win-rate estimate.
+
+The two [match tables](https://github.com/twerdster/touchline/releases/tag/v1.7.0) compare six three-minute games per version. Run `node browser/control/team-match.mjs 2 park 704` and repeat with 3, and with moon seeds 704 and 2620 for both sizes. Use the ordinary model with no furniture and the mobile planner. The 1.7 team controller completed 19 of 43 directed passes versus 9 of 26 previously. Completions launched after 3 s grew from 5 to 14. Goals increased from 12 to 16. Falls increased from 20 to 32, with 30 completed stands. The team planner and the lead policies both changed, so the difference cannot be attributed to a single model.
 
 ## Auto in 1.5.1
 
@@ -47,7 +92,7 @@ AUTO=1 SIDES=red POLICIES=lunar OPPONENT=lunar SEEDS=2620 VENUES=moon,free node 
 node browser/check-realtime.mjs "$out/realtime.json"
 ```
 
-## Training cost and live browser speed
+## Original training cost and live browser speed
 
 All nine training processes ran on the M3 Max CPU with overlapping schedules. The first started 437 seconds before the last finished. The [actor table](../public/league/networks.csv) distinguishes elapsed time through the final update, time before final evaluation and total elapsed time. These include setup, imitation and preliminary checks where applicable. They exclude the subsequent full-match comparisons. The counts omit critics, optimizer state and fixed output scales. FP32 equivalent bytes are four times the parameter count. The deployed actors share a JavaScript worker with other code. Its compressed payload is 350,656 bytes. [Frozen ONNX counts](../public/league/base.csv) distinguish learned dense weights and biases from extra constants in the graph. The original training times of these two upstream models are unknown.
 
@@ -90,7 +135,7 @@ The motor experiment runs after shot selection. It does not change hypothetical 
 
 These are independent implementations. No third-party soccer weights or training datasets were imported. See the [credits](../public/licenses/index.html) for the existing components and their separate terms.
 
-## Reproduce the experiments
+## Reproduce the original 1.5 experiments
 
 Use Node.js 23 or a compatible newer version. From the repository root, install the browser dependencies and use the checked-in distribution as the source of physics assets. Run each case in a fresh directory. The example runs sequentially.
 

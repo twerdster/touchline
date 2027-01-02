@@ -10,7 +10,11 @@ The network also receives heading relative to the attacking direction, pelvis he
 
 One hidden layer of 36 tanh units scores intercept, screen, press, shoot left or right, and carry left or right. Both players share weights. The model has no temporal memory. The shared [skill decoder](policy.js) and underlying control stack still use exact world state for foot placement, steering and physical execution. This is a semantic-image and text classifier. Raw video, a pretrained vision-language model and end-to-end motor learning are outside this experiment.
 
-## Evaluation
+## Current model
+
+The 1.7 visual coach continued from the first export for 8,500 more updates of 96 synthetic examples. On the same 6,000 held-out items the new actor agreed with the teacher on 79.68%, up from 75.55%. Removing words gave 59.38% and removing image channels gave 36.07%. These are classification scores. See [current measurements](sight-evaluation.json) and [follow-up recipe](README.md#follow-up-training-in-170).
+
+## Evaluation in 1.5.0
 
 One CPU run trained on 278,400 randomized scenes with equal numbers of examples for the four coaching intents. Camera pitch, field of view, player orientation, side, positions and velocity varied. Evaluation used a separate random seed and 1,500 new scenes, each scored under all four presets. Results measure agreement with the teacher across 6,000 labeled cases.
 
@@ -34,4 +38,4 @@ node browser/league/train-sight.mjs /tmp/touchline-sight-run
 node --test browser/league/sight.test.mjs
 ```
 
-The trainer writes settings to `config.json`, progress to `status.json` and `metrics.jsonl`, weights to `checkpoint.json`, and the complete confusion matrix and ablations to `eval.json`. It writes `model.json` after checks pass. It leaves the checked-in [sight.json](sight.json) unchanged. The released weight file is 179,551 bytes and compresses to about 64.5 kB with gzip. The default schedule is 2,900 batches of 96 examples. The trainer stops adding batches after 130 seconds to leave time for evaluation. Check the last update before comparing runs.
+The trainer writes settings to `config.json`, progress to `status.json` and `metrics.jsonl`, weights to `checkpoint.json`, and the complete confusion matrix and ablations to `eval.json`. It writes `model.json` after checks pass. It leaves the checked-in [sight.json](sight.json) unchanged. The original 1.5 weight file was 179,551 bytes and compressed to about 64.5 kB with gzip. The default schedule is 2,900 batches of 96 examples. The trainer stops adding batches after 130 seconds to leave time for evaluation. Check the last update before comparing runs.

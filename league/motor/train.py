@@ -16,7 +16,8 @@ import numpy as np
 from .field import Field, HOLD, ACT, OBS, SCALE
 from .ppo import PPO, gae
 
-SEED = 37581
+START_MOTOR = os.getenv("START_MOTOR")
+SEED = 65581 if START_MOTOR else 37581
 BLOCK = 128
 
 
@@ -50,7 +51,7 @@ def evaluate(model):
     for lunar in (False, True):
         for k in range(3):
             for side in (0, 1):
-                field = Field(SEED + 7000 + k)
+                field = Field(37581 + 7000 + k)
                 try:
                     field.reset(mirror=side, lunar=lunar)
                     while not field.end:
@@ -66,10 +67,14 @@ def evaluate(model):
     return dict(totals=totals, trials=trials)
 
 
-def run(out, updates, seconds):
+def run(out, updates, seconds, stop_after=None):
+    # An early stop must preserve the original learning and exploration schedules.
+    stop_after = updates if stop_after is None else stop_after
+    if not 1 <= stop_after <= updates:
+        raise ValueError("stop_after must be within the planned run")
     out.mkdir(exist_ok=True, parents=True)
     with (out / "config.json").open("x") as f:
-        json.dump(dict(updates=updates, seconds=seconds, seed=SEED, block=BLOCK, action_hold=HOLD,
+        json.dump(dict(updates=updates, stop_after=stop_after, seconds=seconds, seed=SEED, continuation=bool(START_MOTOR), block=BLOCK, action_hold=HOLD,
                        obs=OBS, actions=ACT, cpu=True, budget_usd=0, players=2,
                        host=socket.gethostname(), pid=os.getpid()), f)
     start = time.monotonic()
@@ -82,6 +87,10 @@ def run(out, updates, seconds):
 
     status("starting", 0)
     model = PPO(OBS, ACT, SEED)
+    if START_MOTOR:
+        weights = json.loads(Path(START_MOTOR).read_text())
+        for name in ("w1", "b1", "w2", "b2"):
+            model.p[name][:] = np.asarray(weights[name]).reshape(model.p[name].shape)
     rng = np.random.default_rng(SEED + 1)
     obs = np.empty((BLOCK, 2, OBS))
     actions = np.empty((BLOCK, 2, ACT))
@@ -89,6 +98,7 @@ def run(out, updates, seconds):
     means = np.empty_like(actions)
     rewards, dones = np.empty_like(values), np.empty_like(values)
     field = Field(SEED + 2)
+    field.control_drills = bool(START_MOTOR)
     last_saved = 0
     try:
         for n in range(1, updates+1):
@@ -97,7 +107,7 @@ def run(out, updates, seconds):
             field.stats = {}
             fraction = (n-1)/max(1, updates-1)
             std = .20 - .11*fraction
-            lr = .00022*(1-.72*fraction)
+            lr = (.00014 if START_MOTOR else .00022)*(1-.72*fraction)
             for k in range(BLOCK):
                 if field.end:
                     field.reset()
@@ -114,7 +124,7 @@ def run(out, updates, seconds):
             row = dict(update=n, std=std, lr=lr, **metrics, **field.stats)
             with (out / "metrics.jsonl").open("a") as f:
                 f.write(json.dumps(row, allow_nan=False) + "\n")
-            last = n == updates or time.monotonic()-start >= seconds
+            last = n == stop_after or time.monotonic()-start >= seconds
             if n == 1 or n % 5 == 0 or last:
                 save(out / "latest.npz", model, n)
                 last_saved = n
@@ -144,11 +154,12 @@ if __name__ == "__main__":
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--updates", default=128, type=int)
     parser.add_argument("--seconds", default=180, type=float)
+    parser.add_argument("--stop-after", type=int, help="Last batch, preserving the --updates schedule")
     args = parser.parse_args()
     if args.updates < 1 or not np.isfinite(args.seconds) or args.seconds <= 0:
         parser.error("provide positive update and time limits")
     try:
-        run(args.out, args.updates, args.seconds)
+        run(args.out, args.updates, args.seconds, args.stop_after)
     except FileExistsError:
         raise
     except BaseException:

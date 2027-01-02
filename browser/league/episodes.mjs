@@ -58,6 +58,7 @@ export function reset(g,f){
   // Initial conditions only. No edits to a body or the ball after step zero.
   const i=f.sign===1?0:1;
   q[72]=f.x;q[73]=f.y;v[71]=f.drift;
+  if(f.run)v[35*i]=f.sign*f.run;
   q[36*i]=f.x-f.sign*f.near;q[36*i+1]=f.y+f.width;
   q[36*(1-i)]=clamp(f.x+f.sign*f.far,-7.05,7.05);
   q[36*(1-i)+1]=f.y+f.cover;
@@ -85,6 +86,22 @@ export async function play(g,f,learner,kind,rng,opp,testing=false){
       for(let j=r.contact;j<g.ballImpacts.length;j++){
         const p=g.ballImpacts[j];
         if(p.player===i)reward+=.035*clamp((1-2*i)*(p.after[0]-p.before[0]),-2,3);
+      }
+      if(f.control){
+        const q=g.live.qpos,v=g.live.qvel,n=36*i,k=35*i;
+        const dx=q[72]-q[n],dy=q[73]-q[n+1],d=hypot(dx,dy);
+        const closing=(dx*v[k]+dy*v[k+1])/max(d,.15);
+        const ballSpeed=hypot(v[70],v[71]);
+        const tilt=hypot(q[n+4],q[n+5]);
+        // Stay over the support foot, brake on overruns and keep the ball
+        // in stride. Never reward stopping the ball on its way to goal.
+        reward-=.045*max(0,tilt-.12)+.004*max(0,abs(v[k+5])-2.25);
+        if(d<1.05&&ballSpeed<3.5){
+          reward-=.012*max(0,-closing-.12);
+          if(d<.76&&(1-2*i)*dx>.05)reward+=.009*clamp(1+(1-2*i)*v[70],0,2);
+        }
+        if(d<.92&&g.ballImpacts.length>r.contact&&ballSpeed<2.8&&g.ballImpacts.at(-1).player===i)
+          reward+=.036;
       }
       if(kind==='coach'&&r.cmd>0)reward+=.035*(r.a===r.label?1:-.25);
       if(kind==='lunar')reward-=.004*(g.jetTicks[i]-r.jets);

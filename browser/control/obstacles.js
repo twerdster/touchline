@@ -64,7 +64,7 @@ function planted(g,foot){
 
 export class Obstacles {
   constructor(game){
-    this.g=game;this.serial=0;this.active=0;this.steps=[];this.responses=[];this.tug=null;
+    this.g=game;this.serial=0;this.active=0;this.steps=[];this.responses=[];this.tug=this.pull=null;
     const m=game.model;
     this.items=(m.nq-79)%36===PROP_COUNT*7?kinds.map((kind,i)=>{
       const b=m.nbody-PROP_COUNT+i;
@@ -72,26 +72,36 @@ export class Obstacles {
     }):[];
   }
   reset(){
-    this.tug=null;this.steps=[];this.responses=[];this.active=0;
+    // Called just after mj_resetData, which has already zeroed the applied forces.
+    this.tug=this.pull=null;this.steps=[];this.responses=[];this.active=0;
     for(const o of this.items)this.park(o);
   }
   park(o){
     const {live:d,model:m}=this.g;
+    if(this.pull?.slot===o)this.release();
     if(o.active)this.active=max(0,this.active-1);
     o.active=false;o.bypass=o.takeoff=null;
     d.qpos.set(parked(o.i),o.q);d.qvel.fill(0,o.v,o.v+6);d.qacc_warmstart.fill(0,o.v,o.v+6);
     m.body_gravcomp[o.b]=1;
   }
-  release(){
-    if(this.tug){
-      const {j,fx,fy}=this.tug,f=this.g.live.qfrc_applied;
+  // mjSTATE_INTEGRATION includes applied forces. Before the next planning
+  // tick, let previews inherit the current velocity without repeating the
+  // last hand force throughout every hypothetical shot.
+  removeForce(){
+    const t=this.tug||this.pull;
+    if(t){
+      const {j,fx,fy}=t,f=this.g.live.qfrc_applied;
       f[j]-=fx;f[j+1]-=fy;
-      this.tug=null;
+      t.fx=t.fy=0;
     }
+  }
+  release(){
+    this.removeForce();
+    this.tug=this.pull=null;
   }
   command(c){
     const g=this.g,d=g.live;
-    if(c.type==='tug'&&c.release){this.release();return true}
+    if((c.type==='tug'||c.type==='pull')&&c.release){this.release();return true}
     if(!g.gait||g.tick>=9000||g.direction)return false;
     if(c.type==='clearProps'){
       for(const o of this.items)this.park(o);
@@ -104,8 +114,24 @@ export class Obstacles {
     if(c.type==='tug'){
       const i=c.player;
       if(!Number.isInteger(i)||i<0||i>=(g.squad?.count??2))return false;
+      if(this.tug?.player===i){this.tug.x=x;this.tug.y=y;return true}
       this.release();
       this.tug={player:i,x,y,j:rootV(i),fx:0,fy:0};
+      return true;
+    }
+    if(c.type==='pull'){
+      // An old pointer event must never move a replacement occupying the
+      // same free joint. The ball is the one permanent slot in every model.
+      const slot=c.kind==='ball'?null:this.items.find(o=>o.active&&o.kind===c.kind&&o.serial===c.serial);
+      if(slot===undefined)return false;
+      if(this.pull?.slot===slot){this.pull.x=x;this.pull.y=y;return true}
+      this.release();
+      this.pull={slot,kind:c.kind,x,y,j:slot?.v??70,n:slot?.q??72,
+        mass:g.model.body_mass[slot?.b??61],fx:0,fy:0};
+      if(!slot){
+        g.squad?.interrupt();
+        g.brain.next=g.brain.tick;
+      }
       return true;
     }
     if(c.type!=='throw')return false;
@@ -138,8 +164,22 @@ export class Obstacles {
   // The drag is a damped, finite spring at the free base, in newtons.
   // Remove only our last horizontal contribution. Jets own the vertical axis.
   forces(){
-    const t=this.tug;if(!t)return;
-    const d=this.g.live,q=d.qpos,v=d.qvel,f=d.qfrc_applied,j=t.j,n=rootQ(t.player);
+    const t=this.tug||this.pull;if(!t)return;
+    if(this.g.direction){this.release();return}
+    const d=this.g.live,q=d.qpos,v=d.qvel,f=d.qfrc_applied,j=t.j;
+    if(this.pull){
+      // Speed-limited spring in the plane. The cap is an acceleration, so
+      // a 48 kg fridge and a light ball both respond to a finger. Friction,
+      // impacts, tipping, gravity and release momentum all stay in MuJoCo.
+      const dx=t.x-q[t.n],dy=t.y-q[t.n+1],distance=max(.001,hypot(dx,dy));
+      // Reserve room to brake before the target after a large swipe.
+      const rate=t.slot?min(10,4.4/distance,sqrt(24/distance)):min(16,8/distance,sqrt(50/distance));
+      const ax=rate*dx-v[j],ay=rate*dy-v[j+1];
+      const k=t.mass*min(t.slot?26:37,(t.slot?20:42)/max(.001,hypot(ax,ay)));
+      f[j]+=ax*k-t.fx;f[j+1]+=ay*k-t.fy;t.fx=ax*k;t.fy=ay*k;
+      return;
+    }
+    const n=rootQ(t.player);
     const dx=225*(t.x-q[n])-35*v[j],dy=225*(t.y-q[n+1])-35*v[j+1];
     const limit=this.g.lunar?83:185,k=min(1,limit/max(1,hypot(dx,dy)));
     f[j]+=dx*k-t.fx;f[j+1]+=dy*k-t.fy;t.fx=dx*k;t.fy=dy*k;
@@ -227,19 +267,27 @@ export class Obstacles {
       const lift=clamp((z-.044)/.048,0,1)*reach;
       const load=1-clamp((z-.042)/.079,0,1);
       const push=hop?drive*(.66+.34*load):drive;
-      const h=.25*lift+jump-push;
+      // After takeoff a low trailing toe can still clip the bar. Fold the
+      // knee while the boot crosses it and let the ankle unwind on landing.
+      const tuck=hop?clamp((.23-gap)/.14,0,1)*clamp((gap+.2)/.14,0,1)*
+        clamp((z-.06)/.08,0,1)*clamp((.12-t)/.08,0,1):0;
+      const h=.25*lift+jump-push+.18*tuck;
       const lead=clamp((.65-gap)/.35,0,1)*clamp((gap+.28)/.16,0,1);
       const inAir=clamp((z-.04)/.045,0,1);
       const forward=lead*inAir*.35;
       angles[k]-=h+forward;angles[k+3]+=1.85*h;angles[k+4]+=-.85*h+.6*forward;
-      if(hop){angles[k]-=.33*push;angles[k+4]+=.27*push+.10*jump}
+      if(hop){
+        angles[k]-=.33*push;
+        angles[k+4]+=.27*push+.10*jump-.31*lead*inAir*clamp((.09-t)/.07,0,1);
+      }
     }
     return true;
   }
   snapshot(){
-    if(!this.active&&!this.tug)return null;
-    const d=this.g.live,t=this.tug,n=t?rootQ(t.player):0;
+    if(!this.active&&!this.tug&&!this.pull)return null;
+    const d=this.g.live,t=this.tug,n=t?rootQ(t.player):0,p=this.pull;
     return {items:this.items.filter(o=>o.active).map(o=>({kind:o.kind,serial:o.serial,q:Array.from(d.qpos.subarray(o.q,o.q+7))})),
+      pull:p?{kind:p.kind,x:p.x,y:p.y,from:Array.from(d.qpos.subarray(p.n,p.n+3)),force:hypot(p.fx,p.fy)}:null,
       responses:this.responses.slice(),tug:t?{player:t.player,x:t.x,y:t.y,from:Array.from(d.qpos.subarray(n,n+3)),force:hypot(t.fx,t.fy)}:null};
   }
 }

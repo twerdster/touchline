@@ -1,20 +1,28 @@
 # Touchline
 
-[Play on the Moon](https://twerdster.github.io/touchline/?v=27&scene=moon&gravity=moon&boosters=on) · [Play in the park](https://twerdster.github.io/touchline/?v=27&scene=park&seed=99) · [Download the source](https://github.com/twerdster/touchline/archive/refs/heads/main.zip)
+[Play on the Moon](https://twerdster.github.io/touchline/?v=28&scene=moon&gravity=moon&boosters=on) · [Play in the park](https://twerdster.github.io/touchline/?v=28&scene=park&teams=2&seed=704) · [Download the source](https://github.com/twerdster/touchline/archive/refs/heads/main.zip)
 
 [![Touchline kickoff with two humanoids, Earth and the lunar outpost](browser/dist/media/kickoff.jpg)](https://twerdster.github.io/touchline/)
 
 [Watch the highlights](https://twerdster.github.io/touchline/media/highlights.mp4) · [Download the offline player](https://github.com/twerdster/touchline/releases/latest/download/Touchline-Offline.zip) · [Full match and highlights](https://github.com/twerdster/touchline/releases/tag/v1.0.0)
 
-## Team play in 1.6.0
+## Watch the AI work in 1.7.0
 
-[2v2 in the Park](https://twerdster.github.io/touchline/?v=27&scene=park&teams=2&seed=704) · [3v3 on the Moon](https://twerdster.github.io/touchline/?v=27&scene=moon&teams=3&seed=704&boosters=on) · [Look through the AI view](https://twerdster.github.io/touchline/?v=27&scene=park&vision=on&targets=on&red=sight&blue=vision&seed=99) · [Try a hurdle in slow motion](https://twerdster.github.io/touchline/?v=27&scene=park&seed=99&props=on&drop=hurdle&speed=0.5)
+[Compare every policy](https://twerdster.github.io/touchline/guide/index.html?v=28&scene=park&teams=2&red=sight&blue=vision) · [Download all candidates and checks](https://github.com/twerdster/touchline/releases/download/v1.7.0/Touchline-Policies.zip) · [Training recipe](browser/league/README.md)
+
+The head cameras are spectator views. Most controllers use numbers from the simulator. Limited sight uses detections and short-lived estimates. Visual coach uses four low-resolution masks, body data and words. A shared planner can use exact positions downstream of either restricted decision. The **AI guide** opens with the current teams and gravity. Pick one situation to see each controller’s observation, decision, movement and training side by side.
+
+Fresh browser matches open 2v2. A dotted line shows the intended pass and a solid line marks the measured exchange. Tap **Passes** to see how many reached a teammate out of all directed kicks. Use the size menu to start a duel, pairs or trios. The separate streaming host still runs duels.
+
+## Team play
+
+[2v2 in the Park](https://twerdster.github.io/touchline/?v=28&scene=park&teams=2&seed=704) · [3v3 on the Moon](https://twerdster.github.io/touchline/?v=28&scene=moon&teams=3&seed=704&boosters=on) · [Look through the AI view](https://twerdster.github.io/touchline/?v=28&scene=park&vision=on&targets=on&red=sight&blue=vision&seed=99) · [Try a hurdle in slow motion](https://twerdster.github.io/touchline/?v=28&scene=park&seed=99&props=on&drop=hurdle&speed=0.5)
 
 Choose **AI Policy** under either team color to switch its lead robot during a match. Each team defends the goal in its own color. Drag a robot to pull it off balance, or move the ball to make everyone replan. In **Match settings**, choose one, two or three players per side and start a new match. In pairs and trios the extra robots spread out, offer a pass or cover the goal. **Diagonal pass** sets the opening positions. Defenders can intercept and the kicker can miss.
 
-**AI view** shows what each lead policy uses. **Target poses** draws the planned body positions. Turn on **Throw obstacles** at kickoff, then select a hurdle, chair, table or fridge and tap or swipe the pitch. Robots can push off and tuck a foot over a low beam. They try to steer around tall furniture. The Park collects scuffs as they play. Turn on sound for ball impacts and the crowd.
+**AI view** shows what each lead policy uses. **Target poses** draws the planned body positions. Tap **Throw** during play, select a hurdle, chair, table or fridge and tap or swipe the pitch. Robots can push off and tuck a foot over a low beam. They try to steer around tall furniture. Drag the ball, a robot or furniture without pausing. Release to let inertia take over. Pause before dragging the ball for a precise placement. The Park collects scuffs as they play. Turn on sound for ball impacts and the crowd.
 
-The new [passing model](browser/league/README.md#passing-in-160) estimates interception risk. Physical contact decides where the ball goes. The body and get-up networks are unchanged. Team games take more CPU time. For smoother play on older phones, start with 1v1. [Download measurements](https://github.com/twerdster/touchline/releases/tag/v1.6.0) or read the [controls and testing guide](browser/README.md).
+The new [passing model](browser/league/README.md#passing-in-170) estimates interception risk. Physical contact decides where the ball goes. The body and get-up networks are unchanged. Team games take more CPU time. For smoother play on older phones, start with 1v1. [Download measurements](https://github.com/twerdster/touchline/releases/tag/v1.7.0) or read the [controls and testing guide](browser/README.md).
 
 ## Automatic lineups in 1.5.1
 
@@ -39,7 +47,7 @@ The original Touchline code is licensed under the [Apache License, Version 2.0](
 | Body control | NVIDIA trained the [G1 tracker](assets/tracker/MODEL_CARD.md) with [ProtoMotions](https://github.com/NVlabs/ProtoMotions) in [Isaac Lab](https://github.com/isaac-sim/IsaacLab), using [PPO](https://arxiv.org/abs/1707.06347) and an [adversarial motion prior](https://xbpeng.github.io/projects/AMP/) on [BONES-SEED](https://huggingface.co/datasets/bones-studio/seed). The pretrained tracker follows reference poses at up to 50 Hz. |
 | Getting up | [ovc24’s G1 getup_v8](assets/getup/README.md) controls 23 joints after a fall. It was trained with [RSL-RL](https://github.com/leggedrobotics/rsl_rl) PPO in [mjlab](https://github.com/mujocolab/mjlab). Both players use the same frozen actor and keep their own observation history. |
 | Footwork and tactics | [MotionBricks](https://github.com/NVlabs/motionbricks) generated seven reference cycles offline. A mirrored sidestep supplies the eighth clip. Touchline [plans attacks and defense](browser/src/tactics.js) and [tests foot contacts](browser/src/strike.js) in simulation. |
-| Passing | A [logistic model](browser/league/pass.js) trained on 32,000 simulated passing situations estimates the chance of reaching a teammate. [Team tactics](browser/control/squad.js) combine that estimate with progress and pressure. |
+| Passing | A [logistic model](browser/league/pass.js) trained on 160,000 simplified passing situations estimates the chance of reaching a teammate. [Team tactics](browser/control/squad.js) combine that estimate with progress and pressure. |
 | Lunar boosters | A [NumPy](https://numpy.org/) cross-entropy search with a frozen [MimicNow](https://github.com/wangyenjen/MimicNow) tracker fitted the [Sport thrust controller](browser/flight/boost.js). The browser uses the fitted coefficients with BONES-SEED. |
 | Runtime | [MuJoCo](https://github.com/google-deepmind/mujoco) simulates contact and motors at 200 Hz. [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) evaluates the tracker, and [Three.js](https://github.com/mrdoob/three.js) draws the match. |
 
@@ -83,7 +91,7 @@ To play offline, unzip [Touchline-Offline.zip](https://github.com/twerdster/touc
 
 The updated browser renderer adds turf fibres, contact shadows, leather grain, brushed metal, woven fabric and lunar panel detail. It keeps the original worker, camera motion, animation and geometry. The [browser guide](browser/README.md#rendering-in-12) includes the mobile performance results, reproduction commands and limitations.
 
-Two autonomous humanoids have three minutes to score. Both attack and defend. Drag the ball into open space and watch the players change their runs. Turn on **Paths** to see defensive predictions and the intended shot. Tap **Cams** for both visors or a team name for one.
+Two teams of autonomous humanoids have three minutes to score. Both attack and defend. Drag the ball into open space and watch the players change their runs. Turn on **Paths** to see defensive predictions and the intended shot. Tap **Cams** for both visors or a team name for one.
 
 Your first match opens on the Moon at 1.62 m/s². Press **G** or tap **Moon gravity** to switch between 1.62 and 9.81 m/s². Small exhaust flashes mark the brief downward pushes that help a robot land after a high jump. **Park** uses Earth gravity and hides the packs and gravity control. Switch back to the Moon with **L** and your last lunar setting returns. The match clock keeps going through scenery changes.
 

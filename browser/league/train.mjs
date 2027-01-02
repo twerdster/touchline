@@ -8,9 +8,14 @@ import {Learner,random} from './optimize.mjs';
 import {scenario,warmup,play} from './episodes.mjs';
 const [id,dir,rounds='36',limit='340']=process.argv.slice(2);
 const updates=Number(rounds),seconds=Number(limit);
+// A wall-clock cap can end a run early. Replay its final batch without
+// shortening the schedule used to calculate the learning rate.
+const stopAfter=Number(process.env.STOP_AFTER??updates);
+if(!Number.isInteger(stopAfter)||stopAfter<1||stopAfter>updates)throw Error('Invalid STOP_AFTER');
 if(!ids.includes(id)||!dir||!Number.isInteger(updates)||updates<1||!(seconds>0))throw Error('Unknown policy or budget');
 fs.mkdirSync(dir,{recursive:false});
-const config={id,updates,seconds,seed:82017+237*ids.indexOf(id),host:os.hostname(),pid:process.pid,
+const continuation=process.env.START_MODELS;
+const config={id,updates,stopAfter,seconds,continuation:!!continuation,seed:(continuation?28000:0)+82017+237*ids.indexOf(id),host:os.hostname(),pid:process.pid,
   cost:0,device:'cpu',N,H,K,PERIOD,started:new Date().toISOString(),gamesPerUpdate:6};
 const start=Date.now(),elapsed=()=>+(0.001*(Date.now()-start)).toFixed(3);
 function save(file,obj){
@@ -41,15 +46,23 @@ async function evaluate(net,tag){
 }
 try{
   status('starting');g=await simulation();
-  const imitation=warmup(learner,rng,id);
+  if(continuation)learner.net=JSON.parse(fs.readFileSync(continuation))[id];
+  const imitation=continuation?null:warmup(learner,rng,id);
   save('prior.json',learner.net);
   status('evaluating prior',{imitation});
   const prior=await evaluate(learner.net,'prior');
   pool.push(structuredClone(learner.net));
-  for(let epoch=1;epoch<=updates&&elapsed()<seconds;epoch++){
+  for(let epoch=1;epoch<=stopAfter&&elapsed()<seconds;epoch++){
     const rolls=[],hist=Array(K).fill(0);let steps=0,goals=0,falls=0,impacts=0,against=0;
     for(let j=0;j<config.gamesPerUpdate;j++){
       const f=scenario(rng,epoch,j,id);
+      if(continuation&&j%3===1){
+        // Chase an across-body ball and brake before turning to meet it.
+        f.drift=(rng()<.5?-1:1)*(.8+1.8*rng());
+        f.width=-Math.sign(f.drift)*(.25+.6*rng());
+        f.run=.25+.6*rng();
+      }
+      f.control=!!continuation;
       let opponent=null;
       if(id==='league'&&j!==5){
         const net=j===0?null:pool[Math.floor(rng()*pool.length)];
@@ -67,7 +80,7 @@ try{
     const teacher=id==='sparse'?0:id==='vision'?.47:id==='coach'?.38:.095;
     let stats;
     for(let pass=0;pass<5;pass++){
-      stats=learner.epoch(rolls,{rate:.003*(1-.6*epoch/updates),teacher});
+      stats=learner.epoch(rolls,{rate:(continuation?.001:.003)*(1-.6*epoch/updates),teacher});
       if(stats.stop)break;
     }
     update=epoch;

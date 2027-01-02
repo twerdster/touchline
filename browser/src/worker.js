@@ -13,7 +13,9 @@ async function boot(data){
   const [mj,session,getup]=await Promise.all([physics,tracker,recovery]);
   initArgs=[mj,ort,session,JSON.parse(read(data.gait)),JSON.parse(read(data.pitch)),read(data.match),read(data.ball)];
   defaults={mobile:!!data.mobile,getup};
-  match=new Match(...initArgs,{...defaults,size:data.size,props:data.props});
+  // Compile both models up front. Empty fields run the smaller solver.
+  match=new Match(...initArgs,{...defaults,size:data.size});
+  match.prepareObjects();
   postMessage({type:'ready',duration:180});
 }
 const edits=[];
@@ -34,16 +36,18 @@ async function run(){
   try{
     if(reset!==undefined){
       const lab=reset.lab??{red:reset.red,blue:reset.blue,coach:reset.coach};
-      const size=[2,3].includes(reset.size)?reset.size:1,props=reset.props===true;
-      if(initArgs&&(size!==match.size||props!==match.props)){
+      const size=[2,3].includes(reset.size)?reset.size:1;
+      if(initArgs&&size!==match.size){
         const old=match;
-        match=new Match(...initArgs,{...defaults,size,props});
+        match=new Match(...initArgs,{...defaults,size});
+        old.disposeAlternate();match.prepareObjects();
         for(const r of old.assists||[])r?.input.dispose?.();
         old.strikes?.dispose();old.forecast.dispose();old.fk.delete();old.live.delete();old.model.delete();
       }
+      if(match.props)match.objects(false);
       match.targets=!!reset.targets;match.perception=!!reset.perception;
       match.start(reset.seed,reset.lunar===true,reset.boosters!==false,reset.style,lab);
-      if(props&&reset.drop)match.obstacles.command({type:'throw',kind:reset.drop,x:reset.drop==='hurdle'?-1.44:-1.8,y:.1});
+      if(reset.props&&reset.drop){match.objects(true);match.obstacles.command({type:'throw',kind:reset.drop,x:reset.drop==='hurdle'?-1.44:-1.8,y:.1})}
       generation=reset.generation??(generation+1);reset=undefined;
       send();due=performance.now()+20/speed;
     }else if(edits.length){
@@ -55,7 +59,11 @@ async function run(){
         if(g===generation){
           if(type==='view'){match.perception=!!cmd.perception;match.targets=!!cmd.targets}
           else if(type==='lineup')match.changeLineup(cmd.lab);
-          else match.obstacles.command(cmd);
+          else if(type==='clearProps')match.objects(false);
+          else{
+            if(type==='throw')match.objects(true);
+            match.obstacles.command(cmd);
+          }
           send();
         }
       }else if(g===generation&&match.placeBall(x,y))send(requestId);
@@ -78,7 +86,7 @@ self.onmessage=({data:cmd})=>{
   if(['view','lineup','throw','clearProps'].includes(cmd.type))edits.push(cmd);
   // The spring target is sampled by the next physics substep. Pointer movement
   // must never reschedule the timer or it could starve the simulation.
-  if(cmd.type==='tug'){
+  if(cmd.type==='tug'||cmd.type==='pull'){
     if(match&&cmd.generation===generation&&(running||cmd.release))match.obstacles.command(cmd);
     return;
   }

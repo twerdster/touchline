@@ -1,6 +1,9 @@
 // Possession uses the same inertial state, role assignment, gait history and
 // copied-model motor trials as a shot. It can only request motion and aim.
 import {predict,shootingLane} from '../src/tactics.js';
+import fitted from './touch-fit.json' with {type:'json'};
+// Pace, lead distance, separation cost, lateral cost and boot offset.
+export const touchParameters=fitted;
 import {blendKick} from '../flight/kicks.js';
 const {min,max,abs,hypot,cos,sin,atan2}=Math;
 const clamp=(x,a,b)=>min(b,max(a,x));
@@ -48,10 +51,10 @@ function carryValue(d,n,a,nearest,forwardBefore){
  const player=[q[n]+.23*v[35*i],q[n+1]+.23*v[35*i+1]];
  const pt=predict([q[72],q[73]],[v[70],v[71]],.23);
  const lead=dot(delta(pt,player),r);
- const separation=abs(lead-.42)+max(0,dist(pt,player)-.67)*1.85;
+ const separation=abs(lead-fitted[1])+max(0,dist(pt,player)-.67)*1.85;
  const danger=max(0,.55-hypot(pt[0]-q[36-n],pt[1]-q[37-n]));
  const height=max(0,q[74]-.16)+.14*max(0,v[72]-.25);
- return 1.75*min(.72,max(0,u))-.8*abs(u-a.carry.speed)-1.6*side-1.15*separation-1.6*danger
+ return 1.75*min(.72,max(0,u))-.8*abs(u-a.carry.speed)-fitted[3]*side-fitted[2]*separation-1.6*danger
   -1.85*nearest-6*(q[n+4]**2+q[n+5]**2)-4*height-1.4*max(0,abs(pt[1])-4.75)
   -.12*max(0,forwardBefore-u);
 }
@@ -202,9 +205,9 @@ export class Play {
    const next=predict(b,u,clamp((d-.30)/2.1,.05,.32));
    const side=(r[0]*(next[1]-p[1])-r[1]*(next[0]-p[0]))>=0?1:-1;
    const left=[-r[1],r[0]],shield=underPressure?clamp(dot(delta(o,b),left)*.21,-.14,.14):0;
-   const body=add(add(next,d<.65?.17:-.05,r),-.086*side+shield,left);
-   const speedTarget=repeat?clamp(1.32+.65*speed-.28*underPressure,1.1,2.2)
-       :clamp(1.15+.39*speed-.29*underPressure,.9,1.86);
+   const body=add(add(next,d<.65?.17:-.05,r),-fitted[4]*side+shield,left);
+   const speedTarget=fitted[0]*(repeat?clamp(1.32+.65*speed-.28*underPressure,1.1,2.2)
+       :clamp(1.15+.39*speed-.29*underPressure,.9,1.86));
    steer(a,p,body,clamp(speedTarget+.96*(d-.35),.95,2.35),.81);
    const look=vec(p,next);
    a.face=unit(.49*r[0]+.51*look[0],.49*r[1]+.51*look[1]);

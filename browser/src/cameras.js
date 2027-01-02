@@ -97,16 +97,16 @@ export class HeadCameras {
   }
 }
 
-// Pointer capture keeps ownership of the ball through touch drags that end
-// over the HUD. The plane passes through the ball centre, not the turf.
+// Live local grabs are intercepted in bindPlayground's capture phase.
+// Paused edits and the streamed host use a placement preview on release.
 export class BallControl{
   constructor(ground,canvas){
     this.ground=ground;this.ray=new Raycaster();
     this.plane=new Plane(new Vector3(0,1,0),-.11);
     this.handle=document.getElementById('ballTarget');
-    this.preview=null;this.active=null;
+    this.preview=null;this.active=null;this.live=false;
     canvas.addEventListener('pointerdown',e=>{
-      if(!e.isPrimary||e.button!==0||this.active||this.preview||!this.xy)return;
+      if(!e.isPrimary||e.button!==0||this.live||this.active||this.preview||!this.xy)return;
       const dx=e.clientX-this.xy.x,dy=e.clientY-this.xy.y;
       if(Math.hypot(dx,dy)>Math.max(e.pointerType==='mouse'?17:28,this.radius+7))return;
       if(!this.begin?.())return;

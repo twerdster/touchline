@@ -125,8 +125,8 @@ export class Gait {
     this.ly += .15*(ay*scale-this.ly);
     // As the lead foot catches, ask the tracker to keep the pelvis behind
     // the plant in world coordinates even while turning to the new lane.
-    const yawSpeed=this.plant?3:2.5;
-    const brake=this.plant?this.plant.depth*.13:0;
+    const yawSpeed=this.plant?this.plant.gain[0]:2.5;
+    const brake=this.plant?this.plant.depth*this.plant.gain[1]:0;
     const lx=.5*this.lx-brake*(this.plant?.x??0),ly=.5*this.ly-brake*(this.plant?.y??0);
     let phase=this.phase;
     for (let k=0;k<WINDOW;k++) {

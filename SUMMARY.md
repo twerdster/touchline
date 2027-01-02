@@ -12,6 +12,16 @@ Start with [README.md](README.md) to play, install the Python environment or ver
 
 The repository keeps source and tests on `main`. The standalone GitHub Pages site uses a subtree split of `browser/dist` on `gh-pages`. The [browser guide](browser/README.md) covers building, testing and publication. The Python host reads its bundled viewer from `browser/dist`.
 
+## Inside the AI in 1.7.0
+
+[Park pairs](https://twerdster.github.io/touchline/?v=28&scene=park&teams=2&seed=704) · [Lunar one-two](https://twerdster.github.io/touchline/?v=28&scene=moon&teams=3&seed=704&boosters=on) · [AI guide](https://twerdster.github.io/touchline/guide/index.html?v=28&scene=park&teams=2&red=sight&blue=vision) · [Downloads](https://github.com/twerdster/touchline/releases/tag/v1.7.0)
+
+Start with [the browser controls](browser/README.md) and [the training recipe](browser/league/README.md). The guide explains all eleven menu options in the same three 1v1 situations. Regenerate its embedded examples with `node browser/public/guide/replay.mjs` after a model update. The diagram is for the reader. Neither the head cameras nor the overhead drawing goes into the actors. The shared planner has full state even when the skill selector uses limited observations. Team roles and passing use a separate planner. Each menu chooses the lead robot.
+
+The browser opens fresh games in pairs. The control strip exposes Throw, size, Passes and AI guide. Live drags use forces and paused ball placement remains available. The worker uses a second precompiled physics model for throws. The Python streaming host remains a 1v1 game. The [browser guide](browser/README.md#verifying-the-guide-and-live-edits) lists touchscreen checks. Bundle guide, league and licenses with the standalone player.
+
+All nine trainable choices received additional practice. Coach, Limited sight, Visual coach and Joint control use new weights. The other five retain earlier weights after comparison. The shared movement tracker and recovery actor stayed frozen. Tests also cover fitted turns, follow-up touches and the pass estimator. In six matched three-minute team games, completed passes increased from 9 to 19 and goals from 12 to 16, with falls up from 20 to 32. The formations were used during tuning. The iPhone 12 played the Park duel at real time and team games at 0.63–0.84× in short samples. The release includes per-game and playback CSVs.
+
 ## Team play in 1.6.0
 
 [Pairs](https://twerdster.github.io/touchline/?v=27&scene=park&teams=2&seed=704) · [Trios](https://twerdster.github.io/touchline/?v=27&scene=moon&teams=3&seed=704&boosters=on) · [Hurdle](https://twerdster.github.io/touchline/?v=27&scene=park&seed=99&props=on&drop=hurdle&speed=0.5) · [Downloads](https://github.com/twerdster/touchline/releases/tag/v1.6.0)

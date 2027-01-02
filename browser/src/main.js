@@ -7,6 +7,8 @@ import {grokDispatch} from './grok.js';
 
 const $=id=>document.getElementById(id);
 const icons={
+  book:'<path d="M12 6c-4-2-7-2-10-1v14c3-1 6-1 10 1 4-2 7-2 10-1V5c-3-1-6-1-10 1v14"/>',
+  throw:'<path d="M2 12c0-8 10-12 16-6m-4 1 5 .2-.4-5M6 12l7-3 7 3v7l-7 3-7-3zM6 12l7 3 7-3m-7 3v7"/>',
   flask:'<path d="M9 3h6m-5 0v7L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2l-6-9V3M8 14h8"/>',
   swap:'<path d="M3 7h17l-4-4M21 17H4l4 4"/>',
   visor:'<path d="M3 7q9-2.5 18 0l1 8q-1 3-6 2l-4-3-4 3q-5 1-6-2Z"/><path d="M6 10h3m6 0h3"/>',
@@ -43,7 +45,9 @@ let cage=null,inCage=false,resumeAfterCage=false,cageTime=0;
 const embedded=!!$('file-arena');
 const canHost=!embedded && /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname)&&params.has('mode');
 let mode=canHost&&params.get('mode')==='host'?'host':'local';
-let size=mode==='local'&&[2,3].includes(+params.get('teams'))?+params.get('teams'):1;
+// Fresh matches show team play. A bookmarked drill or duel stays a duel.
+const fresh=!['seed','red','blue','teams','drop'].some(key=>params.has(key));
+let size=mode==='host'?1:fresh?2:[2,3].includes(+params.get('teams'))?+params.get('teams'):1;
 let props=mode==='local'&&params.get('props')==='on',cancelDrag;
 const openingProp=['hurdle','chair','table','fridge'].includes(params.get('drop'))?params.get('drop'):null;
 let perception=mode==='local'&&params.get('vision')==='on',targets=mode==='local'&&params.get('targets')==='on';
@@ -65,7 +69,9 @@ const manualLink=['red','blue'].some(side=>params.has(side)&&params.get(side)!==
 const opening=mode==='host'?43:manualLink?(scenery==='park'?99:2027):lunarGravity?2620:99;
 let seed=Number(params.get('seed'))||opening;
 if(!params.has('seed')&&size>1)seed=704;
-if(seed===704&&mode==='local'&&size===1)size=2;
+if(seed===704&&mode==='local'&&size===1){
+ if(params.get('teams')==='1')seed=opening;else size=2;
+}
 if(mode==='host')for(const item of $('seed').querySelectorAll('[data-skill],[data-local]'))item.remove();
 if(![...$('seed').options].some(item=>Number(item.value)===seed))seed=opening;
 let ground,engine,ready=false,playing=true,done=false,hasFrame=false,sound=false,noticeTimer;
@@ -113,6 +119,7 @@ function fixture(red,blue,coach){
 const initial=readLineup(params);
 let lab=mode==='host'?classic:fixture(initial.red,initial.blue,initial.coach);
 function showFixture(){
+ updateGuide();
  const live=resolved(lab),active=activeLab(live),defaults=resolved(automatic);
  document.body.dataset.local=String(mode==='local');
  for(const side of sides){
@@ -174,7 +181,7 @@ fillLab(lab);
 function explain(){
  const available=mode==='local'&&$('mode').value==='local';
  $('settingsViews').hidden=$('squadSettings').hidden=!available;
- $('teamHelp').textContent=+$('teamSize').value>1?'Lead robots use your AI picks. Teammates support and pass. More players may run slower on phones.':'Drag a robot to pull it off balance. Drag the ball to place it.';
+ $('teamHelp').textContent=+$('teamSize').value>1?'Lead robots use your AI picks. Teammates support and pass. More players may run slower on phones.':'Drag a robot or ball during play. Choose 2v2 or 3v3 for passing.';
  if(!available)settingsView(false);
  $('explain').textContent=$('mode').value==='host'?'The Mac runs the match and streams the robot poses to this screen.':'This browser runs the physics and motion tracker on your device.';
 }
@@ -280,10 +287,18 @@ function paintGravity(){
  document.body.dataset.boosters=lunarGravity&&boosters?'on':'off';
  $('cage').disabled=!ready||pendingGravity!==null;
 }
+function updateGuide(){
+ const link=new URL('guide/index.html',location.href);
+ const params=link.searchParams;
+ for(const [key,val] of Object.entries({v:28,scene:scenery,teams:size,seed,gravity:lunarGravity?'moon':'earth',boosters:boosters?'on':'off',...lab}))
+   params.set(key,val);
+ $('guideLink').href=link.href;
+}
 function syncLocation(){
+ updateGuide();
  const url=new URL(location.href);
  writeLineup(url.searchParams,lab);
- for(const [k,v] of Object.entries({teams:size>1?size:null,props:props&&'on',vision:perception&&'on',targets:targets&&'on'})){
+ for(const [k,v] of Object.entries({teams:size,props:props&&'on',vision:perception&&'on',targets:targets&&'on'})){
    if(v)url.searchParams.set(k,v);else url.searchParams.delete(k);
  }
  url.searchParams.set('scene',scenery);
@@ -293,6 +308,7 @@ function syncLocation(){
  try{history.replaceState(history.state,'',url)}catch{}
 }
 function changeGravity(lunar,nextScene,assist=boosters){
+ cancelDrag?.();
  if(assist===boosters)settings(false);
  pendingScene=nextScene;pendingGravity=++gravityId;paintGravity();
  send({type:'gravity',generation:gen,requestId:pendingGravity,lunar,boosters:assist});
@@ -345,10 +361,33 @@ function showRoles(f){
  const choice=plan?.choice??'—';
  setText($('choice'),choice);setText($('mobileChoice'),choice);
 }
+function showTray(open){
+ if(!open)cancelDrag?.();
+ props=open;
+ $('playground').checked=open;
+ $('propTray').hidden=!open;
+ $('throw').setAttribute('aria-expanded',String(open));
+}
+$('passCount').onclick=()=>status($('passCount').title,2300);
+$('throw').onclick=()=>{
+ showTray(!props);
+ if(props)status('Choose an object, then tap the field',1800);
+};
+$('quickSize').onchange=()=>{
+ const next=+$('quickSize').value;
+ if(next===size||!ready)return;
+ size=next;seed=size>1?704:lunarGravity?2620:99;
+ controls();syncLocation();settings(false);kickoff();
+};
 function kickoff(first=false){
  if(!ready)return;
  cancelDrag?.();
- $('propTray').hidden=!props;setText($('period'),size+' v '+size);
+ showTray(props);updateGuide();
+ $('quickSize').value=String(size);
+ setText($('quickSizeText'),size+'v'+size);
+ $('passCount').hidden=size===1;
+ for(const side of sides)setText($(side+'Passes'),0);
+ setText($('period'),size+' v '+size);
  pendingPlacement=null;goalPlay=-1;ground.ballControl.clear();document.body.dataset.dragging='false';
  gen++;frames=[];prev=head=plan=null;displayTime=0;done=false;hasFrame=false;playing=true;
  $('notice').hidden=true;$('clock').textContent='00:00';$('elapsed').style.transform='scaleX(0)';
@@ -431,10 +470,24 @@ function show(f){
  }
  if(f.plan)plan=f.plan;
  showRoles(f);
+ if(f.squad?.byTeam){
+   const tally=f.squad.byTeam,attempts=f.squad.attemptsByTeam;
+   if($('passCount').dataset.last!==tally+':'+attempts){
+     $('passCount').dataset.last=tally+':'+attempts;
+     for(let i=0;i<2;i++)setText($(sides[i]+'Passes'),tally[i]);
+     const summary=teamNames.map((team,i)=>team+' '+tally[i]+' of '+attempts[i]).join(' · ');
+     $('passCount').title='Passes completed · '+summary;
+     $('passCount').setAttribute('aria-label',$('passCount').title);
+   }
+ }
  if(prev&&prev.play===f.play){
-   if(prev.score.join()!==f.score.join()){goalPlay=f.play;status((f.score[0]>prev.score[0]?'Red':'Blue')+' scores!',1100);audioMix.cheer()}
+   if(prev.score.join()!==f.score.join()){cancelDrag?.();goalPlay=f.play;status((f.score[0]>prev.score[0]?'Red':'Blue')+' scores!',1100);audioMix.cheer()}
    const diff=Math.hypot(...f.ball.map((x,i)=>x-prev.ball[i]));
-   if(f.squad?.recent&&f.squad.completed!==prev.squad?.completed)status(teamNames[f.squad.recent.from%2]+' · Pass completed',950);
+   if(f.squad?.recent&&f.squad.completed!==prev.squad?.completed){
+     const p=f.squad.recent,back=prev.squad?.recent;
+     const exchange=back&&p.from===back.to&&p.to===back.from&&p.start-back.t<.5;
+     status(teamNames[p.from%2]+(exchange?' · One-two!':' · Pass completed'),1150);
+   }
    if(f.event==='return')status('Kick-in',820);
    f.recovery?.forEach((stage,i)=>{
      if(stage==='rising'&&prev.recovery?.[i]!=='rising'&&!(seed===703&&f.t<2))status(teamNames[i%2]+' · Getting up',900);
@@ -454,7 +507,7 @@ function animate(time){
  try{paintFrame(time)}catch(e){
    // A WebGL allocation can fail just before the browser delivers contextlost.
    // Keep the frame loop alive only for that case. Surface all other failures.
-   if(!ground.renderer.getContext().isContextLost())throw e;
+   if(!ground.contextLost&&!ground.renderer.getContext().isContextLost())throw e;
  }
  requestAnimationFrame(animate);
 }
@@ -582,7 +635,8 @@ document.addEventListener('keydown',e=>{
    if(e.key==='Escape'||e.key.toLowerCase()==='x'){e.preventDefault();leaveCage()}
    return;
  }
- if(e.key==='Escape')settings(false);
+ if(e.key==='Escape'){settings(false);showTray(false)}
+ if(e.target.closest('#playTools,#propTray')||e.target.tagName==='SELECT')return;
  if((e.target===$('radio')||e.target.closest('#settings,#matchup'))&&(e.key===' '||e.key==='Enter'))return;
  if(e.repeat||e.metaKey||e.altKey||e.ctrlKey||$('info').open||/INPUT|SELECT/.test(e.target.tagName))return;
  if(e.key==='Escape'&&ground.ballControl.active){ground.ballControl.clear();ground.ballControl.end(null);return}
@@ -629,8 +683,11 @@ async function boot(){
    setScenery(scenery);requestAnimationFrame(animate);
    $('phase').textContent='Starting the match';
    // Build the bonus scene while the policy is loading, not on the first tap.
-   if('requestIdleCallback' in window)requestIdleCallback(prepareCage,{timeout:650});
-   else setTimeout(prepareCage,60);
+   const warmBonus=()=>{
+     if('requestIdleCallback' in window)requestIdleCallback(prepareCage,{timeout:650});
+     else setTimeout(prepareCage,60);
+   };
+   if(mobile)setTimeout(warmBonus,3200);else warmBonus();
  });
  if(mode==='host'){
    await stadium;

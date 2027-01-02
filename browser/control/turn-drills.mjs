@@ -4,7 +4,10 @@ import {simulation} from '../league/sim.mjs';
 import {Match} from '../src/match.js';
 import assert from 'node:assert/strict';
 const {max,min,hypot,cos,sin,abs,atan2,asin,PI}=Math;
-const g=await simulation();
+import {pathToFileURL} from 'node:url';
+export async function drills({game,venues,starts=[88,95,102,109],speedIn=1.92,baseline=false,strict=true}={}){
+const g=game||await simulation();
+g.turnBaseline=baseline;
 // Sample the active floor constraints independently of the controller. An
 // unloaded toe passing near the ground does not count as a plant.
 const loaded=new Float64Array(g.model.nbody);
@@ -23,8 +26,8 @@ function feet(){
 const out=[];
 const wrap=a=>atan2(sin(a),cos(a));
 try{
-for(const lunar of (process.env.VENUE==='moon'?[true]:process.env.VENUE==='park'?[false]:[false,true]))
-for(const angle of [0,90,165])for(const start of [88,95,102,109]){
+for(const lunar of venues??(process.env.VENUE==='moon'?[true]:process.env.VENUE==='park'?[false]:[false,true]))
+for(const angle of [0,90,165])for(const start of starts){
   g.start(99,lunar,lunar);
   const d=g.live,q=d.qpos,v=d.qvel;
   // Parallel opposite lanes, both cutting towards the touchlines. The ball
@@ -37,7 +40,7 @@ for(const angle of [0,90,165])for(const start of [88,95,102,109]){
     if(k>=0&&k<32)feet();
     for(const i of [0,1]){
       const dir=1-2*i,r=rows[i],n=i*36,j=i*35;
-      const face=[dir*cos(rad),dir*sin(rad)],speed=k>=0&&!angle?0:1.92;
+      const face=[dir*cos(rad),dir*sin(rad)],speed=k>=0&&!angle?0:speedIn;
       g.decision[i]={vel:face.map(x=>speed*x),face,aim:[dir*7.5,0],filtered:g.brain.filtered[i],intent:'pursue'};
       if(k<0)continue;
       if(!k){r.x=q[n];r.y=q[n+1];r.incoming=dir*g.brain.filtered[i][0]}
@@ -65,9 +68,12 @@ for(const angle of [0,90,165])for(const start of [88,95,102,109]){
     await Match.prototype.step.call(g);
   }
   assert.equal(g.ballImpacts.length,0);
-  assert.equal(g.falls,0);
-  assert.ok(rows.every(r=>Number.isFinite(r.wobble)&&r.peakTilt<.65));
+  if(strict)assert.equal(g.falls,0);
+  assert.ok(rows.every(r=>Number.isFinite(r.wobble)&&(!strict||r.peakTilt<.65)));
   for(const r of rows){r.falls=g.falls;out.push(r)}
 }
-console.log(JSON.stringify(out));
-}finally{await g.close()}
+return out;
+}finally{if(!game)await g.close()}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
+  console.log(JSON.stringify(await drills({baseline:!!process.env.BASELINE})));

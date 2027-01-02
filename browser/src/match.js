@@ -18,6 +18,7 @@ export class Match {
     this.props=props===true;
     ({scene,cfg}=extend(scene,cfg,this.count));
     const extra=this.count-2,objects=this.props?PROP_COUNT:0;
+    this.bareScene=scene;
     if(objects)scene=withObstacles(scene);
     pitch={...pitch,toes:pitch.toes.slice()};
     Object.assign(this,{mj,ort,session,cfg,pitch,getup});
@@ -107,7 +108,7 @@ export class Match {
       q.set([ 1.9,-.26,.39,0,h,0,h],36);
     }
     mj.mj_forward(m,d);
-    this.brain=new Tactics(form,kicks=>this.forecast.project(d,kicks));
+    this.brain=new Tactics(form,kicks=>this.forecast.project(this.live,kicks));
     this.gait=cfg.players.map((_,i)=>new Gait(i,q,cfg,this.ort,this.session));
     if(this.strikes) this.strikes.dispose();
     this.strikes=new Strikes(mj,m,d,pitch.toes,this.mobile);
@@ -275,7 +276,7 @@ export class Match {
       for(let k=0;k<4;k++) xyz[7*i+k+3]=r[4*i+k];
     }
     const msg={type:'frame',xyz,t:this.tick/50,play:this.play,score:this.score,ball:Array.from(d.qvel.slice(70,73)),roles:this.roles,intent:this.lastIntent||this.intent,done:this.tick===9000,reason:this.reason,plan:this.changed};
-    if(this.props||this.obstacles.tug)msg.props=this.obstacles.snapshot();
+    if(this.props||this.obstacles.tug||this.obstacles.pull)msg.props=this.obstacles.snapshot();
     if(this.squad)msg.squad=this.squad.snapshot();
     if(this.targets&&!this.invalidatePose){
       for(let i=0;i<this.count;i++){

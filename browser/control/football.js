@@ -8,9 +8,49 @@ import {Flight,SPORT} from '../flight/boost.js';
 import {Defense} from '../flight/defense.js';
 import {installKicks} from '../flight/kicks.js';
 import {Play} from './play.js';
+import {withObstacles,Obstacles} from './obstacles.js';
+import {gravity} from '../src/gravity.js';
 import {surface} from './sole.js';
 
 export class Football extends Match {
+  // Precompile the alternate collision model. The four free objects are
+  // appended after every player and the ball, preserving their index layout.
+  prepareObjects(){
+    if(this.alternate)return;
+    const {mj}=this;
+    const model=mj.MjModel.from_xml_string(this.props?this.bareScene:withObstacles(this.bareScene));
+    surface(model,'stable');
+    this.alternate={model,live:new mj.MjData(model),fk:new mj.MjData(model),trial:new mj.MjData(model)};
+  }
+  disposeAlternate(){
+    if(!this.alternate)return;
+    const {model,live,fk,trial}=this.alternate;
+    trial.delete();fk.delete();live.delete();model.delete();this.alternate=null;
+  }
+  objects(enabled){
+    if(enabled===this.props)return;
+    this.prepareObjects();
+    const {model,live,fk,trial}=this.alternate;
+    const {mj,strikes,model:old,live:d}=this;
+    // Only called between steps. Preserve time, integrated state, servo gains,
+    // external forces and warm starts. Policies and gait histories stay live.
+    this.obstacles.release();
+    gravity(model,this.lunar);
+    for(const key of ['actuator_gainprm','actuator_biasprm','actuator_forcerange'])
+      model[key].set(old[key]);
+    mj.mj_resetData(model,live);
+    for(const key of ['qpos','qvel','ctrl','qfrc_applied','xfrc_applied','qacc_warmstart']){
+      const to=live[key],from=d[key];
+      to.set(from.subarray(0,Math.min(from.length,to.length)));
+    }
+    live.time=d.time;
+    this.alternate={model:old,live:d,fk:this.fk,trial:strikes.trial};
+    Object.assign(this,{model,live,fk,props:enabled});
+    Object.assign(strikes,{m:model,d:live,trial});
+    this.obstacles=new Obstacles(this);
+    this.obstacles.reset();
+    mj.mj_forward(model,live);
+  }
   start(seed=43,lunar=true,boosters=true,style='auto',lab={}){
     this.selection=new Selection(lab);
     this.style=['first','possession'].includes(style)?style:'auto';
@@ -84,6 +124,8 @@ export class Football extends Match {
     if(infer)lab.calls[i]++;
   }
   async step(){
+    // Remove the previous user force before cloning state for kick forecasts.
+    if(this.obstacles.tug||this.obstacles.pull)this.obstacles.removeForce();
     if(this.squad||this.props){
       // A supporting player can skip kick searches for many seconds.
       // Retire their finished swing independently of the next search.

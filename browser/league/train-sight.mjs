@@ -11,8 +11,9 @@ const dir=process.argv[2];
 if(!dir)throw Error('provide a fresh output directory');
 fs.mkdirSync(dir,{recursive:false});
 const start=Date.now(),seconds=()=>(Date.now()-start)/1000;
-const cfg={id:'sight',seed:7620211,validationSeed:9183,device:'cpu',pid:process.pid,host:os.hostname(),cost:0,
-  started:new Date(start).toISOString(),budgetSeconds:150,steps:2900,batch:96,N,H,K,validationScenes:1500,
+const resume=process.env.START_SIGHT;
+const cfg={id:'sight',seed:resume?7659211:7620211,validationSeed:9183,device:'cpu',pid:process.pid,host:os.hostname(),cost:0,
+  started:new Date(start).toISOString(),continuation:!!resume,budgetSeconds:resume?300:150,steps:resume?8500:2900,batch:96,N,H,K,validationScenes:1500,
   progressEvery:100,checkpointEvery:500};
 function save(name,data){
   const p=join(dir,name);
@@ -31,7 +32,7 @@ function report(stage,extra={}){
 save('config.json',cfg);report('starting');
 const rng=random(cfg.seed);
 const vec=(size,r=0)=>Array.from({length:size},()=>r?(rng()*2-1)*r:0);
-const net={w:vec(N*H,.16),b:vec(H),out:vec(H*K,.17),c:vec(K)};
+const net=resume?JSON.parse(fs.readFileSync(resume)):{w:vec(N*H,.16),b:vec(H),out:vec(H*K,.17),c:vec(K)};
 const empty=()=>Object.fromEntries(Object.entries(net).map(([k,a])=>[k,new Float64Array(a.length)]));
 const grad=empty(),m=empty(),v=empty(),keys=Object.keys(net);
 const g={live:{qpos:new Float64Array(79),qvel:new Float64Array(76)},score:[0,0],tick:0};
@@ -73,7 +74,7 @@ function learn(x,y){
   }
 }
 function step(){
-  const rate=.006*(1-.78*update/cfg.steps);
+  const rate=(resume?.0025:.006)*(1-.78*update/cfg.steps);
   const lr=rate*Math.sqrt(1-.999**update)/(1-.9**update);
   for(const k of keys){
     const a=net[k],b=grad[k],mean=m[k],sq=v[k];
@@ -87,7 +88,7 @@ function step(){
 }
 const rounded=()=>Object.fromEntries(keys.map(k=>[k,net[k].map(v=>Math.round(v*1e5)/1e5)]));
 let loss=0,hits=0;
-for(let iter=1;iter<=cfg.steps&&seconds()<130;iter++){
+for(let iter=1;iter<=cfg.steps&&seconds()<cfg.budgetSeconds-20;iter++){
   update=iter;
   for(let j=0;j<cfg.batch;j++){
     const [x,t]=scene(rng),c=j%4;

@@ -40,7 +40,7 @@ try{
    const shot=async k=>{if(out)await page.screenshot({path:out+'/'+label+'-'+k+'.jpg',quality:90})};
    const wait=async fn=>page.waitForFunction(fn,undefined,{timeout:35000});
    const open=async q=>{
-     const u=new URL(root);u.search='?v=27&'+q;
+     const u=new URL(root);u.search='?v=28&'+q;
      await page.goto(u.href,{waitUntil:'domcontentloaded'});
      await wait(()=>f?.t>.12&&document.querySelector('#load').hidden);
    };

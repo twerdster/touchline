@@ -339,3 +339,45 @@ body:has(.legend:not([hidden])) #propTray{bottom:calc(var(--low) + 119px)}
 }
 body:has(.feed:not([hidden])) #ballTarget.hint:not(.holding) #dragHint,
 body:has(.policyViews:not([hidden])) #ballTarget.hint:not(.holding) #dragHint{display:none}
+/* Keep the three match actions reachable with either thumb. */
+#playTools{position:fixed;bottom:calc(var(--low) + 75px);left:50%;transform:translateX(-50%);display:flex;align-items:center;border-radius:15px;padding:4px;white-space:nowrap;gap:2px;font-size:13px;z-index:2}
+#playTools :is(button,a,label),#passCount{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 11px;border-radius:11px;color:white;font-weight:650;text-decoration:none;cursor:pointer}
+#playTools [data-icon]{display:flex}
+#playTools svg{width:17px;height:17px}
+#playTools #throw{background:var(--lime);color:#102124}
+#playTools #throw[aria-expanded=true]{box-shadow:inset 0 0 0 2px #fff}
+#playTools #guideLink{color:var(--lime)}
+#playTools .quickSize{position:relative}
+#playTools .quickSize svg{width:12px}
+.quickSize select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+#playTools :is(a,label):is(:focus-within,:hover){background:#ffffff19}
+#playTools #passCount{cursor:pointer;font-size:11px;color:#d9e4e5;background:#ffffff0c;padding:0 8px;font-variant-numeric:tabular-nums}
+#passCount b{font-size:14px}
+#redPasses{color:#ff9da5}#bluePasses{color:#8fcbff}
+#passPath{position:fixed;inset:0;pointer-events:none}
+#passCount[hidden],body:not([data-local=true]) #playTools,body[data-cage=true] :is(#passPath,#playTools){display:none!important}
+body #propTray{bottom:calc(var(--low) + 127px)}
+body:has(.legend:not([hidden])) #playTools{bottom:calc(var(--low) + 118px)}
+body:has(.legend:not([hidden])) #propTray{bottom:calc(var(--low) + 171px)}
+@media(max-width:695px),(max-height:530px){
+ #playTools{bottom:calc(var(--low) + 61px);font-size:12px}
+ #playTools :is(button,a,label){padding:0 9px;gap:4px}
+ body #propTray{bottom:calc(var(--low) + 113px)}
+}
+@media(max-width:507px) and (orientation:portrait){
+ body[data-local=true] .feed{bottom:calc(var(--low) + 115px)}
+ body[data-local=true]:has(#propTray:not([hidden])) .feed{bottom:calc(var(--low) + 164px)}
+ body[data-local=true]:has(.legend:not([hidden])) .feed{bottom:calc(var(--low) + 172px)}
+ body[data-local=true]:has(#propTray:not([hidden])):has(.legend:not([hidden])) .feed{bottom:calc(var(--low) + 220px)}
+}
+@media(max-width:364px){
+ #playTools :is(button,a,label),#playTools #passCount{padding:0 6px;gap:4px}
+ #playTools #guideLink [data-icon]{display:none}
+}
+@media(max-height:455px) and (min-width:560px){
+ #playTools{left:var(--margin);transform:none;flex-direction:column;bottom:var(--low);width:84px;font-size:11px}
+ #playTools :is(button,a,label),#passCount{min-height:31px;padding:0 5px}
+ #playTools svg{width:14px}#playTools #passCount{gap:4px;font-size:10px}
+ body #propTray,body:has(.legend:not([hidden])) #propTray{bottom:calc(var(--low) + 64px)}
+ body:has(.legend:not([hidden])) #playTools{bottom:var(--low)}
+}
