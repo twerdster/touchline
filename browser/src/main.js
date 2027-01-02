@@ -1,3 +1,4 @@
+import {automatic,classic,resolveLineup,readLineup,writeLineup} from '../league/lineup.js';
 import {Ground} from './scene.js';
 import {buildCage} from './cage.js';
 import {grokDispatch} from './grok.js';
@@ -53,9 +54,11 @@ $('style').onchange=describeStyle;
 $('policyMenu').hidden=mode==='host';
 describeStyle();
 // Prefer an open run-up on a fresh visit. An explicit formation always wins.
-const opening=mode==='host'?43:scenery==='park'?99:2027;
+// Old manual policy links without a seed preserve their original kickoff.
+const manualLink=['red','blue'].some(side=>params.has(side)&&params.get(side)!=='auto');
+const opening=mode==='host'?43:manualLink?(scenery==='park'?99:2027):lunarGravity?2620:99;
 let seed=Number(params.get('seed'))||opening;
-if(mode==='host')for(const item of $('seed').querySelectorAll('[data-skill]'))item.remove();
+if(mode==='host')for(const item of $('seed').querySelectorAll('[data-skill],[data-local]'))item.remove();
 if(![...$('seed').options].some(item=>Number(item.value)===seed))seed=opening;
 let ground,engine,ready=false,playing=true,done=false,hasFrame=false,sound=false,ac,noticeTimer;
 let speed=1,gen=0,plan,prev,head,frames=[],displayTime=0,arrival=0,pausedByTab=false,period=180;
@@ -66,8 +69,8 @@ $('source').textContent=mode==='host'?'Mac stream':'Browser';
 $('mode').value=mode;$('seed').value=String(seed);
 if(!canHost){$('mode').lastElementChild.remove();$('mode').disabled=true}
 if(embedded)$('licenses').href='licenses/index.html';
-// The live fixture is immutable while users try combinations in Settings.
-// Both the shared URL and the worker change only on Start new match.
+// Settings is a draft. Auto follows the confirmed gravity in the running
+// game. A new explicit pick takes effect on Start new match.
 const policies={
  classic:['Original 1.4','Original'],duel:['Self-play','Self-play'],sparse:['Goals only','Goals'],
  league:['League','League'],memory:['Opponent memory','Memory'],lunar:['Lunar specialist','Lunar'],
@@ -77,25 +80,28 @@ const policies={
 const sides=['red','blue'];
 const policyInput=side=>$(side+'Policy');
 for(const side of sides){
+ policyInput(side).add(new Option('Auto','auto'));
  for(const [id,[label]] of Object.entries(policies))policyInput(side).add(new Option(label,id));
 }
-const classic={red:'classic',blue:'classic',coach:'balanced'};
+const resolved=pair=>resolveLineup(pair,lunarGravity);
 const hasPolicy=(lab,id)=>lab.red===id||lab.blue===id;
 const usesCoach=lab=>hasPolicy(lab,'coach')||hasPolicy(lab,'sight');
 const activeLab=lab=>lab.red!==classic.red||lab.blue!==classic.blue;
 function fixture(red,blue,coach){
- const valid=id=>Object.hasOwn(policies,id)?id:'classic';
+ const valid=id=>id==='auto'||Object.hasOwn(policies,id)?id:'classic';
  const pair={red:valid(red),blue:valid(blue),coach:'balanced'};
- if(usesCoach(pair)&&[...$('coachCommand').options].some(o=>o.value===coach))pair.coach=coach;
+ if((usesCoach(resolveLineup(pair,false))||usesCoach(resolveLineup(pair,true)))&&[...$('coachCommand').options].some(o=>o.value===coach))pair.coach=coach;
  return pair;
 }
-let lab=mode==='host'?classic:fixture(params.get('red'),params.get('blue'),params.get('coach'));
+const initial=readLineup(params);
+let lab=mode==='host'?classic:fixture(initial.red,initial.blue,initial.coach);
 function showFixture(){
- const active=activeLab(lab);
+ const live=resolved(lab),active=activeLab(live),defaults=resolved(automatic);
+ for(const side of sides)policyInput(side).options[0].text='Auto · '+policies[defaults[side]][0];
  document.body.dataset.lab=String(active);
  $('matchup').hidden=!active;
- for(const side of sides)$(side+'Name').textContent=policies[lab[side]][1];
- const name='Red · '+policies[lab.red][0]+' vs Blue · '+policies[lab.blue][0];
+ for(const side of sides)$(side+'Name').textContent=policies[live[side]][1];
+ const name='Red · '+policies[live.red][0]+' vs Blue · '+policies[live.blue][0];
  $('matchup').title=name;
  $('matchup').setAttribute('aria-label',name+' · Open Policy lab');
 }
@@ -103,7 +109,8 @@ function draft(){
  return fixture($('redPolicy').value,$('bluePolicy').value,$('coachCommand').value);
 }
 function describeLab(){
- const pair=draft();
+ const picks=draft(),pair=resolved(picks);
+ $('autoPolicies').disabled=picks.red==='auto'&&picks.blue==='auto'&&picks.coach==='balanced';
  $('labTab').dataset.active=String(activeLab(pair));
  $('coachField').hidden=!usesCoach(pair);
  $('coachNote').hidden=!hasPolicy(pair,'coach');
@@ -128,9 +135,13 @@ $('matchTab').onclick=()=>settingsView(false);
 $('labTab').onclick=()=>settingsView(true);
 $('matchup').onclick=()=>settings(true,true);
 $('swapPolicies').onclick=()=>{
- const {red,blue,coach}=draft();
+ // Swap the actual players. Moving an Auto slot alone could produce
+ // two copies of the same controller when the teams have different defaults.
+ const {red,blue,coach}=resolved(draft());
  fillLab({red:blue,blue:red,coach});
 };
+$('autoPolicies').onclick=()=>fillLab(automatic);
+$('coachCommand').onchange=describeLab;
 $('classicPolicies').onclick=()=>fillLab(classic);
 for(const side of sides)policyInput(side).onchange=describeLab;
 showFixture();
@@ -235,6 +246,7 @@ function paintGravity(){
 function syncLocation(){
  const url=new URL(location.href);
  url.searchParams.set('scene',scenery);
+ url.searchParams.set('seed',seed);
  url.searchParams.set('gravity',lunarGravity?'moon':'earth');
  url.searchParams.set('boosters',boosters?'on':'off');
  try{history.replaceState(history.state,'',url)}catch{}
@@ -349,7 +361,7 @@ function handle(f){
    pendingScene=pendingGravity=null;lunarGravity=f.lunar;head=null;
    if(nextScene==='moon')moonPreference=lunarGravity;
    if(nextScene!==scenery)setScenery(nextScene);
-   displayTime=f.t;arrival=performance.now();show(f);paintGravity();syncLocation();
+   displayTime=f.t;arrival=performance.now();show(f);paintGravity();showFixture();describeLab();syncLocation();
    if(!done)status(boostChanged?(boosters?'Boosters on':'Boosters off'):lunarGravity?'Moon gravity · 1.62 m/s²':'Earth gravity · 9.81 m/s²');
    return;
  }
@@ -438,7 +450,7 @@ $('scenery').onclick=()=>{
  settings(false);
  const next=scenery==='moon'?'park':'moon',lunar=next==='moon'&&moonPreference;
  if(!done&&lunar!==lunarGravity){changeGravity(lunar,next);return}
- lunarGravity=lunar;setScenery(next);syncLocation();
+ lunarGravity=lunar;setScenery(next);showFixture();describeLab();syncLocation();
 };
 if(scenery==='park'&&params.get('gravity')==='moon')syncLocation();
 $('play').onclick=()=>pause(!playing);
@@ -505,15 +517,12 @@ $('about').onclick=()=>{settings(false);$('info').showModal()};
 $('dismiss').onclick=()=>$('info').close();
 $('kickoff').onclick=()=>{
  const newMode=$('mode').value;seed=Number($('seed').value);
- if(newMode==='host'&&[701,702,703].includes(seed))seed=43;
+ if(newMode==='host'&&[701,702,703,2620].includes(seed))seed=43;
  style=$('style').value;
  lab=newMode==='host'?classic:draft();
  showFixture();
  const next=new URL(location.href);
- for(const key of ['red','blue','coach']){
-   if(lab[key]===classic[key])next.searchParams.delete(key);
-   else next.searchParams.set(key,lab[key]);
- }
+ writeLineup(next.searchParams,lab);
  next.searchParams.set('seed',seed);
  if(style==='auto')next.searchParams.delete('style');else next.searchParams.set('style',style);
  try{history.replaceState(history.state,'',next)}catch{}

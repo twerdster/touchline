@@ -2,15 +2,17 @@
 
 [Start a match](https://twerdster.github.io/touchline/) or serve `browser/dist` over HTTP as described in the [project guide](../README.md). The local mode runs MuJoCo and ONNX Runtime in a Web Worker. The [Python host](SERVER.md) can instead stream poses over a WebSocket.
 
-## Policy lab in 1.5
+## Automatic lineups in 1.5.1
 
-Choose **Match settings → Policy lab** in the browser player. Select both controllers and use **Start new match**. Tap the matchup below the scores to reopen the lab. **Swap sides** reverses the experiment and **Restore original** clears it on the next start. This choice is independent of the formation, playing style and gravity. The Python host keeps its existing controllers.
+Tap the matchup under the score or choose **Match settings → Policy lab**. Each side can follow gravity or keep a fixed controller. Auto gives both robots the Lunar specialist under Moon gravity. Earth gravity uses Coach for Red and Limited sight for Blue, even with the Moon backdrop. Boosters operate independently. A live gravity change preserves poses, clock and score and resets the tactical history.
 
-For a shareable setup use `?scene=park&seed=99&red=sight&blue=league&coach=press`. The names are `classic`, `duel`, `sparse`, `league`, `memory`, `lunar`, `vision`, `coach`, `motor` and `sight`. The instruction is shared by any selected coaches and accepts `balanced`, `press`, `defend` or `shoot`. Unsupported player names fall back to Classic. [Training methods](league/README.md) document what the actors see, how they use the existing planner and the limits of these trials. The [results page](https://twerdster.github.io/touchline/league/index.html?v=25) filters games by venue.
+**Swap** pins the two displayed controllers in reverse order. **Use auto** restores gravity-based selection with the balanced cue. **Original 1.4** pins both original planners. Apply settings with **Start new match**. The separate playing style setting still selects Possession on Earth and First Touch in lunar gravity by default. Python streaming has its own controllers.
+
+Leave both team keys out for automatic selection. Use `?red=memory&blue=auto` to pin Red alone. Old links with only one named controller still use Original for the other player. For a shareable setup use `?scene=park&seed=99&red=sight&blue=league&coach=press`. The names are `classic`, `duel`, `sparse`, `league`, `memory`, `lunar`, `vision`, `coach`, `motor` and `sight`. The instruction is shared by any selected coaches and accepts `balanced`, `press`, `defend` or `shoot`. Unsupported player names fall back to Classic. [Training methods](league/README.md) document what the actors see, how they use the existing planner and the limits of these trials. The [results page](https://twerdster.github.io/touchline/league/index.html?v=26) filters games by venue.
 
 ## Source and training credits
 
-Tap **GitHub** under the match clock for the [repository](https://github.com/twerdster/touchline). **Match settings → Training & licenses** opens the [controller credits](https://twerdster.github.io/touchline/licenses/index.html?v=25), including a separate section on experimental policies. The original Touchline code uses [Apache 2.0](../LICENSE). Third-party materials retain their own terms.
+Tap **GitHub** under the match clock for the [repository](https://github.com/twerdster/touchline). **Match settings → Training & licenses** opens the [controller credits](https://twerdster.github.io/touchline/licenses/index.html?v=26), including a separate section on experimental policies. The original Touchline code uses [Apache 2.0](../LICENSE). Third-party materials retain their own terms.
 
 The builder copies [LICENSE](../LICENSE) and [NOTICE](../NOTICE) to `dist/licenses/` and rewrites the two project links in the [credits page](public/licenses/index.html) to point to those local copies. Edit the source page and root notices, then rebuild. The offline player needs the complete `licenses/` folder beside the HTML file. The credits and license texts work offline. External project links require a connection.
 
@@ -37,7 +39,7 @@ A goal triggers a kickoff. After a fall the robot uses a learned motor policy to
 
 ## Balance and finishing in 1.4
 
-New on-device games open with **Open field** in the park or **Season opener** on the Moon. These are standard starting positions, with the ball at midfield. Pick any formation in Match settings or set the seed in a link. Switching venues during play keeps the current match.
+Fresh automatic games open with **Open field** (99) in Earth gravity or **Quick exchange** (2620) in lunar gravity. Legacy manual Moon links still open with **Season opener** (2027) unless the URL supplies a seed. These are standard starting positions, with the ball at midfield. Pick any formation in Match settings or set the seed in a link. Switching venues during play keeps the current match.
 
 [Get up & play](https://twerdster.github.io/touchline/?v=24&scene=park&seed=703) starts two tilted players close to the ground. It uses the same fall detector and controller as open play. The first kickoff sets the starting poses. The rest of the game runs for the usual three minutes. The optional Python host has its own drop tests.
 

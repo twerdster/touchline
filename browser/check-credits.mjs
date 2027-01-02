@@ -23,10 +23,10 @@ try{
     const page=await context.newPage();
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    url.search='?v=24&scene='+ (local?'moon':'park');
+    url.search='?v=26&scene='+ (local?'moon':'park');
     await page.goto(url.href,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>document.getElementById('load').hidden);
-    assert.equal(await page.locator('#seed').inputValue(),local?'2027':'99');
+    assert.equal(await page.locator('#seed').inputValue(),local?'2620':'99');
     const shot=async suffix=>{if(out)await page.screenshot({path:out+'/'+name+'-'+suffix+'.jpg',quality:88})};
     const popup=async selector=>{
       const [tab]=await Promise.all([context.waitForEvent('page'),page.locator(selector).tap()]);

@@ -9,7 +9,7 @@ try{
    const file=root.protocol==='file:',page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:390,height:844}});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    if(file)await page.context().setOffline(true);
-   await page.goto(new URL('league/index.html?v=25',root).href);
+   await page.goto(new URL('league/index.html?v=26',root).href);
    for(const [venue,width] of [['all',390],['moon',320],['park',920]]){
      await page.setViewportSize({width,height:844});
      await page.locator('[data-venue="'+venue+'"]').tap();
@@ -24,6 +24,18 @@ try{
        assert.equal(link.searchParams.get('scene'),venue==='moon'?'moon':'park');
      }
      if(process.env.CHECKS_DIR&&width===390)await page.screenshot({path:process.env.CHECKS_DIR+'/'+(file?'offline':'web')+'-scorecard.jpg',quality:90});
+   }
+   await page.setViewportSize({width:320,height:655});
+   for(const id of ['openings','networks','vision','speed']){
+     await page.locator('#'+id+' summary').tap();
+     assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+   }
+   assert.equal(await page.locator('tbody tr').count(),9);
+   for(const id of ['watchMoon','watchPark']){
+     const u=new URL(await page.locator('#'+id).evaluate(el=>el.href));
+     assert.equal(u.pathname,root.pathname);
+     assert.equal(u.searchParams.get('scene'),id==='watchMoon'?'moon':'park');
+     assert.ok(!u.searchParams.has('red')&&!u.searchParams.has('blue'));
    }
    assert.deepEqual(errors,[]);console.log(root.protocol,'nine distinct players, 36 games and both venues passed');
    await page.close();

@@ -97,7 +97,7 @@ def export(out):
     (out / "match.xml").write_text(scene_xml(match=True))
     (out / "ball.xml").write_text(ball_xml())
     formations = {}
-    for seed in [2027, 318, 43, 22, 2028, 99]:
+    for seed in [2027, 318, 43, 22, 2028, 99, 2620]:
         rng = np.random.default_rng(seed)
         formations[seed] = [kickoff(rng, k) for k in range(100)]
     (out / "pitch.json").write_text(

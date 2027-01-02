@@ -1,3 +1,4 @@
+import {resolveLineup} from './lineup.js';
 import models from './models.json' with {type:'json'};
 import {sight} from './sight.js';
 import {state,commands,ids,memory,decide,steer,PERIOD,skills} from './policy.js';
@@ -5,10 +6,15 @@ import {state,commands,ids,memory,decide,steer,PERIOD,skills} from './policy.js'
 const available=k=>k==='motor'||k==='sight'||(ids.includes(k)&&models[k])?k:'classic';
 export class Selection {
   constructor(lab={}){
-    this.ids=[available(lab?.red),available(lab?.blue)];
-    this.active=this.ids.some(k=>k!=='classic');
+    this.picks={red:lab?.red,blue:lab?.blue};
+    this.setGravity(false);
     this.coach=commands.includes(lab?.coach)?lab.coach:'balanced';
     this.calls=[0,0];this.reset();
+  }
+  setGravity(lunar){
+    const {red,blue}=resolveLineup(this.picks,lunar);
+    this.ids=[available(red),available(blue)];
+    this.active=this.ids.some(k=>k!=='classic');
   }
   reset(){this.mem=[memory(),memory()]}
   plan(g){

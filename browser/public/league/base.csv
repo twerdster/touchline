@@ -1,0 +1,3 @@
+id,name,trained_locally,dense_weights_and_biases,initializer_values,weight_format,onnx_bytes,deployed_gzip_bytes
+tracker,BONES-SEED,no,5636125,5636939,FP16 weights and FP32 bias,11344643,10360448
+getup,G1 getup_v8,no,359703,360453,FP32,1444479,1340410

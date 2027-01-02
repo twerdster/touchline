@@ -32,7 +32,7 @@
     <div class="panelTitle"><h3>Match settings</h3><button id="cage" aria-label="Enter the hidden arena" title="After hours · 3 vs 1 (X)" aria-keyshortcuts="X" disabled><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path d="m13 5-6 8h4l-1 6 7-9h-5z" fill="currentColor" stroke="none"/></svg></button></div>
     <nav class="projectLinks" aria-label="Project">
       <a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-      <a id="projectCredits" href="licenses/index.html?v=25" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a>
+      <a id="projectCredits" href="licenses/index.html?v=26" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a>
     </nav>
     <div id="settingsViews" role="group" aria-label="Settings view" hidden>
       <button id="matchTab" aria-pressed="true" aria-controls="matchPanel">Match</button>
@@ -48,10 +48,10 @@
         <p id="styleNote"></p>
       </div>
       <label for="seed">Starting formation</label>
-      <select id="seed"><option value="43">Close contest</option><option value="2027">Season opener</option><option value="318">Deep defense</option><option value="22">Left channel</option><option value="2028">Right channel</option><option value="99">Open field</option><option data-skill value="701">Drag-back · Red</option><option data-skill value="702">Drag-back · Blue</option><option data-skill value="703">Get up &amp; play</option></select>
+      <select id="seed"><option value="43">Close contest</option><option value="2027">Season opener</option><option data-local value="2620">Quick exchange</option><option value="318">Deep defense</option><option value="22">Left channel</option><option value="2028">Right channel</option><option value="99">Open field</option><option data-skill value="701">Drag-back · Red</option><option data-skill value="702">Drag-back · Blue</option><option data-skill value="703">Get up &amp; play</option></select>
     </div>
     <div id="labPanel" hidden>
-      <p>Pick each player’s controller. <a id="resultsLink" href="league/index.html?v=25" target="_blank" rel="noopener noreferrer">Match results ↗</a></p>
+      <p>Auto follows gravity. Manual picks stay fixed. <a id="resultsLink" href="league/index.html?v=26" target="_blank" rel="noopener noreferrer">Match results ↗</a></p>
       <div class="labRow">
         <label for="redPolicy">Red</label>
         <select id="redPolicy" aria-label="Red policy"></select>
@@ -69,13 +69,14 @@
           <option value="shoot">Look for a shot</option>
         </select>
       </div>
-      <p class="labNote" id="visionNote" hidden>Limited sight uses simulated detections within a narrow field of view. It reads no camera pixels.</p>
+      <p class="labNote" id="visionNote" hidden>Limited sight tracks the ball and opponent in a forward cone, then briefly predicts where they went.</p>
       <p class="labNote" id="coachNote" hidden>Coach follows four preset commands without a language model.</p>
-      <p class="labNote" id="sightNote" hidden>Visual coach learns from simplified first-person images with objects marked by type. It reads four command words and uses no camera footage.</p>
-      <p class="labNote" id="motorNote" hidden>Joint control adjusts the motion tracker’s targets for all 29 joints. The original planner still picks the play.</p>
+      <p class="labNote" id="sightNote" hidden>Visual coach reads a 14 × 10 map of objects, body signals and a coaching cue. Neither vision policy sees visor footage.</p>
+      <p class="labNote" id="motorNote" hidden>Joint control adjusts 29 motor targets. Using it for both robots can slow the match on older phones.</p>
       <div class="labActions">
-        <button id="swapPolicies"><span data-icon="swap"></span>Swap sides</button>
-        <button id="classicPolicies">Restore original</button>
+        <button id="autoPolicies">Use auto</button>
+        <button id="swapPolicies"><span data-icon="swap"></span>Swap</button>
+        <button id="classicPolicies">Original 1.4</button>
       </div>
     </div>
     <button class="primary" id="kickoff">Start new match</button>
@@ -106,7 +107,7 @@
 <div class="scrub" aria-hidden="true"><div id="elapsed"></div></div>
 <dialog id="info"><div class="dialog-header"><h3>Touchline</h3><button class="plain" id="dismiss" aria-label="Close"><span data-icon="close"></span></button></div>
 <p>Both robots try to score and protect their own goal. The scoreboard shows who is attacking and who is defending as play changes.</p>
-<p>For on-device matches, open Policy lab to pick a controller for Red and Blue, then start a new match. Tap the matchup below the clock to swap sides or restore the original controllers. Coach and Visual coach share the selected instruction.</p>
+<p>Tap the matchup below the clock to open Policy lab. Auto changes controllers with gravity. Pick a named controller to keep it through every switch. Use Original 1.4 for the original pair, then start a new match. Coach and Visual coach share the selected instruction.</p>
 <p>Choose a Drag-back starting formation to try a close challenge. The player can lift a foot over the ball and roll it away with the sole. Use the speed control to watch in slow motion.</p>
 <p>On this device, Auto uses Possession in Earth gravity to keep the ball close and First Touch in lunar gravity to look for earlier shots. Near the boards, one robot works the ball back inside while the other covers the exit.</p>
 <p>Tap Paths to see the current defender’s decision. It compares seven routes against four ball forecasts. The bright line shows its chosen route. Yellow shows the ball’s projected path and possible shots. A lime arrow shows where the attacker aims when committing to a shot.</p>
@@ -115,7 +116,7 @@
 <p>Tap Cams or press H for both head cameras. Tap a team name or press 1 or 2 to toggle its view. Drag the ball and release to place it. The clock pauses while you drag and both players replan from the new spot.</p>
 <p>Drag the pitch to orbit. Double tap to recenter. The camera button cycles through follow, wide and overhead views. Use the speed control to slow down a tackle.</p>
 <p>Only goals restart play at center. After a fall, a learned controller uses the robot’s joints to get back up. The opponent and clock keep going. Balls that clear the boards come back near the sideline.</p>
-<p>MuJoCo physics · Unitree G1 mechanics · Community Optimus exterior by Russell Ambriz · NVIDIA MotionBricks and BONES-SEED · ONNX Runtime Web · Three.js</p><a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub source ↗</a> · <a id="licenses" href="licenses/index.html?v=25" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a><p>Touchline’s original code is licensed under Apache 2.0. Third-party code, models and assets retain their own terms.</p>
+<p>MuJoCo physics · Unitree G1 mechanics · Community Optimus exterior by Russell Ambriz · NVIDIA MotionBricks and BONES-SEED · ONNX Runtime Web · Three.js</p><a href="https://github.com/twerdster/touchline" target="_blank" rel="noopener noreferrer">GitHub source ↗</a> · <a id="licenses" href="licenses/index.html?v=26" target="_blank" rel="noopener noreferrer">Training &amp; licenses ↗</a><p>Touchline’s original code is licensed under Apache 2.0. Third-party code, models and assets retain their own terms.</p>
 </dialog>
 <!--EMBED-->
 <script>/*APP*/</script>

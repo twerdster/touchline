@@ -23,6 +23,7 @@ export class Football extends Match {
   }
   setField(lunar,boosters){
     super.setField(lunar,boosters);
+    this.selection.setGravity(lunar);
     this.effective=this.style==='auto'?(lunar?'first':'possession'):this.style;
     this.opt.follow=this.effective==='possession';
     if(lunar&&this.boosters)this.thrusters=new Flight(this.thrusters.masses,SPORT);

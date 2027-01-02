@@ -2,12 +2,14 @@
 // JOBS=5 node browser/check-league-matches.mjs results
 // POLICIES=league,duel SEEDS=43 VENUES=park DURATION=8 node browser/check-league-matches.mjs smoke
 // AGGREGATE=1 node browser/check-league-matches.mjs results
+// AUTO=1 requests both automatic slots and checks them against the specified pair.
 // Repeat a command to resume it. Each directory may contain only one build,
 // opponent, clock limit, coach setting, planning budget and playing style.
 // The tables always include ALL completed games in that directory.
 // 180 s games collect actual solver impacts. Short probes leave those columns blank.
 // A projected effort checks lateral aim, ignoring height, bounce and obstruction.
 // Recovery time is per player. Board idle time is a single game-wide measure.
+import {automatic,resolveLineup} from './league/lineup.js';
 import {chromium} from 'playwright-core';
 import {createServer} from 'node:http';
 import {readFileSync,writeFileSync,readdirSync,mkdirSync,renameSync,existsSync} from 'node:fs';
@@ -96,7 +98,7 @@ function aggregate(){
     r.challenger+' '+r.goals_for+'–'+r.goals_against+' ('+r.pairs+' pairs, '+r.unpaired_games+' unpaired)').join(', '));
 }
 
-// The shipped pitch has exactly six formation lists. Unknown seeds all fall
+// Unknown formation seeds in the shipped match fall
 // back to 2027, so the harness must supply fresh kickoffs explicitly. Use the
 // same ranges as full_match.kickoff with a local reproducible integer PRNG.
 // No robot, ball, policy, dynamics, or clock code is modified.
@@ -132,7 +134,7 @@ async function runGame({fixture,metadata,formation,custom}){
         try{
           if(f.type==='ready'){
             worker.postMessage({type:'speed',speed:1000});
-            worker.postMessage({type:'start',seed,lunar,boosters,style,red,blue,coach,lab:{red,blue,coach}});
+            worker.postMessage({type:'start',seed,lunar,boosters,style,red,blue,coach,lab:metadata.auto?{red:'auto',blue:'auto',coach}:{red,blue,coach}});
             return;
           }
           check(f.type==='frame',f.message+' '+f.trace);
@@ -247,6 +249,7 @@ async function main(){
   const hashes=Object.fromEntries(bins.map(k=>[k,digest(data[k])]));
   const pitch=JSON.parse(gunzipSync(data.pitch));
   const metadata={schema:1,hashes,opponent,coach,style,duration,mobile:env.MOBILE!=='0'};
+  if(env.AUTO==='1')metadata.auto=true;
   metadata.run=digest(JSON.stringify(metadata));
   mkdirSync(games,{recursive:true});
   if(existsSync(manifestPath))assert.deepEqual(read(manifestPath),metadata,'Use a fresh result directory for different inputs');
@@ -261,6 +264,10 @@ async function main(){
       for(const challenger of chosen)for(const side of sides){
         if(challenger===opponent&&side!==sides[0])continue;
         const red=side==='red'?challenger:opponent,blue=side==='blue'?challenger:opponent;
+        if(metadata.auto){
+          const expected=resolveLineup(automatic,venue!=='park');
+          assert.deepEqual([red,blue],[expected.red,expected.blue],'Specify the Auto players in lineup order');
+        }
         const fixture={red,blue,challenger,side,venue,seed,coach};
         const path=join(games,[challenger,side,venue,seed].join('-')+'.json');
         if(existsSync(path)){

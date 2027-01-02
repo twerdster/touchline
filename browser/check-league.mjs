@@ -11,7 +11,7 @@ const browser=await chromium.launch({
   executablePath:process.env.CHROME_BIN||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   args:['--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']
 });
-const ids=['classic','duel','sparse','league','memory','lunar','vision','coach','motor','sight'];
+const ids=['auto','classic','duel','sparse','league','memory','lunar','vision','coach','motor','sight'];
 try{
   const urls=[new URL(process.env.HOST_ORIGIN||'http://127.0.0.1:8765/')];
   if(process.env.OFFLINE_PATH)urls.push(pathToFileURL(process.env.OFFLINE_PATH));
@@ -55,7 +55,7 @@ try{
       }
       assert.deepEqual(errors,[]);
     };
-    url.search='?v=25&scene=park&seed=99&red=coach&blue=vision&coach=shoot';
+    url.search='?v=26&scene=park&seed=99&red=coach&blue=vision&coach=shoot';
     await page.goto(url.href,{waitUntil:'domcontentloaded'});
     await check(1,'coach','vision','shoot');
     await save('game');
@@ -112,8 +112,12 @@ try{
     }
     await tap('matchup');await tap('classicPolicies');await tap('kickoff');
     await check(++gen,'classic','classic');
-    if(!offline)for(const key of ['red','blue','coach'])assert.equal(new URL(page.url()).searchParams.has(key),false);
-    url.search='?v=25&scene=moon&red=constructor&blue=missing&coach=invalid';
+    if(!offline){
+      const q=new URL(page.url()).searchParams;
+      assert.deepEqual(['red','blue','coach'].map(k=>q.get(k)),['classic','classic',null]);
+      await page.reload();await check(1,'classic','classic');
+    }
+    url.search='?v=26&scene=moon&red=constructor&blue=missing&coach=invalid';
     await page.goto(url.href,{waitUntil:'domcontentloaded'});
     await check(1,'classic','classic');
     console.log(name,'passed · nine controllers, both coaches, swap, restart, restored baseline, URL fallback');

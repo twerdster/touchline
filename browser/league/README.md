@@ -1,8 +1,41 @@
 # Touchline policy lab
 
-[Play a league challenger](https://twerdster.github.io/touchline/?v=25&scene=moon&seed=2027&boosters=on&red=league&blue=classic) · [Try the visual coach](https://twerdster.github.io/touchline/?v=25&scene=park&seed=99&red=sight&blue=classic&coach=shoot) · [Full-match results](https://twerdster.github.io/touchline/league/index.html?v=25) · [Download all games](https://github.com/twerdster/touchline/releases/download/v1.5.0/Touchline-Matches.csv)
+[Play a league challenger](https://twerdster.github.io/touchline/?v=26&scene=moon&seed=2027&boosters=on&red=league&blue=classic) · [Try the visual coach](https://twerdster.github.io/touchline/?v=26&scene=park&seed=99&red=sight&blue=classic&coach=shoot) · [Full-match results](https://twerdster.github.io/touchline/league/index.html?v=26) · [Download all games](https://github.com/twerdster/touchline/releases/download/v1.5.0/Touchline-Matches.csv)
 
-Open **Match settings → Policy lab** to choose Red and Blue independently. The lab runs on the device. Selecting a coach makes four instructions available. Swap sides to change kickoff assignments. **Restore original** and **Start new match** return both players to the 1.4 controller. A shared URL preserves the lineup. Streaming from a Python host uses its own controller.
+Open **Match settings → Policy lab** to choose Red and Blue independently. The lab runs on the device. Selecting a coach makes four instructions available. Swap sides to change kickoff assignments. **Original 1.4** and **Start new match** return both players to the 1.4 controller. A shared URL preserves the lineup. Streaming from a Python host uses its own controller.
+
+## Auto in 1.5.1
+
+[Play on the Moon](https://twerdster.github.io/touchline/?v=26&scene=moon&boosters=on) · [Play in the park](https://twerdster.github.io/touchline/?v=26&scene=park) · [Training times](../public/league/networks.csv) · [Shared models](../public/league/base.csv) · [Opening tests](../public/league/openings.csv) · [Browser timings](../public/league/runtime.csv)
+
+[The lineup resolver](lineup.js) is shared by the UI and worker. The on-device UI requests Auto for both players on a fresh visit. The worker selects the two actors from actual gravity at kickoff and during field edits. A named pick stays fixed. The two robots always have independent histories. The Python host and tests that call the solver without a lineup retain their existing planner.
+
+| Gravity | Red | Blue | Opening | Observed score | Goals in seconds | Falls |
+| --- | --- | --- | --- | --- | --- | --- |
+| Earth | Coach | Limited sight | Open field 99 | 4–1 | 16.745, 38.15, 48.395, 100.025, 137.305 | 0 |
+| Moon with boosters | Lunar | Lunar | Quick exchange 2620 | 1–3 | 6.075, 11.91, 49.39, 105.92 | 0 |
+| Moon without boosters | Lunar | Lunar | Quick exchange 2620 | 0–2 | 114.045, 159.745 | 3 |
+
+We selected these starts for early chances, both teams attacking, few falls and little time stuck near the boards. The comparison covered 14 Park games and 12 lunar games on six existing lunar formations, then 24 short lunar openings with new seeds 2601–2624. Four openings produced a goal within 20 seconds. Each of those was played for three minutes with and without boosters. Only 2620 was added to the menu. Each new sequence uses the existing NumPy kickoff generator in [export_scene.py](../export_scene.py). Only the starting positions change. The match has no scripted goal or playback.
+
+The CSV separates 34 selection games and 24 short screens from six verification games. The first two stages used the 1.5.0 worker with fixed picks. The screens and their follow-up games used an expanded formation file. The final games used Auto with the release worker, under both mobile and desktop planning budgets. Goals, timings and ball contacts matched their selected fixtures. These are deliberately selected examples. They do not estimate an average scoring rate. A seed determines the opening sequence and manual changes can produce different results.
+
+To verify shipped automatic games with Chrome, run the following commands in the checkout root with a new output directory. For desktop planning use `MOBILE=0`. The CLI checks the requested pair against both the resolver and the worker replies.
+
+```sh
+out="$(mktemp -d)"
+AUTO=1 SIDES=red POLICIES=coach OPPONENT=vision SEEDS=99 VENUES=park node browser/check-league-matches.mjs "$out/park"
+AUTO=1 SIDES=red POLICIES=lunar OPPONENT=lunar SEEDS=2620 VENUES=moon,free node browser/check-league-matches.mjs "$out/moon"
+node browser/check-realtime.mjs "$out/realtime.json"
+```
+
+## Training cost and live browser speed
+
+All nine training processes ran on the M3 Max CPU with overlapping schedules. The first started 437 seconds before the last finished. The [actor table](../public/league/networks.csv) distinguishes elapsed time through the final update, time before final evaluation and total elapsed time. These include setup, imitation and preliminary checks where applicable. They exclude the subsequent full-match comparisons. The counts omit critics, optimizer state and fixed output scales. FP32 equivalent bytes are four times the parameter count. The deployed actors share a JavaScript worker with other code. Its compressed payload is 350,656 bytes. [Frozen ONNX counts](../public/league/base.csv) distinguish learned dense weights and biases from extra constants in the graph. The original training times of these two upstream models are unknown.
+
+We timed two instances of each policy, both Original players and the two automatic matchups in a visible, running WebGL scene at 1×. Chrome on an M3 Max used a 390 × 844 touch viewport with a 3× pixel ratio. Safari ran on a physical iPhone 12 with a 390 × 663 viewport at 3×. Each browser ran its own simulations. The Mac used fresh tabs, three seconds of warmup and ten seconds of measurement. The phone used a local instrumented page, a 2.2 second warmup after play started and eight seconds per measurement. The phone repeated Joint control twice, alternating with the automatic Park pair. Every sample checked which actors were actually called. Instrumentation stays outside the published game.
+
+In [runtime.csv](../public/league/runtime.csv), worker and displayed rates are simulated seconds per wall second, measured from engine packets and the on-screen progress bar. WebGL FPS counts frame submissions to the visible pitch, before the compositor. The Mac clock ran at 0.990–1.004× and the phone defaults at 0.990–0.997×. The eight non-motor challengers in mirrored phone play ranged from 0.962× to 1.000×. The three Joint control pairs reached 0.783×, 0.692× and 0.755× even while drawing close to 60 FPS. This measures the complete matchup, including the cost of the physical situations it creates. It does not isolate inference or establish thermal performance over a full match.
 
 ## What each player learns
 
@@ -26,7 +59,7 @@ The game rotates Blue’s view of the pitch by 180° so every network attacks to
 
 The [decoder](policy.js) changes run direction, pace, target and touch type. The original system still supplies some steering, separation, board escapes, dynamic strike search, emergency saves and recovery. The scoreboard roles describe the original planner’s assignment. These are hybrid policies. Neither visual experiment removes privileged state from the underlying motion system. Visual coach uses a small simulated semantic camera and a short vocabulary. It does not process rendered visor footage or use a pretrained language model.
 
-The motor experiment runs after shot selection. It does not change hypothetical rollouts. The game still uses a 50 Hz control loop over 200 Hz physics. No network changes the score, writes a new pose or moves the ball directly. Starting a game with no lab parameters preserves the original behavior.
+The motor experiment runs after shot selection. It does not change hypothetical rollouts. The game still uses a 50 Hz control loop over 200 Hz physics. No network changes the score, writes a new pose or moves the ball directly. Use `?red=classic&blue=classic` to pin the original planner.
 
 ## Research and differences in scope
 
@@ -59,7 +92,7 @@ The second limit is wall seconds per training run. The first limit reached at an
 
 [Training scenarios](episodes.mjs) use 9,216 labeled configurations per tactical actor for imitation. PPO then samples short plays with randomized approach lanes, ball positions and velocity. A goal, a fall or the drill horizon ends a training play. Training uses the real browser engine, tracker and contacts through [the Node harness](sim.mjs). It deliberately starts near the action to produce useful signals on a laptop. The deployed game always retains the three-minute match clock and normal recovery. [The optimizer](optimize.mjs) uses a categorical clipped PPO objective with a linear value baseline, generalized advantage estimation and Adam. Except for Goals only, the actor retains a task-dependent imitation loss on visited states. The limited-sight policy has an especially strong teacher loss. `training.json` includes counts and eight diagnostic plays before and after PPO per policy. Each entry in a drill array contains goals for, goals against, total falls, impacts and elapsed control ticks.
 
-## Results against Original 1.4
+## 1.5.0 results against Original 1.4
 
 | Challenger | Wins | Draws | Losses | Goals for | Against | Falls |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -73,7 +106,7 @@ The second limit is wall seconds per training run. The first limit reached at an
 | Self-play | 1 | 2 | 1 | 4 | 4 | 2 |
 | Goals only | 0 | 1 | 3 | 2 | 6 | 3 |
 
-The challengers won 17, drew eight and lost 11. They scored 50 goals and conceded 35. Both coaches received the balanced preset. The lunar specialist had two wins on the Moon and two draws in the park. In a separate matched motor drill, mean loaded-foot speed increased from 1.76 to 2.19 cm/s with Joint control. For that reason and the small number of test games, all nine remain opt-in. These matches compare whole controllers. They cannot separate the effects of imitation, reward terms, action decoding and PPO.
+The challengers won 17, drew eight and lost 11. They scored 50 goals and conceded 35. Both coaches received the balanced preset. The lunar specialist had two wins on the Moon and two draws in the park. In a separate matched motor drill, mean loaded-foot speed increased from 1.76 to 2.19 cm/s with Joint control. Joint control remains a manual option. These matches compare whole controllers. They cannot separate the effects of imitation, reward terms, action decoding and PPO.
 
 ## Compare full games
 
@@ -83,8 +116,8 @@ node browser/league/report.mjs "$out/paired"
 node browser/build.mjs
 ```
 
-Set `CHROME_BIN` if the default macOS Chrome path is unavailable. The harness uses the production worker with the mobile planning budget. It supplies new kickoff sequences under two held-out IDs, 25019 for Park and 25781 for Moon. A supplied formation is verified against the first physics frame. The public menu has its own six regular starts. Match links do not reproduce the evaluation fixtures.
+Set `CHROME_BIN` if the default macOS Chrome path is unavailable. The harness uses the production worker with the mobile planning budget. It supplies new kickoff sequences under two held-out IDs, 25019 for Park and 25781 for Moon. A supplied formation is verified against the first physics frame. The public menu has its own set of regular starts. Match links do not reproduce the evaluation fixtures.
 
 The same command can resume a partially completed directory after the same binaries are verified. The report requires 36 complete games and checks the exact SHA-256 of each input. For each challenger, one opening per venue is played twice with Red and Blue swapped. Goal counts and wins can disagree. Four games per policy do not establish a general ranking. See [individual games](../public/league/games.csv), [totals](../public/league/summary.csv) and [worker hashes](../public/league/manifest.json).
 
-Set `HOST_ORIGIN` to the served site, `OFFLINE_PATH` to the extracted Touchline.html file and `CHECKS_DIR` to a scratch folder. Run `node browser/check-league.mjs` and `node browser/check-league-results.mjs` for mobile-sized Chrome comparisons of both versions.
+Set `HOST_ORIGIN` to the served site, `OFFLINE_PATH` to the extracted Touchline.html file and `CHECKS_DIR` to a scratch folder. Run `node browser/check-auto.mjs`, `node browser/check-league.mjs` and `node browser/check-league-results.mjs` for mobile-sized Chrome comparisons of both versions.
