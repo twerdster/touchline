@@ -22,6 +22,14 @@ button{-webkit-tap-highlight-color:transparent;color:var(--muted);border:1px sol
 [aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#0a161b;font-weight:700}
 #count{font-size:14px;margin:14px 0 24px}
 article{border-top:1px solid var(--rule);padding:18px 0 21px}
+details{border-block-start:1px solid var(--rule);font-size:14px}
+details:last-of-type{border-block-end:1px solid var(--rule);margin-bottom:28px}
+summary{padding:13px 0;cursor:pointer;font-weight:650;color:var(--lime);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-bottom:15px}
+td,th{padding:6px 0;text-align:right;border-bottom:1px solid var(--rule)}
+th{color:var(--muted);font-size:13px;font-weight:500}
+td:first-child,th:first-child{text-align:left}
+@media(max-width:360px){td,th{font-size:12px}}
 h2{font-size:20px;letter-spacing:-.4px;margin:0}
 article p{margin:4px 0 12px;font-size:14px}
 .play{font-size:14px;white-space:nowrap}
@@ -36,9 +44,40 @@ footer{flex-wrap:wrap;justify-content:flex-start;font-size:14px;gap:16px}
 </head>
 <body>
 <main>
-<header><div class="brand"><svg aria-hidden="true" width="29" viewBox="0 0 46 34"><path fill="#c8fa77" d="M6 2h39l-4 8H27L16 32H6l11-22H2z"/></svg>TOUCHLINE</div><a id="home" href="../?v=25">Play a match ↗</a></header>
+<header><div class="brand"><svg aria-hidden="true" width="29" viewBox="0 0 46 34"><path fill="#c8fa77" d="M6 2h39l-4 8H27L16 32H6l11-22H2z"/></svg>TOUCHLINE</div><a id="home" href="../?v=26">Play a match ↗</a></header>
 <h1>Policy lab results</h1>
-<p>Nine experimental controllers faced Original 1.4 in the park and on the Moon. Each matchup ran twice per venue, with the players switching sides.</p>
+<p>Auto picks both players by gravity. Tap the names under the clock to pick a different matchup.</p>
+<details id="openings"><summary>Which match should I watch?</summary>
+<p><a id="watchMoon" href="../?v=26&amp;scene=moon&amp;boosters=on">Moon · Quick exchange ↗</a><br>Two Lunar specialists traded goals in the first 12 seconds of our test. Follow the second kickoff to see how quickly defense turns into attack.</p>
+<p><a id="watchPark" href="../?v=26&amp;scene=park">Park · Open field ↗</a><br>Coach and Limited sight traded attacking roles 35 times. Try dragging the ball across the field while the defender closes in. Turn on Paths to see which interception it chooses.</p>
+<p>These are selected three-minute test games. Ball placement, a different formation or a change of gravity can alter the outcome. <a href="openings.csv" download>Opening tests ↓</a></p>
+</details>
+<details id="networks"><summary>Training times and network sizes</summary>
+<p>All nine models trained on an M3 Max CPU. The jobs overlapped and took 7m 17s in total. Each time below includes its final evaluation. The match tournament ran separately.</p>
+<table><thead><tr><th>Controller</th><th>Parameters</th><th>Run time</th></tr></thead><tbody>
+<tr><td>Self-play</td><td>1,543</td><td>4m 49s</td></tr>
+<tr><td>Goals only</td><td>1,543</td><td>4m 19s</td></tr>
+<tr><td>League</td><td>1,543</td><td>4m 41s</td></tr>
+<tr><td>Opponent memory</td><td>2,567</td><td>4m 43s</td></tr>
+<tr><td>Lunar specialist</td><td>1,543</td><td>4m 01s</td></tr>
+<tr><td>Limited sight</td><td>1,543</td><td>4m 36s</td></tr>
+<tr><td>Coach</td><td>1,543</td><td>4m 34s</td></tr>
+<tr><td>Joint control</td><td>9,245</td><td>3m 16s</td></tr>
+<tr><td>Visual coach</td><td>21,391</td><td>5.7s</td></tr>
+</tbody></table>
+<p>The nine models total 42,461 learned weights and biases. Both robots share a 5.64 million parameter body tracker and a 360,000 parameter get-up controller. Those two models came pretrained.</p>
+<p><a href="networks.csv" download>Training data ↓</a> &nbsp; <a href="base.csv" download>Shared models ↓</a></p>
+</details>
+<details id="vision"><summary>What can the robots see?</summary>
+<p><strong>Limited sight</strong> detects the ball and opponent in a forward cone or at close range. When either disappears, the robot predicts its motion for up to 0.48 seconds.</p>
+<p><strong>Visual coach</strong> sees a 14 × 10 grid with four layers for the ball, opponent, posts and pitch markings. It combines that view with six body signals and a short coaching cue.</p>
+<p>Every 160 ms these controllers choose a skill. They can intercept, screen, press, shoot left or right, or carry left or right. The motion planner still knows exact positions. Both head cameras are spectator views.</p>
+</details>
+<details id="speed"><summary>Can my browser keep up?</summary>
+<p>All nine ran locally in Chrome on an M3 Max and Safari on an iPhone 12. On the phone, both automatic matchups drew about 60 frames per second and the game clock ran at 99–100% of real time. With Joint control on both sides, that clock slowed to 69–78% even at 60 FPS.</p><p>These were short live samples of 8 seconds on the phone and 10 seconds on the Mac. Results vary with hardware and the action on the pitch.</p><p><a href="runtime.csv" download>Browser measurements ↓</a></p>
+</details>
+<h2>Head to head with Original 1.4</h2>
+<p>In the 1.5.0 trials, nine controllers faced Original twice per venue, swapping sides for the second game.</p>
 <nav aria-label="Filter by venue"><button data-venue="all" aria-pressed="true">Both venues</button><button data-venue="park" aria-pressed="false">Park</button><button data-venue="moon" aria-pressed="false">Moon</button></nav>
 <p id="count" aria-live="polite"></p>
 <div id="results"></div>
@@ -62,7 +101,11 @@ const names={
  sight:['Visual coach','Chooses a skill using simplified first-person images and coaching words.']
 };
 const base=location.protocol==='file:'?'../Touchline.html':'../';
-document.querySelector('#home').href=base+'?v=25';
+document.querySelector('#home').href=base+'?v=26';
+document.querySelector('#watchMoon').href=base+'?v=26&scene=moon&boosters=on';
+document.querySelector('#watchPark').href=base+'?v=26&scene=park';
+const section=document.getElementById(location.hash.slice(1));
+if(section?.tagName==='DETAILS')section.open=true;
 function show(venue){
  const root=document.querySelector('#results');root.replaceChildren();
  const rows=window.results.filter(r=>r.venue===venue);
@@ -71,7 +114,7 @@ function show(venue){
  for(const [id,[name,desc]] of Object.entries(names)){
    const r=rows.find(row=>row.challenger===id),a=r.goals_for,b=r.goals_against;
    const box=document.createElement('article'),scene=venue==='moon'?'moon':'park';
-   const href=base+'?v=25&scene='+scene+'&seed='+(scene==='moon'?2027:99)+'&red='+id+'&blue=classic&boosters=on';
+   const href=base+'?v=26&scene='+scene+'&seed='+(scene==='moon'?2027:99)+'&red='+id+'&blue=classic&boosters=on';
    box.innerHTML='<div class="line"><h2>'+name+'</h2><a class="play" href="'+href+'" aria-label="Play '+name+' against Original">Play ↗</a></div><p>'+desc+'</p>'
      +'<div class="teams"><b>'+a+(a===1?' goal':' goals')+'</b><b>Original · '+b+'</b></div>'
      +'<div aria-hidden="true" class="track"><span style="flex:'+a+'"></span><span style="flex:'+b+'"></span></div>'

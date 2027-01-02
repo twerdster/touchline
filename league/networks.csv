@@ -1,0 +1,10 @@
+id,policy,method,input_features,hidden_units,output_units,recurrent,actor_parameters,fp32_equivalent_bytes,compact_json_bytes,standalone_json_gzip_bytes,updates,elapsed_through_last_update_s,elapsed_before_final_eval_s,elapsed_including_eval_s
+duel,Self-play,Imitation then PPO,40,32,7,no,1543,6172,31275,15017,36,281.849,281.883,288.623
+sparse,Goals only,Imitation then PPO,40,32,7,no,1543,6172,31297,15017,36,249.069,249.097,259.303
+league,League,Imitation then PPO,40,32,7,no,1543,6172,31257,14997,36,274.447,274.483,280.727
+memory,Opponent memory,Imitation then PPO,40,32,7,yes,2567,10268,52431,24663,36,275.524,275.557,283.115
+lunar,Lunar specialist,Imitation then PPO,40,32,7,no,1543,6172,31270,14986,36,232.4,232.428,240.557
+vision,Limited sight,Imitation then PPO,40,32,7,no,1543,6172,31297,15031,36,268.797,268.828,275.745
+coach,Coach,Imitation then PPO,40,32,7,no,1543,6172,31259,15020,36,263.42,263.454,273.557
+motor,Joint control,Residual PPO,114,64,29,no,9245,36980,192310,86434,128,174.75,174.77,196.38
+sight,Visual coach,Supervised imitation,586,36,7,no,21391,85564,179550,64491,2900,5.496,5.512,5.686
