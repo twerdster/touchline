@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "hashes": {
+    "worker": "caa6be2973d1c860076572c80f13d7d020d2616766da905cfa14c923ef5bb4d5",
+    "gait": "095b94a6b8e78825b5d137917c5728f0bb31cac3a52900a62bca5838edb2fbf6",
+    "ort": "600247569b64893e06b48bb95ee3e123913ec8eceb992ac5938864098075e29c",
+    "mujoco": "bd038b7fe90f248f649c7eb74e92d3c143df62fe0a17b8476837669a6c28f444",
+    "match": "e2b2b1834aad18957b949a33eb66a8871ec65d7ce4ae3060e767814bf4e31cd0",
+    "ball": "d69c2bc5f50f6eaaab8beda57dd22bd26c0208aff44f3fe218e8eac23bea3c6c",
+    "tracker": "ad319d83e41abc9987695dd7bc27dabb011c586c3c1a9dca0da568064b2d569d",
+    "getup": "0ab46b02390be17b63520c3cfd1093e0d460b8ceb2bfc331ecd2f5dbdb397b78",
+    "pitch": "b95e9146bd4650a485da17823b88d5dce31fca37f6aa47b7e7a9b7c874a7d8ba"
+  },
+  "opponent": "classic",
+  "coach": "balanced",
+  "style": "auto",
+  "duration": 180,
+  "mobile": true,
+  "run": "3119cbad0716a0440921ec760209a87e400f731df78f31b429246191b5fa101d"
+}
